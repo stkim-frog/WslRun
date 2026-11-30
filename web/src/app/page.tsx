@@ -1,0 +1,104 @@
+import { Suspense } from "react";
+import { createInvitation } from "./actions";
+
+const input =
+  "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
+const label = "block text-sm font-medium mb-1";
+
+export default function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  return (
+    <main className="mx-auto w-full max-w-md px-2 pt-6 pb-10">
+      <h1 className="text-2xl font-bold mb-1">초대장 만들기</h1>
+      <p className="text-sm text-neutral-500 mb-4">
+        오프라인 모임 초대장을 만들고 카카오톡으로 공유하세요.
+      </p>
+
+      <Suspense fallback={null}>
+        <ErrorNotice searchParams={searchParams} />
+      </Suspense>
+
+      <form action={createInvitation} className="flex flex-col gap-3">
+        <div>
+          <label className={label} htmlFor="title">모임 이름 *</label>
+          <input id="title" name="title" required className={input} placeholder="토요일 저녁 BBQ" />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="event_at">일시 *</label>
+          <input id="event_at" name="event_at" type="datetime-local" required className={input} />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="capacity">정원 *</label>
+          <input id="capacity" name="capacity" type="number" min={1} required className={input} placeholder="20" />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="place_name">장소</label>
+          <input id="place_name" name="place_name" className={input} placeholder="강남역 근처 OO" />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="place_address">주소</label>
+          <input id="place_address" name="place_address" className={input} placeholder="서울 강남구 ..." />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className={label} htmlFor="place_lat">위도</label>
+            <input id="place_lat" name="place_lat" type="number" step="any" className={input} placeholder="37.4979" />
+          </div>
+          <div>
+            <label className={label} htmlFor="place_lng">경도</label>
+            <input id="place_lng" name="place_lng" type="number" step="any" className={input} placeholder="127.0276" />
+          </div>
+        </div>
+
+        <div>
+          <label className={label} htmlFor="image">장소 사진</label>
+          <input id="image" name="image" type="file" accept="image/*" className="w-full text-sm" />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="description">안내 메시지</label>
+          <textarea id="description" name="description" rows={3} className={input} placeholder="준비물, 주의사항 등을 적어주세요" />
+        </div>
+
+        <button
+          type="submit"
+          className="mt-2 w-full rounded-md bg-yellow-400 py-3 text-base font-bold text-neutral-900 active:bg-yellow-500"
+        >
+          초대장 만들기
+        </button>
+      </form>
+    </main>
+  );
+}
+
+async function ErrorNotice({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  if (!error) return null;
+  return (
+    <p className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950 dark:text-red-300">
+      {errorMessage(error)}
+    </p>
+  );
+}
+
+function errorMessage(code: string): string {
+  switch (code) {
+    case "invalid": return "필수 항목을 확인해주세요.";
+    case "image_type": return "지원하지 않는 이미지 형식입니다.";
+    case "upload": return "이미지 업로드에 실패했습니다.";
+    case "create": return "초대장 생성에 실패했습니다.";
+    default: return "오류가 발생했습니다.";
+  }
+}

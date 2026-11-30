@@ -1,0 +1,102 @@
+-- WslRun (카카오톡 초대장) Supabase 스키마
+-- Supabase 대시보드 > SQL Editor에서 실행하거나 `supabase db push`로 적용
+
+create table if not exists public.invitation (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text,
+  event_at timestamptz not null,
+  place_name text,
+  place_address text,
+  place_lat double precision,
+  place_lng double precision,
+  place_image_url text,
+  capacity int not null check (capacity > 0),
+  admin_token text not null default encode(gen_random_bytes(16), 'hex'),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.response (
+  id uuid primary key default gen_random_uuid(),
+  invitation_id uuid not null references public.invitation(id) on delete cascade,
+  guest_name text not null,
+  status text not null check (status in ('attend', 'decline', 'maybe')),
+  created_at timestamptz not null default now(),
+  unique (invitation_id, guest_name)
+);
+
+create index if not exists response_invitation_idx on public.response (invitation_id);
+
+-- RLS: 초대장/응답은 공개 읽기, 쓰기는 서버(서비스 롤)에서만
+alter table public.invitation enable row level security;
+alter table public.response enable row level security;
+
+create policy "invitation_public_read" on public.invitation
+  for select using (true);
+
+create policy "response_public_read" on public.response
+  for select using (true);
+
+create policy "response_public_insert" on public.response
+  for insert with check (true);
+
+-- 정원 체크 + 응답 upsert를 하나의 트랜잭션으로 처리 (race condition 방지)
+create or replace function public.respond_to_invitation(
+  p_invitation uuid,
+  p_name text,
+  p_status text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_capacity int;
+  v_attend int;
+  v_name text := btrim(p_name);
+begin
+  if v_name = '' then
+    return jsonb_build_object('ok', false, 'reason', 'empty_name');
+  end if;
+  if p_status not in ('attend', 'decline', 'maybe') then
+    return jsonb_build_object('ok', false, 'reason', 'bad_status');
+  end if;
+
+  -- 초대장별 advisory lock으로 동시 요청 직렬화
+  perform pg_advisory_xact_lock(hashtext(p_invitation::text));
+
+  select capacity into v_capacity from public.invitation where id = p_invitation;
+  if v_capacity is null then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+
+  if p_status = 'attend' then
+    select count(*) into v_attend
+    from public.response
+    where invitation_id = p_invitation
+      and status = 'attend'
+      and guest_name <> v_name;
+    if v_attend >= v_capacity then
+      return jsonb_build_object('ok', false, 'reason', 'full', 'capacity', v_capacity);
+    end if;
+  end if;
+
+  insert into public.response (invitation_id, guest_name, status)
+  values (p_invitation, v_name, p_status)
+  on conflict (invitation_id, guest_name)
+  do update set status = excluded.status, created_at = now();
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+-- 장소 사진 버킷 (public)
+insert into storage.buckets (id, name, public)
+values ('place-images', 'place-images', true)
+on conflict (id) do nothing;
+
+create policy "place_images_public_read" on storage.objects
+  for select using (bucket_id = 'place-images');
+
+create policy "place_images_public_insert" on storage.objects
+  for insert with check (bucket_id = 'place-images');
