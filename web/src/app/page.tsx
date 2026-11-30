@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { createInvitation } from "./actions";
+import { ImageField } from "./image-field";
 
 const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
@@ -60,7 +61,7 @@ export default function Home({
 
         <div>
           <label className={label} htmlFor="image">장소 사진</label>
-          <input id="image" name="image" type="file" accept="image/*" className="w-full text-sm" />
+          <ImageField className="w-full text-sm" />
         </div>
 
         <div>
