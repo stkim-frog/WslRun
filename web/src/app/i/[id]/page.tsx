@@ -37,13 +37,32 @@ export async function generateMetadata({
     .filter(Boolean)
     .join(" · ");
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const image = inv.place_image_url
+    ? { url: inv.place_image_url, alt: inv.title }
+    : {
+        url: `${siteUrl}/og-default.png`,
+        width: 1200,
+        height: 630,
+        alt: inv.title,
+      };
+
   return {
     title,
     description,
     openGraph: {
+      type: "website",
+      siteName: "오프라인 초대장",
       title,
       description,
-      images: inv.place_image_url ? [inv.place_image_url] : undefined,
+      url: `${siteUrl}/i/${id}`,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image.url],
     },
   };
 }

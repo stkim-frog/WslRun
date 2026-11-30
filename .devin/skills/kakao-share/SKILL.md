@@ -1,0 +1,63 @@
+---
+name: kakao-share
+description: 카카오 디벨로퍼스 앱 설정 및 WslRun 카카오톡 공유 연동 절차 (JS SDK 도메인 등록, 키 발급, 환경변수, 검증)
+allowed-tools:
+  - read
+  - edit
+  - grep
+  - glob
+  - exec
+---
+
+# 카카오톡 공유 연동 가이드 (WslRun)
+
+이 프로젝트의 카카오 연동 현황과 설정/재설정 절차를 정리한다.
+
+## 현재 카카오 앱 정보
+
+- 콘솔: https://developers.kakao.com/console/app/1672688
+- 앱 이름: "오프라인 초대장" (카테고리: 행사/이벤트)
+- JavaScript 키: `fee8f00cd6d3b3f09762301e1a287575` → `web/.env.local`의 `NEXT_PUBLIC_KAKAO_JS_KEY`
+- 네이티브 앱 키: `41c3720895e745c69a83577661ff5a9c` → Flutter 앱(`app/`)용, 아직 미연동
+- 등록된 플랫폼 도메인:
+  - JavaScript SDK: `http://localhost:3000`, `https://wsl-run.vercel.app`
+  - 대표 도메인: `https://txvvygyldvbmgltdmmci.supabase.co` (임시 — 실제 서비스 도메인으로 교체 권장)
+
+## 환경변수 (web/.env.local)
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://txvvygyldvbmgltdmmci.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
+SUPABASE_SERVICE_ROLE_KEY=sb_secret_...
+NEXT_PUBLIC_KAKAO_JS_KEY=<JS 키>
+NEXT_PUBLIC_SITE_URL=https://wsl-run.vercel.app
+```
+
+Vercel 환경변수는 Production에만 등록되어 있음. Preview 배포에도 필요하면 추가.
+
+## 웹 공유 구현 위치
+
+- `web/src/app/i/[id]/share-button.tsx` — Kakao JS SDK 로드 + `Kakao.Share.sendDefault` 호출
+- JS 키 미설정 시 링크 복사 폴백으로 동작
+- `web/src/app/i/[id]/page.tsx` — OG 메타태그(generateMetadata)로 카톡 미리보기 카드 생성
+
+## 도메인 추가 절차 (ego 브라우저 자동화 시 주의점)
+
+1. https://developers.kakao.com → 앱 선택 → **앱 설정 > 플랫폼 키 > JavaScript 키 설정**
+2. "입력 필드 추가" 버튼은 `textContent`가 비어 있고 `aria-label="입력 필드 추가"`로만 식별됨
+   - `page.click`/`getByRole` 실패 시: `scrollIntoView({block:'center'})` 후 `page.mouse` 좌표 클릭 사용
+3. 입력 후 "저장" 버튼 클릭 → 플랫폼 키 목록으로 복귀하면 성공
+4. 도메인은 `https://` 포함 전체 URL 형식 (localhost는 `http://localhost:3000` 형식)
+
+## 검증 체크리스트
+
+- [ ] `https://wsl-run.vercel.app/i/<id>` 페이지에서 "카카오톡으로 공유하기" 버튼 표시
+- [ ] 카카오톡 앱(모바일) 인앱 브라우저에서 공유 버튼 탭 → 친구 선택 UI 동작
+- [ ] 공유된 링크의 OG 미리보기(제목/장소 사진)에 초대장 정보 표시
+- [ ] 새 도메인 추가 시 카카오 콘솔 플랫폼 등록 + Vercel env 확인
+
+## Flutter 앱 연동 (미착수)
+
+- 네이티브 앱 키로 `kakao_flutter_sdk` 연동 예정
+- 대안: 공유는 웹 링크(`https://wsl-run.vercel.app/i/<id>`)를 `share_plus`로 전달
+- 카카오 로그인/친구 목록은 2차 백로그(REQ-013) — 친구 목록 API 사용 시 카카오 동의 항목 추가 필요
