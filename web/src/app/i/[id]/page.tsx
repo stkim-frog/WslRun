@@ -84,15 +84,15 @@ export default async function InvitationPage({
   const isFull = counts.attend >= invitation.capacity;
   const isAdmin = typeof t === "string" && t === invitation.admin_token;
 
-  const when = new Date(invitation.event_at);
-  const dateStr = when.toLocaleString("ko-KR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "long",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const when = new Date(
+    new Date(invitation.event_at).toLocaleString("en-US", {
+      timeZone: "Asia/Seoul",
+    })
+  );
+  const weekday = ["일", "월", "화", "수", "목", "금", "토"][when.getDay()];
+  const hh = String(when.getHours()).padStart(2, "0");
+  const mm = String(when.getMinutes()).padStart(2, "0");
+  const dateStr = `${when.getFullYear()}. ${when.getMonth() + 1}. ${when.getDate()} (${weekday}) ${hh}:${mm}`;
 
   const mapUrl =
     invitation.place_lat != null && invitation.place_lng != null
@@ -124,38 +124,58 @@ export default async function InvitationPage({
         )}
       </div>
 
-      <dl className="mt-3 space-y-1 text-sm">
-        <div className="flex gap-2">
-          <dt className="w-12 shrink-0 text-neutral-500">일시</dt>
-          <dd className="font-medium">{dateStr}</dd>
-        </div>
+      {invitation.description && (
+        <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed">
+          {invitation.description}
+        </p>
+      )}
+
+      <ul className="mt-4 space-y-2 text-[15px]">
+        <li className="flex gap-1.5">
+          <span className="shrink-0">ㆍ</span>
+          <span>
+            일시: <span className="font-medium">{dateStr}</span>
+          </span>
+        </li>
         {invitation.place_name && (
-          <div className="flex gap-2">
-            <dt className="w-12 shrink-0 text-neutral-500">장소</dt>
-            <dd>
+          <li className="flex gap-1.5">
+            <span className="shrink-0">ㆍ</span>
+            <span>
+              장소:{" "}
               {mapUrl ? (
-                <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 underline">
+                <a
+                  href={mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-blue-600 underline"
+                >
                   {invitation.place_name}
                 </a>
               ) : (
                 <span className="font-medium">{invitation.place_name}</span>
               )}
-            </dd>
-          </div>
+            </span>
+          </li>
         )}
         {invitation.place_address && (
-          <div className="flex gap-2">
-            <dt className="w-12 shrink-0 text-neutral-500">주소</dt>
-            <dd className="text-neutral-600 dark:text-neutral-400">{invitation.place_address}</dd>
-          </div>
+          <li className="flex gap-1.5">
+            <span className="shrink-0">ㆍ</span>
+            <span className="text-neutral-600 dark:text-neutral-400">
+              주소: {invitation.place_address}
+            </span>
+          </li>
         )}
-      </dl>
-
-      {invitation.description && (
-        <p className="mt-3 whitespace-pre-wrap rounded-lg bg-neutral-100 p-3 text-sm dark:bg-neutral-800">
-          {invitation.description}
-        </p>
-      )}
+        <li className="flex gap-1.5">
+          <span className="shrink-0">ㆍ</span>
+          <span>
+            정원: 선착순 {invitation.capacity}석
+            <span className="text-neutral-500">
+              {" "}
+              (현재 남은 자리: {remaining}석)
+            </span>
+          </span>
+        </li>
+      </ul>
 
       {/* 정원 현황 */}
       <section className="mt-4 rounded-lg border border-neutral-200 p-3 dark:border-neutral-700">

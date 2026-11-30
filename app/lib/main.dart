@@ -18,7 +18,8 @@ const siteUrl = String.fromEnvironment(
 );
 
 final _uuidRe = RegExp(
-    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+);
 
 /// 입력값에서 초대장 코드/UUID 추출 (전체 URL 붙여넣기 지원)
 String _extractRef(String input) {
@@ -33,7 +34,10 @@ String _extractRef(String input) {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
-    await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
+    await Supabase.initialize(
+      url: supabaseUrl,
+      publishableKey: supabaseAnonKey,
+    );
   }
   runApp(const WslRunApp());
 }
@@ -69,13 +73,12 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('오프라인 초대장')),
-      body: IndexedStack(
-        index: _index,
-        children: const [
-          CreateInvitationTab(),
-          InvitationListTab(),
-        ],
+      body: SafeArea(
+        bottom: false,
+        child: IndexedStack(
+          index: _index,
+          children: const [CreateInvitationTab(), InvitationListTab()],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
@@ -84,12 +87,9 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(
             icon: Icon(Icons.add_circle_outline),
             selectedIcon: Icon(Icons.add_circle),
-            label: '초대장 만들기',
+            label: '추가하기',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.list_alt),
-            label: '초대장 리스트',
-          ),
+          NavigationDestination(icon: Icon(Icons.list_alt), label: '초대장 리스트'),
         ],
       ),
     );
@@ -121,8 +121,13 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
   @override
   void dispose() {
     for (final c in [
-      _title, _capacity, _placeName, _placeAddress,
-      _placeLat, _placeLng, _description,
+      _title,
+      _capacity,
+      _placeName,
+      _placeAddress,
+      _placeLat,
+      _placeLng,
+      _description,
     ]) {
       c.dispose();
     }
@@ -145,14 +150,21 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
     if (time == null) return;
     setState(() {
       _eventAt = DateTime(
-        date.year, date.month, date.day, time.hour, time.minute,
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
       );
     });
   }
 
   Future<void> _pickImage() async {
-    final picked = await ImagePicker()
-        .pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
     if (picked != null) setState(() => _image = picked);
   }
 
@@ -174,7 +186,9 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
         final bytes = await _image!.readAsBytes();
         final path =
             'app-${DateTime.now().millisecondsSinceEpoch}-${_image!.name.split('.').last}';
-        await client.storage.from('place-images').uploadBinary(
+        await client.storage
+            .from('place-images')
+            .uploadBinary(
               path,
               bytes,
               fileOptions: const FileOptions(
@@ -185,23 +199,26 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
         imageUrl = client.storage.from('place-images').getPublicUrl(path);
       }
 
-      final result = await client.rpc('create_invitation', params: {
-        'p_title': _title.text.trim(),
-        'p_event_at': _eventAt!.toUtc().toIso8601String(),
-        'p_capacity': int.parse(_capacity.text.trim()),
-        'p_description': _description.text.trim().isEmpty
-            ? null
-            : _description.text.trim(),
-        'p_place_name': _placeName.text.trim().isEmpty
-            ? null
-            : _placeName.text.trim(),
-        'p_place_address': _placeAddress.text.trim().isEmpty
-            ? null
-            : _placeAddress.text.trim(),
-        'p_place_lat': double.tryParse(_placeLat.text.trim()),
-        'p_place_lng': double.tryParse(_placeLng.text.trim()),
-        'p_place_image_url': imageUrl,
-      });
+      final result = await client.rpc(
+        'create_invitation',
+        params: {
+          'p_title': _title.text.trim(),
+          'p_event_at': _eventAt!.toUtc().toIso8601String(),
+          'p_capacity': int.parse(_capacity.text.trim()),
+          'p_description': _description.text.trim().isEmpty
+              ? null
+              : _description.text.trim(),
+          'p_place_name': _placeName.text.trim().isEmpty
+              ? null
+              : _placeName.text.trim(),
+          'p_place_address': _placeAddress.text.trim().isEmpty
+              ? null
+              : _placeAddress.text.trim(),
+          'p_place_lat': double.tryParse(_placeLat.text.trim()),
+          'p_place_lng': double.tryParse(_placeLng.text.trim()),
+          'p_place_image_url': imageUrl,
+        },
+      );
 
       final ok = result is Map && result['ok'] == true;
       if (!ok) {
@@ -210,13 +227,10 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
       }
       final slug = result['slug'] as String;
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('초대장이 생성되었습니다.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('초대장이 생성되었습니다.')));
       Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => InvitationScreen(invitationId: slug),
-        ),
+        MaterialPageRoute(builder: (_) => InvitationScreen(invitationId: slug)),
       );
     } catch (_) {
       setState(() => _message = '초대장 생성에 실패했습니다.');
@@ -228,123 +242,133 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Form(
-      key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        children: [
-          TextFormField(
-            controller: _title,
-            decoration: const InputDecoration(
-              labelText: '모임 이름 *',
-              border: OutlineInputBorder(),
-            ),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? '필수 항목입니다' : null,
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _pickDateTime,
-            icon: const Icon(Icons.event),
-            label: Text(
-              _eventAt == null
-                  ? '일시 *'
-                  : '${_eventAt!.year}-${_eventAt!.month.toString().padLeft(2, '0')}-${_eventAt!.day.toString().padLeft(2, '0')} '
-                      '${_eventAt!.hour.toString().padLeft(2, '0')}:${_eventAt!.minute.toString().padLeft(2, '0')}',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _capacity,
-            decoration: const InputDecoration(
-              labelText: '정원 *',
-              border: OutlineInputBorder(),
-            ),
-            keyboardType: TextInputType.number,
-            validator: (v) {
-              final n = int.tryParse(v ?? '');
-              return (n == null || n <= 0) ? '1 이상의 숫자를 입력하세요' : null;
-            },
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _placeName,
-            decoration: const InputDecoration(
-              labelText: '장소',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _placeAddress,
-            decoration: const InputDecoration(
-              labelText: '주소',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _placeLat,
-                  decoration: const InputDecoration(
-                    labelText: '위도',
-                    border: OutlineInputBorder(),
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: _title,
+                    decoration: const InputDecoration(
+                      labelText: '모임 이름 *',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? '필수 항목입니다' : null,
                   ),
-                  keyboardType: TextInputType.number,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextFormField(
-                  controller: _placeLng,
-                  decoration: const InputDecoration(
-                    labelText: '경도',
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _pickDateTime,
+                    icon: const Icon(Icons.event),
+                    label: Text(
+                      _eventAt == null
+                          ? '일시 *'
+                          : '${_eventAt!.year}-${_eventAt!.month.toString().padLeft(2, '0')}-${_eventAt!.day.toString().padLeft(2, '0')} '
+                                '${_eventAt!.hour.toString().padLeft(2, '0')}:${_eventAt!.minute.toString().padLeft(2, '0')}',
+                    ),
                   ),
-                  keyboardType: TextInputType.number,
-                ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _capacity,
+                    decoration: const InputDecoration(
+                      labelText: '정원 *',
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.number,
+                    validator: (v) {
+                      final n = int.tryParse(v ?? '');
+                      return (n == null || n <= 0) ? '1 이상의 숫자를 입력하세요' : null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _placeName,
+                    decoration: const InputDecoration(
+                      labelText: '장소',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _placeAddress,
+                    decoration: const InputDecoration(
+                      labelText: '주소',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _placeLat,
+                          decoration: const InputDecoration(
+                            labelText: '위도',
+                            border: OutlineInputBorder(),
+                          ),
+                          keyboardType: TextInputType.number,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _placeLng,
+                          decoration: const InputDecoration(
+                            labelText: '경도',
+                            border: OutlineInputBorder(),
+                          ),
+                          keyboardType: TextInputType.number,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _pickImage,
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: Text(
+                      _image == null ? '장소 사진' : '사진 선택됨: ${_image!.name}',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _description,
+                    decoration: const InputDecoration(
+                      labelText: '안내 메시지',
+                      border: OutlineInputBorder(),
+                    ),
+                    maxLines: 3,
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _pickImage,
-            icon: const Icon(Icons.photo_library_outlined),
-            label: Text(_image == null ? '장소 사진' : '사진 선택됨: ${_image!.name}'),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _description,
-            decoration: const InputDecoration(
-              labelText: '안내 메시지',
-              border: OutlineInputBorder(),
             ),
-            maxLines: 3,
           ),
-          const SizedBox(height: 16),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFFEE500),
-              foregroundColor: Colors.black87,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-            onPressed: _submitting ? null : _submit,
-            child: Text(_submitting ? '생성 중...' : '초대장 만들기'),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFFEE500),
+            foregroundColor: Colors.black87,
+            padding: const EdgeInsets.symmetric(vertical: 14),
           ),
-          if (_message != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                _message!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: Colors.red),
-              ),
+          onPressed: _submitting ? null : _submit,
+          child: Text(_submitting ? '생성 중...' : '초대장 만들기'),
+        ),
+        if (_message != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              _message!,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: Colors.red),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -412,9 +436,7 @@ class _InvitationListTabState extends State<InvitationListTab> {
   Future<void> _open(String ref) async {
     if (ref.isEmpty) return;
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => InvitationScreen(invitationId: ref),
-      ),
+      MaterialPageRoute(builder: (_) => InvitationScreen(invitationId: ref)),
     );
     // 초대장 화면에서 돌아오면 참석자 수 갱신
     _loadInvitations();
@@ -422,72 +444,78 @@ class _InvitationListTabState extends State<InvitationListTab> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: _loadInvitations,
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          children: [
-            const SizedBox(height: 8),
-            TextField(
-              controller: _controller,
-              decoration: const InputDecoration(
-                labelText: '초대장 코드 또는 링크',
-                hintText: '예: 양송이버섯-049 또는 공유 링크 붙여넣기',
-                border: OutlineInputBorder(),
-              ),
-              onSubmitted: _open,
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFFEE500),
-                foregroundColor: Colors.black87,
-              ),
-              onPressed: () => _open(_extractRef(_controller.text)),
-              child: const Text('초대장 열기'),
-            ),
-            const SizedBox(height: 20),
-            Text('초대장 목록',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_invitations.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('등록된 초대장이 없습니다.')),
-              )
-            else
-              for (final inv in _invitations)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    leading: const Icon(Icons.mail_outline),
-                    title: Text(
-                      inv['title'] as String? ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+    return RefreshIndicator(
+      onRefresh: _loadInvitations,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        children: [
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _controller,
+                    decoration: const InputDecoration(
+                      labelText: '초대장 코드 또는 링크',
+                      hintText: '예: 양송이버섯-049 또는 공유 링크 붙여넣기',
+                      border: OutlineInputBorder(),
                     ),
-                    subtitle: Text(
-                      [
-                        _formatEventAt(inv['event_at'] as String?),
-                        inv['place_name'] as String? ?? '',
-                        '${_attendeeCounts[inv['id']] ?? 0}/${inv['capacity'] ?? '-'}명',
-                      ].where((s) => s.isNotEmpty).join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        _open((inv['slug'] ?? inv['id']) as String),
+                    onSubmitted: _open,
                   ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFFEE500),
+                      foregroundColor: Colors.black87,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: () => _open(_extractRef(_controller.text)),
+                    child: const Text('초대장 열기'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text('초대장 목록', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_invitations.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('등록된 초대장이 없습니다.')),
+            )
+          else
+            for (final inv in _invitations)
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: const Icon(Icons.mail_outline),
+                  title: Text(
+                    inv['title'] as String? ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    [
+                      _formatEventAt(inv['event_at'] as String?),
+                      inv['place_name'] as String? ?? '',
+                      '${_attendeeCounts[inv['id']] ?? 0}/${inv['capacity'] ?? '-'}명',
+                    ].where((s) => s.isNotEmpty).join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _open((inv['slug'] ?? inv['id']) as String),
                 ),
-          ],
-        ),
+              ),
+        ],
       ),
     );
   }
@@ -501,12 +529,11 @@ Future<void> recordRecentInvitation(String ref, String title) async {
     final list = raw == null
         ? <Map<String, String>>[]
         : (jsonDecode(raw) as List)
-            .map((e) => Map<String, String>.from(e as Map))
-            .toList();
+              .map((e) => Map<String, String>.from(e as Map))
+              .toList();
     list.removeWhere((e) => e['ref'] == ref);
     list.insert(0, {'ref': ref, 'title': title});
-    await prefs.setString(
-        'recent_invites', jsonEncode(list.take(10).toList()));
+    await prefs.setString('recent_invites', jsonEncode(list.take(10).toList()));
   } catch (_) {}
 }
 
@@ -587,9 +614,8 @@ class _InvitationScreenState extends State<InvitationScreen> {
         _decline = decline;
         _maybe = maybe;
       });
-      final canonicalRef = (inv['slug'] as String?) ??
-          (inv['id'] as String?) ??
-          ref;
+      final canonicalRef =
+          (inv['slug'] as String?) ?? (inv['id'] as String?) ?? ref;
       recordRecentInvitation(canonicalRef, (inv['title'] as String?) ?? '');
     } catch (e) {
       setState(() => _error = '초대장을 불러오지 못했습니다.');
@@ -623,8 +649,9 @@ class _InvitationScreenState extends State<InvitationScreen> {
         await _load();
       } else {
         final reason = result is Map ? result['reason'] : null;
-        setState(() => _message =
-            reason == 'full' ? '정원이 마감되었습니다.' : '응답 처리에 실패했습니다.');
+        setState(
+          () => _message = reason == 'full' ? '정원이 마감되었습니다.' : '응답 처리에 실패했습니다.',
+        );
       }
     } catch (_) {
       setState(() => _message = '응답 처리에 실패했습니다.');
@@ -679,7 +706,10 @@ class _InvitationScreenState extends State<InvitationScreen> {
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: Colors.red),
+                  ),
                 ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -697,16 +727,21 @@ class _InvitationScreenState extends State<InvitationScreen> {
                         if (isFull)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.red.shade100,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Text('정원 마감',
-                                style: TextStyle(
-                                    color: Colors.red,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12)),
+                            child: const Text(
+                              '정원 마감',
+                              style: TextStyle(
+                                color: Colors.red,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
                       ],
                     ),
@@ -732,7 +767,9 @@ class _InvitationScreenState extends State<InvitationScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('참석 현황: $_attend/$capacity명 (남은 자리 ${capacity - _attend})'),
+                      Text(
+                        '참석 현황: $_attend/$capacity명 (남은 자리 ${capacity - _attend})',
+                      ),
                       const SizedBox(height: 8),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(4),
@@ -740,13 +777,16 @@ class _InvitationScreenState extends State<InvitationScreen> {
                           value: capacity > 0 ? _attend / capacity : 0,
                           minHeight: 8,
                           backgroundColor: Colors.grey.shade300,
-                          valueColor:
-                              const AlwaysStoppedAnimation(Color(0xFFFEE500)),
+                          valueColor: const AlwaysStoppedAnimation(
+                            Color(0xFFFEE500),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text('참석 $_attend · 미정 $_maybe · 불참 $_decline',
-                          style: Theme.of(context).textTheme.bodySmall),
+                      Text(
+                        '참석 $_attend · 미정 $_maybe · 불참 $_decline',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ],
                   ),
                 ),
@@ -773,7 +813,9 @@ class _InvitationScreenState extends State<InvitationScreen> {
                           backgroundColor: const Color(0xFFFEE500),
                           foregroundColor: Colors.black87,
                         ),
-                        onPressed: _loading || isFull ? null : () => _respond('attend'),
+                        onPressed: _loading || isFull
+                            ? null
+                            : () => _respond('attend'),
                         child: const Text('참석'),
                       ),
                     ),
@@ -806,16 +848,20 @@ class _InvitationScreenState extends State<InvitationScreen> {
               if (_message != null)
                 Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Text(_message!,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  child: Text(
+                    _message!,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
                 ),
               if (isFull)
                 const Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('정원이 마감되었습니다.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.red)),
+                  child: Text(
+                    '정원이 마감되었습니다.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.red),
+                  ),
                 ),
             ],
           ],
