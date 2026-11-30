@@ -1,0 +1,39 @@
+# WslRun — Agent Rules
+
+이 파일은 Devin CLI 에이전트가 이 프로젝트에서 항상 따라야 할 규칙입니다.
+
+## 카카오톡 전송 승인 규칙 (필수)
+
+- **카카오톡 메시지/공유 전송 전 반드시 사용자에게 승인 요청**한다.
+- 승인 요청 시 전송 대상(나에게/특정 친구), 내용(초대장 링크/메시지), 채널(카카오 공유 picker 등)을 명시한다.
+- **사용자가 명시적으로 승인한 후에만** 카카오톡 전송을 실행한다.
+- 승인 없이 공유 버튼 클릭, sharer picker 조작, 메시지 발송 등 일체의 전송 행위를 하지 않는다.
+- 사용자가 "보내줘/전송해줘"라고 요청한 경우에도, 실행 직전에 최종 확인을 받는다.
+
+## 프로젝트 구조
+
+- `web/` — Next.js 16 웹앱 (생성/조회/응답/카카오 공유/관리자)
+- `app/` — Flutter 앱 (조회/참석, Supabase 연동은 `--dart-define` 필요)
+- `requests.rl` — 요구사항 그래프 DB (Relate)
+- `.devin/skills/` — 프로젝트 스킬 (kakao-share, vercel-deploy, supabase-setup, image-tools, project-capture)
+
+## 문서화 규칙
+
+- 요구사항/결정/테스트 변경 시 `requests.rl`과 Obsidian `Decision.md`/`Test_Logs.md`에 이중 기록한다.
+- Obsidian 경로: `30_Projects/WslRun/` (vault: `Vault_Root`)
+
+## 기술 규칙
+
+- Supabase 쓰기는 `service_role` 서버 액션(`web/src/app/actions.ts`) 경유만 허용 — 클라이언트에 secret 키 노출 금지
+- 정원 체크는 RPC `respond_to_invitation`만 사용 (직접 insert 금지)
+- Next.js 16: `web/AGENTS.md`의 breaking changes 주의사항 준수, `node_modules/next/dist/docs/` 참조
+- 카카오 JS SDK 도메인/키 변경 시 `/kakao-share` 스킬 절차 따름
+- Vercel 배포는 master push로 자동 트리거 — 커밋 이메일은 GitHub noreply(`130258974+stkim-frog@users.noreply.github.com`) 사용
+
+## 스킬 참조
+
+- 카카오 연동: `/kakao-share`
+- 배포: `/vercel-deploy`
+- DB/스키마: `/supabase-setup`
+- 이미지/OCR: `/image-tools`
+- 화면 캡처: `/project-capture`
