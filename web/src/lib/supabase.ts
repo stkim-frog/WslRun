@@ -2,6 +2,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 export interface Invitation {
   id: string;
+  slug: string | null;
   title: string;
   description: string | null;
   event_at: string;

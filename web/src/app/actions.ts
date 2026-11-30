@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase";
+import { createUniqueSlug, findInvitationByRef } from "@/lib/slug";
 
 export interface ActionResult {
   ok: boolean;
@@ -42,9 +43,12 @@ export async function createInvitation(formData: FormData): Promise<void> {
       .data.publicUrl;
   }
 
+  const slug = await createUniqueSlug(supabase);
+
   const { data, error } = await supabase
     .from("invitation")
     .insert({
+      slug,
       title,
       description: String(formData.get("description") ?? "").trim() || null,
       event_at: new Date(eventAt).toISOString(),
@@ -55,24 +59,29 @@ export async function createInvitation(formData: FormData): Promise<void> {
       place_image_url: placeImageUrl,
       capacity,
     })
-    .select("id, admin_token")
+    .select("id, admin_token, slug")
     .single();
 
   if (error || !data) {
     redirect("/?error=create");
   }
 
-  redirect(`/i/${data.id}?t=${data.admin_token}`);
+  redirect(`/i/${data.slug ?? data.id}?t=${data.admin_token}`);
 }
 
 export async function submitResponse(
-  invitationId: string,
+  invitationRef: string,
   guestName: string,
   status: "attend" | "decline" | "maybe",
 ): Promise<ActionResult> {
   const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation) {
+    return { ok: false, reason: "not_found" };
+  }
+
   const { data, error } = await supabase.rpc("respond_to_invitation", {
-    p_invitation: invitationId,
+    p_invitation: invitation.id,
     p_name: guestName,
     p_status: status,
   });
@@ -83,38 +92,33 @@ export async function submitResponse(
 
   const result = data as { ok: boolean; reason?: string };
   if (result.ok) {
-    revalidatePath(`/i/${invitationId}`);
+    revalidatePath(`/i/${invitationRef}`);
     return { ok: true };
   }
   return { ok: false, reason: result.reason ?? "error" };
 }
 
 export async function resetResponses(
-  invitationId: string,
+  invitationRef: string,
   adminToken: string,
 ): Promise<ActionResult> {
   const supabase = createServiceClient();
 
-  const { data: inv } = await supabase
-    .from("invitation")
-    .select("admin_token")
-    .eq("id", invitationId)
-    .single();
-
-  if (!inv || inv.admin_token !== adminToken) {
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || invitation.admin_token !== adminToken) {
     return { ok: false, reason: "unauthorized" };
   }
 
   const { error } = await supabase
     .from("response")
     .delete()
-    .eq("invitation_id", invitationId);
+    .eq("invitation_id", invitation.id);
 
   if (error) {
     return { ok: false, reason: "error", message: error.message };
   }
 
-  revalidatePath(`/i/${invitationId}`);
+  revalidatePath(`/i/${invitationRef}`);
   return { ok: true };
 }
 

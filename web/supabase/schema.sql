@@ -3,6 +3,7 @@
 
 create table if not exists public.invitation (
   id uuid primary key default gen_random_uuid(),
+  slug text unique,
   title text not null,
   description text,
   event_at timestamptz not null,

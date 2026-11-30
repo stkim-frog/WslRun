@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createServiceClient, type Invitation } from "@/lib/supabase";
+import { createServiceClient } from "@/lib/supabase";
+import { findInvitationByRef } from "@/lib/slug";
 import { RespondForm } from "./respond-form";
 import { ShareButton } from "./share-button";
 import { AdminPanel } from "./admin-panel";
@@ -13,17 +14,10 @@ export async function generateMetadata({
 }: PageProps<"/i/[id]">): Promise<Metadata> {
   const { id } = await params;
   const supabase = createServiceClient();
-  const { data } = await supabase
-    .from("invitation")
-    .select("title, description, place_name, event_at, place_image_url")
-    .eq("id", id)
-    .single();
-
-  const inv = data as Pick<
-    Invitation,
-    "title" | "description" | "place_name" | "event_at" | "place_image_url"
-  > | null;
+  const inv = await findInvitationByRef(supabase, id);
   if (!inv) return { title: "초대장" };
+
+  const canonicalId = inv.slug ?? inv.id;
 
   const when = new Date(inv.event_at).toLocaleString("ko-KR", {
     month: "long",
@@ -55,7 +49,7 @@ export async function generateMetadata({
       siteName: "오프라인 초대장",
       title,
       description,
-      url: `${siteUrl}/i/${id}`,
+      url: `${siteUrl}/i/${encodeURI(canonicalId)}`,
       images: [image],
     },
     twitter: {
@@ -75,19 +69,13 @@ export default async function InvitationPage({
   const { t } = await searchParams;
   const supabase = createServiceClient();
 
-  const { data: inv } = await supabase
-    .from("invitation")
-    .select("*")
-    .eq("id", id)
-    .single();
-  if (!inv) notFound();
+  const invitation = await findInvitationByRef(supabase, id);
+  if (!invitation) notFound();
 
   const { data: responses } = await supabase
     .from("response")
     .select("status")
-    .eq("invitation_id", id);
-
-  const invitation = inv as Invitation;
+    .eq("invitation_id", invitation.id);
   const counts = { attend: 0, decline: 0, maybe: 0 };
   for (const r of responses ?? []) {
     counts[r.status as keyof typeof counts] += 1;
@@ -113,7 +101,8 @@ export default async function InvitationPage({
         ? `https://map.kakao.com/?q=${encodeURIComponent(invitation.place_address)}`
         : null;
 
-  const shareUrl = `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/i/${invitation.id}`;
+  const publicId = invitation.slug ?? invitation.id;
+  const shareUrl = `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/i/${encodeURI(publicId)}`;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-2 pt-4 pb-6">
@@ -192,7 +181,7 @@ export default async function InvitationPage({
 
       {/* 참석 응답 */}
       <RespondForm
-        invitationId={invitation.id}
+        invitationId={publicId}
         disabled={isFull}
         defaultName=""
       />
@@ -200,7 +189,7 @@ export default async function InvitationPage({
       {/* 카카오 공유 */}
       <div className="mt-3">
         <ShareButton
-          invitationId={invitation.id}
+          invitationId={publicId}
           title={invitation.title}
           description={`${dateStr}${invitation.place_name ? ` · ${invitation.place_name}` : ""}`}
           imageUrl={invitation.place_image_url}
@@ -209,7 +198,7 @@ export default async function InvitationPage({
       </div>
 
       {isAdmin && (
-        <AdminPanel invitationId={invitation.id} adminToken={invitation.admin_token} />
+        <AdminPanel invitationId={publicId} adminToken={invitation.admin_token} />
       )}
     </main>
   );

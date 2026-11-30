@@ -10,8 +10,21 @@ const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 /// 공유 링크 base URL — 웹 초대장 페이지 (`/i/<id>`)
 const siteUrl = String.fromEnvironment(
   'SITE_URL',
-  defaultValue: 'https://wsl-run.vercel.app',
+  defaultValue: 'https://wslrun.duckdns.org',
 );
+
+final _uuidRe = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+/// 입력값에서 초대장 코드/UUID 추출 (전체 URL 붙여넣기 지원)
+String _extractRef(String input) {
+  var s = input.trim();
+  final uri = Uri.tryParse(s);
+  if (uri != null && uri.pathSegments.isNotEmpty) {
+    s = uri.pathSegments.last;
+  }
+  return s;
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -82,16 +95,17 @@ class _InvitationScreenState extends State<InvitationScreen> {
     });
     try {
       final client = Supabase.instance.client;
-      final id = _idController.text.trim();
-      final inv = await client
-          .from('invitation')
-          .select()
-          .eq('id', id)
-          .single();
+      final ref = _extractRef(_idController.text);
+      // UUID 형식이면 id로, 아니면 slug(채소명-숫자)로 조회
+      var query = client.from('invitation').select();
+      query = _uuidRe.hasMatch(ref)
+          ? query.eq('id', ref)
+          : query.eq('slug', ref);
+      final inv = await query.single();
       final responses = await client
           .from('response')
           .select('status')
-          .eq('invitation_id', id);
+          .eq('invitation_id', inv['id']);
 
       var attend = 0, decline = 0, maybe = 0;
       for (final r in responses as List) {
@@ -162,7 +176,7 @@ class _InvitationScreenState extends State<InvitationScreen> {
     final title = (inv['title'] as String?) ?? '오프라인 초대장';
     await SharePlus.instance.share(
       ShareParams(
-        text: '$title\n$siteUrl/i/${inv["id"]}',
+        text: '$title\n$siteUrl/i/${inv["slug"] ?? inv["id"]}',
         subject: title,
       ),
     );
@@ -186,7 +200,7 @@ class _InvitationScreenState extends State<InvitationScreen> {
                 child: TextField(
                   controller: _idController,
                   decoration: const InputDecoration(
-                    labelText: '초대장 ID 또는 링크',
+                    labelText: '초대장 코드 또는 링크',
                     border: OutlineInputBorder(),
                   ),
                 ),
