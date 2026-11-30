@@ -33,7 +33,10 @@ export async function generateMetadata({
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const image = inv.place_image_url
-    ? { url: inv.place_image_url, alt: inv.title }
+    ? {
+        url: `${siteUrl}/api/img?u=${encodeURIComponent(inv.place_image_url)}`,
+        alt: inv.title,
+      }
     : {
         url: `${siteUrl}/og-default.png`,
         width: 1200,
@@ -103,6 +106,9 @@ export default async function InvitationPage({
 
   const publicId = invitation.slug ?? invitation.id;
   const shareUrl = `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/i/${encodeURI(publicId)}`;
+  const ogImageUrl = invitation.place_image_url
+    ? `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/api/img?u=${encodeURIComponent(invitation.place_image_url)}`
+    : null;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-2 pt-4 pb-6">
@@ -212,7 +218,7 @@ export default async function InvitationPage({
           invitationId={publicId}
           title={invitation.title}
           description={`${dateStr}${invitation.place_name ? ` · ${invitation.place_name}` : ""}`}
-          imageUrl={invitation.place_image_url}
+          imageUrl={ogImageUrl}
           shareUrl={shareUrl}
         />
       </div>

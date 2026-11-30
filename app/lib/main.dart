@@ -106,6 +106,7 @@ class CreateInvitationTab extends StatefulWidget {
 
 class _CreateInvitationTabState extends State<CreateInvitationTab> {
   final _formKey = GlobalKey<FormState>();
+  final _scroll = ScrollController();
   final _title = TextEditingController();
   final _capacity = TextEditingController();
   final _placeName = TextEditingController();
@@ -114,6 +115,7 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
   final _placeLng = TextEditingController();
   final _description = TextEditingController();
   DateTime? _eventAt;
+  bool _dateError = false;
   XFile? _image;
   bool _submitting = false;
   String? _message;
@@ -131,6 +133,7 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
     ]) {
       c.dispose();
     }
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -156,6 +159,7 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
         time.hour,
         time.minute,
       );
+      _dateError = false;
     });
   }
 
@@ -168,10 +172,24 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
     if (picked != null) setState(() => _image = picked);
   }
 
+  void _scrollToTop() {
+    if (_scroll.hasClients) {
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      _scrollToTop();
+      return;
+    }
     if (_eventAt == null) {
-      setState(() => _message = '일시를 선택해주세요.');
+      setState(() => _dateError = true);
+      _scrollToTop();
       return;
     }
     setState(() {
@@ -184,17 +202,22 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
       String? imageUrl;
       if (_image != null) {
         final bytes = await _image!.readAsBytes();
-        final path =
-            'app-${DateTime.now().millisecondsSinceEpoch}-${_image!.name.split('.').last}';
+        // 매직 바이트로 포맷 판별 — 카카오 OG가 content-type을 검사하므로 정확해야 함
+        final isPng =
+            bytes.length > 8 &&
+            bytes[0] == 0x89 &&
+            bytes[1] == 0x50 &&
+            bytes[2] == 0x4E &&
+            bytes[3] == 0x47;
+        final ext = isPng ? 'png' : 'jpg';
+        final mime = isPng ? 'image/png' : 'image/jpeg';
+        final path = 'app-${DateTime.now().millisecondsSinceEpoch}.$ext';
         await client.storage
             .from('place-images')
             .uploadBinary(
               path,
               bytes,
-              fileOptions: const FileOptions(
-                contentType: 'application/octet-stream',
-                upsert: false,
-              ),
+              fileOptions: FileOptions(contentType: mime, upsert: false),
             );
         imageUrl = client.storage.from('place-images').getPublicUrl(path);
       }
@@ -243,8 +266,30 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
+      controller: _scroll,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset('assets/logo.png', width: 44, height: 44),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'SLOWRUN',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                  color: Colors.black87,
+                  backgroundColor: const Color(0xFFFEE500),
+                ),
+              ),
+            ],
+          ),
+        ),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -262,15 +307,39 @@ class _CreateInvitationTabState extends State<CreateInvitationTab> {
                         (v == null || v.trim().isEmpty) ? '필수 항목입니다' : null,
                   ),
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _pickDateTime,
-                    icon: const Icon(Icons.event),
-                    label: Text(
-                      _eventAt == null
-                          ? '일시 *'
-                          : '${_eventAt!.year}-${_eventAt!.month.toString().padLeft(2, '0')}-${_eventAt!.day.toString().padLeft(2, '0')} '
-                                '${_eventAt!.hour.toString().padLeft(2, '0')}:${_eventAt!.minute.toString().padLeft(2, '0')}',
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _pickDateTime,
+                        icon: Icon(
+                          Icons.event,
+                          color: _dateError ? Colors.red : null,
+                        ),
+                        label: Text(
+                          _eventAt == null
+                              ? '일시 *'
+                              : '${_eventAt!.year}-${_eventAt!.month.toString().padLeft(2, '0')}-${_eventAt!.day.toString().padLeft(2, '0')} '
+                                    '${_eventAt!.hour.toString().padLeft(2, '0')}:${_eventAt!.minute.toString().padLeft(2, '0')}',
+                          style: TextStyle(
+                            color: _dateError ? Colors.red : null,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: _dateError
+                              ? const BorderSide(color: Colors.red)
+                              : null,
+                        ),
+                      ),
+                      if (_dateError)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6, left: 4),
+                          child: Text(
+                            '필수 항목입니다',
+                            style: TextStyle(color: Colors.red, fontSize: 12),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
