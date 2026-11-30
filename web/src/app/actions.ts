@@ -99,7 +99,8 @@ export async function createInvitation(formData: FormData): Promise<void> {
     redirect("/?error=create");
   }
 
-  redirect(`/i/${data.slug ?? data.id}?t=${data.admin_token}`);
+  // Location 헤더에 한글이 raw로 들어가면 ERR_INVALID_CHAR — 인코딩 필요
+  redirect(`/i/${encodeURIComponent(data.slug ?? data.id)}?t=${data.admin_token}`);
 }
 
 export async function submitResponse(
