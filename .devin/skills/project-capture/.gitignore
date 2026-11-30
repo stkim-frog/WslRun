@@ -1,0 +1,17 @@
+node_modules/
+.DS_Store
+npm-debug.log*
+*.tgz
+
+output/
+outputs/
+coverage/
+dist/
+build/
+.next/
+
+storage-state.json
+**/storage-state.json
+capture-results.json
+capture-report.md
+screenshots/
