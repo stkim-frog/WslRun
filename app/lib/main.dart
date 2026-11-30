@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -46,9 +49,124 @@ class WslRunApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFFEE500)),
         useMaterial3: true,
       ),
-      home: const InvitationScreen(),
+      home: const HomeScreen(),
     );
   }
+}
+
+/// 홈 화면 — 초대장 코드 입력 + 최근 본 초대장
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _controller = TextEditingController();
+  List<Map<String, String>> _recent = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecent();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadRecent() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('recent_invites');
+    if (raw == null) return;
+    try {
+      final list = (jsonDecode(raw) as List)
+          .map((e) => Map<String, String>.from(e as Map))
+          .toList();
+      if (mounted) setState(() => _recent = list);
+    } catch (_) {}
+  }
+
+  Future<void> _open(String ref) async {
+    if (ref.isEmpty) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => InvitationScreen(invitationId: ref),
+      ),
+    );
+    // 초대장 화면에서 돌아오면 최근 목록 갱신
+    _loadRecent();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('오프라인 초대장')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          children: [
+            const SizedBox(height: 8),
+            TextField(
+              controller: _controller,
+              decoration: const InputDecoration(
+                labelText: '초대장 코드 또는 링크',
+                hintText: '예: 양송이버섯-049 또는 공유 링크 붙여넣기',
+                border: OutlineInputBorder(),
+              ),
+              onSubmitted: _open,
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFFEE500),
+                foregroundColor: Colors.black87,
+              ),
+              onPressed: () => _open(_extractRef(_controller.text)),
+              child: const Text('초대장 열기'),
+            ),
+            if (_recent.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text('최근 본 초대장',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              for (final item in _recent)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: const Icon(Icons.mail_outline),
+                    title: Text(item['title'] ?? item['ref'] ?? ''),
+                    subtitle: Text(item['ref'] ?? ''),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _open(item['ref'] ?? ''),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 초대장 조회 성공 시 최근 목록에 저장 (ref+제목, 최신순 10개)
+Future<void> recordRecentInvitation(String ref, String title) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('recent_invites');
+    final list = raw == null
+        ? <Map<String, String>>[]
+        : (jsonDecode(raw) as List)
+            .map((e) => Map<String, String>.from(e as Map))
+            .toList();
+    list.removeWhere((e) => e['ref'] == ref);
+    list.insert(0, {'ref': ref, 'title': title});
+    await prefs.setString(
+        'recent_invites', jsonEncode(list.take(10).toList()));
+  } catch (_) {}
 }
 
 class InvitationScreen extends StatefulWidget {
@@ -128,6 +246,10 @@ class _InvitationScreenState extends State<InvitationScreen> {
         _decline = decline;
         _maybe = maybe;
       });
+      final canonicalRef = (inv['slug'] as String?) ??
+          (inv['id'] as String?) ??
+          ref;
+      recordRecentInvitation(canonicalRef, (inv['title'] as String?) ?? '');
     } catch (e) {
       setState(() => _error = '초대장을 불러오지 못했습니다.');
     } finally {
