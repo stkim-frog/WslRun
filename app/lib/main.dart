@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Supabase 설정값 — `flutter run --dart-define` 로 주입
 /// 예: flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+
+/// 공유 링크 base URL — 웹 초대장 페이지 (`/i/<id>`)
+const siteUrl = String.fromEnvironment(
+  'SITE_URL',
+  defaultValue: 'https://wsl-run.vercel.app',
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -147,6 +154,18 @@ class _InvitationScreenState extends State<InvitationScreen> {
     } finally {
       setState(() => _loading = false);
     }
+  }
+
+  Future<void> _share() async {
+    final inv = _invitation;
+    if (inv == null) return;
+    final title = (inv['title'] as String?) ?? '오프라인 초대장';
+    await SharePlus.instance.share(
+      ShareParams(
+        text: '$title\n$siteUrl/i/${inv["id"]}',
+        subject: title,
+      ),
+    );
   }
 
   @override
@@ -296,6 +315,15 @@ class _InvitationScreenState extends State<InvitationScreen> {
                       ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: OutlinedButton.icon(
+                  onPressed: _loading ? null : _share,
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('초대장 공유하기'),
                 ),
               ),
               if (_message != null)
