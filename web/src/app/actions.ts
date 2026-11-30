@@ -13,6 +13,35 @@ export interface ActionResult {
 
 const IMAGE_BUCKET = "place-images";
 const IMAGE_EXT = /^(jpe?g|png|webp|gif|avif)$/i;
+const IMAGE_MAX_DIM = 1600;
+const IMAGE_QUALITY = 82;
+
+// 긴 변 1600px, JPEG q82로 리사이즈. 디코딩 불가(HEIC 등) 시 원본 그대로 반환
+async function resizeImage(
+  file: File,
+): Promise<{ data: Blob | ArrayBuffer | Uint8Array; contentType: string; ext: string }> {
+  try {
+    const sharp = (await import("sharp")).default;
+    const buf = await sharp(Buffer.from(await file.arrayBuffer()))
+      .rotate() // EXIF 방향 보정
+      .resize({
+        width: IMAGE_MAX_DIM,
+        height: IMAGE_MAX_DIM,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: IMAGE_QUALITY, mozjpeg: true })
+      .toBuffer();
+    return { data: new Uint8Array(buf), contentType: "image/jpeg", ext: "jpg" };
+  } catch {
+    const fallbackExt = (file.type.split("/")[1] ?? "jpg").replace("jpeg", "jpg");
+    return {
+      data: file,
+      contentType: file.type || "application/octet-stream",
+      ext: fallbackExt,
+    };
+  }
+}
 
 export async function createInvitation(formData: FormData): Promise<void> {
   const supabase = createServiceClient();
@@ -24,7 +53,7 @@ export async function createInvitation(formData: FormData): Promise<void> {
     redirect("/?error=invalid");
   }
 
-  // 장소 사진 업로드 (선택)
+  // 장소 사진 업로드 (선택) — sharp로 리사이즈 후 저장
   let placeImageUrl: string | null = null;
   const image = formData.get("image");
   if (image instanceof File && image.size > 0) {
@@ -32,10 +61,14 @@ export async function createInvitation(formData: FormData): Promise<void> {
     if (!IMAGE_EXT.test(ext)) {
       redirect("/?error=image_type");
     }
-    const path = `${crypto.randomUUID()}.${ext}`;
+    if (image.size > 15 * 1024 * 1024) {
+      redirect("/?error=image_size");
+    }
+    const { data: uploadData, contentType, ext: outExt } = await resizeImage(image);
+    const path = `${crypto.randomUUID()}.${outExt}`;
     const { error: uploadError } = await supabase.storage
       .from(IMAGE_BUCKET)
-      .upload(path, image, { contentType: image.type, upsert: false });
+      .upload(path, uploadData, { contentType, upsert: false });
     if (uploadError) {
       redirect("/?error=upload");
     }

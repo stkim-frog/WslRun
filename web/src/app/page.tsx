@@ -97,6 +97,7 @@ function errorMessage(code: string): string {
   switch (code) {
     case "invalid": return "필수 항목을 확인해주세요.";
     case "image_type": return "지원하지 않는 이미지 형식입니다.";
+    case "image_size": return "이미지 파일은 15MB 이하여야 합니다.";
     case "upload": return "이미지 업로드에 실패했습니다.";
     case "create": return "초대장 생성에 실패했습니다.";
     default: return "오류가 발생했습니다.";
