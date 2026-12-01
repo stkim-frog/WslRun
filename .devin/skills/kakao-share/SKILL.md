@@ -20,8 +20,9 @@ allowed-tools:
 - JavaScript 키: `fee8f00cd6d3b3f09762301e1a287575` → `web/.env.local`의 `NEXT_PUBLIC_KAKAO_JS_KEY`
 - 네이티브 앱 키: `41c3720895e745c69a83577661ff5a9c` → Flutter 앱(`app/`)용, 아직 미연동
 - 등록된 플랫폼 도메인:
-  - JavaScript SDK: `http://localhost:3000`, `https://wsl-run.vercel.app`
-  - 대표 도메인: `https://txvvygyldvbmgltdmmci.supabase.co` (임시 — 실제 서비스 도메인으로 교체 권장)
+  - JavaScript SDK: `http://localhost:3000`, `https://wsl-run.vercel.app`, `https://wslrun.duckdns.org`, `https://www.wslrun.duckdns.org`
+  - 대표 도메인: `https://wslrun.duckdns.org` (duckdns)
+- **제품 링크 관리**(앱 설정 > 제품 링크 관리): `https://wslrun.duckdns.org` 등록됨(기본) — `sendScrap`/링크 공유에 필수. `www.` 서브도메인은 등록 폼에서 "유효하지 않은 URL"로 거부됨
 
 ## 환경변수 (web/.env.local)
 
@@ -37,7 +38,7 @@ Vercel 환경변수는 Production에만 등록되어 있음. Preview 배포에�
 
 ## 웹 공유 구현 위치
 
-- `web/src/app/i/[id]/share-button.tsx` — Kakao JS SDK 로드 + `Kakao.Share.sendDefault` 호출
+- `web/src/app/i/[id]/share-button.tsx` — Kakao JS SDK 로드 + `Kakao.Share.sendScrap({ requestUrl })` 호출 (feed 템플릿은 사진만 표시되는 문제가 있어 스크랩 방식 사용, 2026-12-01)
 - JS 키 미설정 시 링크 복사 폴백으로 동작
 - `web/src/app/i/[id]/page.tsx` — OG 메타태그(generateMetadata)로 카톡 미리보기 카드 생성
 
@@ -61,6 +62,12 @@ Vercel 환경변수는 Production에만 등록되어 있음. Preview 배포에�
 - 네이티브 앱 키로 `kakao_flutter_sdk` 연동 예정
 - 대안: 공유는 웹 링크(`https://wsl-run.vercel.app/i/<id>`)를 `share_plus`로 전달
 - 카카오 로그인/친구 목록은 2차 백로그(REQ-013) — 친구 목록 API 사용 시 카카오 동의 항목 추가 필요
+
+## 공유 API 에러 코드
+
+- **4002**: 공유 URL 도메인이 제품 링크 관리 미등록 / 메시지 템플릿 ID(UUID) 오류 / SDK 구버전 → 콘솔 `config/product-link`에서 웹 도메인 등록
+- **5001**: 파라미터 오류, 이미지 URL 외부 접근 불가, 쿠키 제한(시크릿모드/확장프로그램/CSRF 토큰) → 시크릿 창에서 재시도, 쿠키 설정 확인
+- 도메인 등록 팁: 제품 링크 관리 입력란은 `page.fill`(실제 입력 이벤트) 사용 — synthetic input 이벤트만으론 React 상태 미반영. `www.` 접두 서브도메인은 검증 실패할 수 있으니 apex 등록 후 서브도메인 커버 여부 확인
 
 ## OG 링크 미리보기 디버깅 (2026-12-01 TASK-008 교훈)
 
