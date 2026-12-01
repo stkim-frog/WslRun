@@ -1,0 +1,421 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../theme.dart';
+import '../util.dart';
+
+/// 초대장 상세/응답 화면 (05_App_UX_Design §3.3)
+class InvitationDetailScreen extends StatefulWidget {
+  const InvitationDetailScreen({
+    super.key,
+    required this.invitationId,
+  });
+
+  final String invitationId;
+
+  @override
+  State<InvitationDetailScreen> createState() =>
+      _InvitationDetailScreenState();
+}
+
+class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
+  final _nameController = TextEditingController();
+  Map<String, dynamic>? _inv;
+  List<dynamic> _responses = [];
+  bool _loading = true;
+  bool _submitting = false;
+  String? _error;
+  String? _responseMessage;
+  String _response = '';
+  int _attendeeCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final client = Supabase.instance.client;
+      final ref = widget.invitationId;
+      final query = uuidRe.hasMatch(ref)
+          ? client.from('invitation').select().eq('id', ref)
+          : client.from('invitation').select().eq('slug', ref);
+      final data = await query.maybeSingle();
+      if (data == null) {
+        setState(() {
+          _error = '초대장을 찾을 수 없습니다.';
+          _loading = false;
+        });
+        return;
+      }
+      final responses = await client
+          .from('response')
+          .select()
+          .eq('invitation_id', data['id']);
+      final att = (responses as List)
+          .where((r) => r['response'] == 'attend')
+          .length;
+      setState(() {
+        _inv = Map<String, dynamic>.from(data);
+        _responses = responses;
+        _attendeeCount = att;
+        _loading = false;
+      });
+      unawaited(recordRecentInvitation(ref, data['title'] as String? ?? ''));
+    } catch (_) {
+      setState(() {
+        _error = '초대장을 불러오지 못했습니다.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _submitResponse(String response) async {
+    if (_inv == null || _submitting) return;
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      setState(() => _responseMessage = '이름을 입력하세요.');
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _responseMessage = null;
+    });
+    try {
+      final client = Supabase.instance.client;
+      final result = await client.rpc(
+        'respond_to_invitation',
+        params: {
+          'p_invitation_id': _inv!['id'],
+          'p_name': name,
+          'p_response': response,
+        },
+      );
+      if (result is Map && result['ok'] == true) {
+        setState(() {
+          _response = response;
+          _responseMessage = '응답이 등록되었습니다.';
+        });
+        _load();
+      } else {
+        setState(() =>
+            _responseMessage = '응답 등록에 실패했습니다. (정원 초과 가능성)');
+      }
+    } catch (_) {
+      setState(() => _responseMessage = '응답 등록에 실패했습니다.');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  void _share() {
+    final inv = _inv!;
+    final ref = (inv['slug'] ?? inv['id']) as String;
+    final shareText =
+        '[오프라인 초대장] ${inv['title']}\n$siteUrl/i/$ref';
+    Share.share(shareText);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('초대장'),
+        backgroundColor: kBg,
+        surfaceTintColor: Colors.transparent,
+      ),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error!, style: const TextStyle(color: kSubText)),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: _load, child: const Text('다시 시도')),
+            ],
+          ),
+        ),
+      );
+    }
+    final inv = _inv!;
+    final capacity = inv['capacity'] as int? ?? 0;
+    final remaining = (capacity - _attendeeCount).clamp(0, capacity);
+    final isFull = remaining <= 0;
+    final days = daysUntil(inv['event_at'] as String?);
+    final description = inv['description'] as String?;
+    final imageUrl = inv['place_image_url'] as String?;
+
+    return RefreshIndicator(
+      color: kYellow,
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          // 히어로 이미지
+          if (imageUrl != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(kRadiusCard),
+              child: Image.network(
+                imageUrl,
+                height: 200,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          if (imageUrl != null) const SizedBox(height: 16),
+          // 제목 + 상태 뱃지
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  inv['title'] as String? ?? '',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    height: 1.3,
+                    color: kText,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (isFull)
+                const StatusBadge(text: '정원 마감', color: kDanger)
+              else if (days >= 0 && days <= 7)
+                StatusBadge(text: 'D-$days', color: Colors.blue.shade700),
+            ],
+          ),
+          // 안내 메시지
+          if (description != null && description.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              description,
+              style: const TextStyle(
+                fontSize: 15,
+                height: 1.6,
+                color: kText,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          // 정보 불릿 카드
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InfoBullet(
+                  label: '일시',
+                  value: formatEventAt(inv['event_at'] as String?),
+                ),
+                InfoBullet(
+                  label: '장소',
+                  value: inv['place_name'] as String? ?? '-',
+                ),
+                if ((inv['place_address'] as String?)?.isNotEmpty ??
+                    false)
+                  InfoBullet(
+                    label: '주소',
+                    value: inv['place_address'] as String,
+                  ),
+                InfoBullet(
+                  label: '정원',
+                  value: '선착순 $capacity석 (현재 남은 자리: $remaining석)',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          // 참석 현황 카드
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      '참석 현황',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      '$_attendeeCount / $capacity명',
+                      style: const TextStyle(
+                        color: kSubText,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: capacity > 0
+                        ? (_attendeeCount / capacity).clamp(0.0, 1.0)
+                        : 0,
+                    minHeight: 8,
+                    backgroundColor: kLine,
+                    valueColor:
+                        AlwaysStoppedAnimation(isFull ? kDanger : kYellow),
+                  ),
+                ),
+                if (_responses.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  for (final r in _responses)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.person_outline,
+                              size: 16, color: kSubText),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              r['name'] as String? ?? '',
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                          ),
+                          Text(
+                            switch (r['response']) {
+                              'attend' => '참석',
+                              'maybe' => '미정',
+                              _ => '불참',
+                            },
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: r['response'] == 'attend'
+                                  ? Colors.green.shade700
+                                  : kSubText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          // 응답 카드
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  '참석 응답',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _nameController,
+                  decoration: fieldDecoration('이름'),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(
+                      value: 'attend',
+                      label: Text('참석'),
+                      icon: Icon(Icons.check),
+                    ),
+                    ButtonSegment(
+                      value: 'maybe',
+                      label: Text('미정'),
+                      icon: Icon(Icons.help_outline),
+                    ),
+                    ButtonSegment(
+                      value: 'decline',
+                      label: Text('불참'),
+                      icon: Icon(Icons.close),
+                    ),
+                  ],
+                  selected: _response.isEmpty ? {} : {_response},
+                  onSelectionChanged: _submitting
+                      ? null
+                      : (s) => setState(() => _response = s.first),
+                  style: ButtonStyle(
+                    backgroundColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? kYellow
+                          : Colors.transparent,
+                    ),
+                    foregroundColor: WidgetStateProperty.all(kText),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  style: primaryButtonStyle(),
+                  onPressed: (_submitting || _response.isEmpty || isFull)
+                      ? null
+                      : () => _submitResponse(_response),
+                  child: Text(
+                    _submitting ? '등록 중...' : '응답 보내기',
+                  ),
+                ),
+                if (isFull)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      '정원이 마감되었습니다.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: kDanger, fontSize: 13),
+                    ),
+                  ),
+                if (_responseMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _responseMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.green,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          // 공유 버튼
+          OutlinedButton.icon(
+            onPressed: _share,
+            icon: const Icon(Icons.share_outlined),
+            label: const Text('공유하기'),
+            style: secondaryButtonStyle(),
+          ),
+        ],
+      ),
+    );
+  }
+}
