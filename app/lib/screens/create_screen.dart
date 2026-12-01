@@ -222,27 +222,10 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        // 브랜드 행
+        // 브랜드 로고
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset('assets/logo.png', width: 44, height: 44),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'SLOWRUN',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2,
-                  color: kInk,
-                  backgroundColor: kYellow,
-                ),
-              ),
-            ],
-          ),
+          child: Image.asset('assets/slowrun_logo.png', height: 44),
         ),
         // 폼 카드
         AppCard(

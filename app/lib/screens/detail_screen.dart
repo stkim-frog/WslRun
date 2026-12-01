@@ -213,7 +213,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('초대장'),
+        title: Image.asset('assets/slowrun_logo.png', height: 30),
         backgroundColor: kBg,
         surfaceTintColor: Colors.transparent,
       ),

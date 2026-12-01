@@ -13,10 +13,12 @@ export default function Home({
 }) {
   return (
     <main className="mx-auto w-full max-w-md px-2 pt-6 pb-10">
-      <h1 className="text-2xl font-bold mb-1">초대장 만들기</h1>
-      <p className="text-sm text-neutral-500 mb-4">
-        오프라인 모임 초대장을 만들고 카카오톡으로 공유하세요.
-      </p>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/slowrun-logo.svg"
+        alt="SLOWRUN"
+        className="mb-4 h-11 w-auto"
+      />
 
       <Suspense fallback={null}>
         <ErrorNotice searchParams={searchParams} />
