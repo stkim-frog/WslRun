@@ -14,6 +14,7 @@ create table if not exists public.invitation (
   place_image_url text,
   capacity int not null check (capacity > 0),
   admin_token text not null default encode(gen_random_bytes(16), 'hex'),
+  share_count int not null default 0, -- 공유 버튼/링크 복사 클릭 수 (리스트 정렬 기준)
   created_at timestamptz not null default now()
 );
 
@@ -143,6 +144,18 @@ end;
 $$;
 
 grant execute on function public.respond_to_invitation_v2(uuid, text, text, text) to anon, authenticated;
+
+-- 공유 카운트 증가 (TASK-006 리스트 정렬용)
+create or replace function public.increment_share_count(p_invitation uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.invitation set share_count = share_count + 1 where id = p_invitation;
+$$;
+
+grant execute on function public.increment_share_count(uuid) to anon, authenticated;
 
 -- 장소 사진 버킷 (public)
 insert into storage.buckets (id, name, public)

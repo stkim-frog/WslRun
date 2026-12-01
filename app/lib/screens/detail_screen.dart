@@ -198,6 +198,12 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       buffer.write('\n안내: $description');
     }
     buffer.write('\n$siteUrl/i/$ref?ref=${Uri.encodeComponent(ref)}');
+    // 공유 카운트 증가 (실패해도 공유는 진행)
+    unawaited(
+      Supabase.instance.client
+          .rpc('increment_share_count', params: {'p_invitation': inv['id']})
+          .then((_) {}, onError: (_) {}),
+    );
     Share.share(buffer.toString());
   }
 

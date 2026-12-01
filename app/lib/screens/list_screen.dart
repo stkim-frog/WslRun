@@ -48,11 +48,24 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
       final data = await client
           .from('invitation')
           .select(
-              'id,slug,title,event_at,place_name,capacity,place_image_url')
+            'id,slug,title,event_at,place_name,capacity,place_image_url,share_count,created_at',
+          )
           .order('created_at', ascending: false)
           .limit(50);
-      final responses =
-          await client.from('response').select('invitation_id,status');
+      // 정렬: 공유 수 많은 순 → 최신 생성순
+      final invitations = List<Map<String, dynamic>>.from(data as List)
+        ..sort((a, b) {
+          final sc = ((b['share_count'] as int?) ?? 0).compareTo(
+            (a['share_count'] as int?) ?? 0,
+          );
+          if (sc != 0) return sc;
+          return (b['created_at'] as String? ?? '').compareTo(
+            a['created_at'] as String? ?? '',
+          );
+        });
+      final responses = await client
+          .from('response')
+          .select('invitation_id,status');
       final counts = <String, int>{};
       for (final r in responses as List) {
         if (r['status'] != 'attend') continue;
@@ -61,7 +74,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
       }
       if (mounted) {
         setState(() {
-          _invitations = List<Map<String, dynamic>>.from(data as List);
+          _invitations = invitations;
           _attendeeCounts = counts;
           _loading = false;
         });
@@ -182,10 +195,12 @@ class _InvitationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final imageUrl = invitation['place_image_url'] as String?;
     final capacity = invitation['capacity'];
+    final shareCount = invitation['share_count'] as int? ?? 0;
     final subtitle = [
       formatEventAt(invitation['event_at'] as String?),
       invitation['place_name'] as String? ?? '',
       '$attendeeCount/${capacity ?? '-'}/명',
+      if (shareCount > 0) '공유 $shareCount',
     ].where((s) => s.isNotEmpty).join(' · ');
 
     return AppCard(

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { trackShare } from "../../actions";
 
 declare global {
   interface Window {
@@ -56,11 +57,13 @@ export function ShareButton({
     const link = shareUrl || `${window.location.origin}/i/${invitationId}`;
     // 스크랩 공유 — OG 태그 기반 링크 카드(제목/안내/사진/링크) 전송.
     // feed 템플릿은 이미지만 표시되는 문제가 있어 스크랩 방식 사용.
+    void trackShare(invitationId);
     window.Kakao?.Share.sendScrap({ requestUrl: link });
   }
 
   async function copyLink() {
     const link = shareUrl || `${window.location.origin}/i/${invitationId}`;
+    void trackShare(invitationId);
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);

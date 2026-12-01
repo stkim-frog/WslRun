@@ -139,6 +139,16 @@ export async function submitResponse(
   return { ok: false, reason: result.reason ?? "error" };
 }
 
+// 공유/링크 복사 클릭 기록 — 리스트 정렬(공유 수 우선)용 카운터
+export async function trackShare(invitationRef: string): Promise<void> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation) return;
+  await supabase.rpc("increment_share_count", {
+    p_invitation: invitation.id,
+  });
+}
+
 export async function resetResponses(
   invitationRef: string,
   adminToken: string,
