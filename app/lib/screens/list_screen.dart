@@ -7,7 +7,10 @@ import 'detail_screen.dart';
 
 /// 초대장 리스트 탭 — 코드 입력 + DB 초대장 카드 목록 (05_App_UX_Design §3.2)
 class InvitationListScreen extends StatefulWidget {
-  const InvitationListScreen({super.key});
+  const InvitationListScreen({super.key, this.refreshTick = 0});
+
+  /// 값이 바뀌면 목록을 다시 로드 (탭 전환/생성 후 복귀 대응)
+  final int refreshTick;
 
   @override
   State<InvitationListScreen> createState() => _InvitationListScreenState();
@@ -23,6 +26,14 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   void initState() {
     super.initState();
     _loadInvitations();
+  }
+
+  @override
+  void didUpdateWidget(InvitationListScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshTick != oldWidget.refreshTick) {
+      _loadInvitations();
+    }
   }
 
   @override

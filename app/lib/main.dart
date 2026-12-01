@@ -50,20 +50,27 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tab = 0;
+  int _listTick = 0;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children: const [
-          CreateInvitationScreen(),
-          InvitationListScreen(),
+        children: [
+          const CreateInvitationScreen(),
+          InvitationListScreen(refreshTick: _listTick),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) {
+          setState(() {
+            _tab = i;
+            // 리스트 탭 진입 시마다 재조회 — 생성/응답 후 최신 상태 반영
+            if (i == 1) _listTick++;
+          });
+        },
         backgroundColor: kCard,
         indicatorColor: kYellow.withValues(alpha: 0.4),
         destinations: const [
