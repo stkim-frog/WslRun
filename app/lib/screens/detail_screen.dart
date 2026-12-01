@@ -223,7 +223,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
 
   /// 브랜드 로고 — 화면 끝까지 전체 폭, 좌상단에 뒤로가기 버튼 오버레이
   Widget _brandHeader() {
-    return Stack(
+    return SafeArea(
+      bottom: false,
+      child: Stack(
       children: [
         Image.asset(
           'assets/slowrun_logo.png',
@@ -246,6 +248,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
           ),
         ),
       ],
+      ),
     );
   }
 
