@@ -212,11 +212,40 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: kBg,
-        surfaceTintColor: Colors.transparent,
+      body: Column(
+        children: [
+          _brandHeader(),
+          Expanded(child: _buildBody()),
+        ],
       ),
-      body: _buildBody(),
+    );
+  }
+
+  /// 브랜드 로고 — 화면 끝까지 전체 폭, 좌상단에 뒤로가기 버튼 오버레이
+  Widget _brandHeader() {
+    return Stack(
+      children: [
+        Image.asset(
+          'assets/slowrun_logo.png',
+          width: double.infinity,
+          fit: BoxFit.fitWidth,
+        ),
+        Positioned(
+          top: 8,
+          left: 8,
+          child: Material(
+            color: Colors.white.withValues(alpha: 0.85),
+            shape: const CircleBorder(),
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, size: 20, color: kInk),
+              onPressed: () => Navigator.of(context).maybePop(),
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -253,14 +282,6 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          // 브랜드 로고 — 전체 너비
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: SizedBox(
-              width: double.infinity,
-              child: Image.asset('assets/slowrun_logo.png'),
-            ),
-          ),
           // 히어로 이미지
           if (imageUrl != null)
             ClipRRect(

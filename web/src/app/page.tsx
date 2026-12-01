@@ -13,18 +13,17 @@ export default function Home({
 }) {
   return (
     <main className="mx-auto w-full max-w-md px-2 pt-6 pb-10">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/slowrun-logo.svg"
-        alt="SLOWRUN"
-        className="-mx-2 mb-2 w-[calc(100%+1rem)] h-auto"
-      />
-
       <Suspense fallback={null}>
         <ErrorNotice searchParams={searchParams} />
       </Suspense>
 
       <form action={createInvitation} className="flex flex-col gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/slowrun-logo.svg"
+          alt="SLOWRUN"
+          className="-mx-2 -mb-3 w-[calc(100%+1rem)] h-auto"
+        />
         <div>
           <label className={label} htmlFor="title">모임 이름 *</label>
           <input id="title" name="title" required className={input} placeholder="토요일 저녁 BBQ" />

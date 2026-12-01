@@ -222,14 +222,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        // 브랜드 로고 — 하단 탭 폭에 맞춰 전체 너비
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: SizedBox(
-            width: double.infinity,
-            child: Image.asset('assets/slowrun_logo.png'),
-          ),
-        ),
         // 폼 카드
         AppCard(
           child: Form(
@@ -237,6 +229,11 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // 브랜드 로고 — 모임 이름 필드와 간격 없이 배치
+                SizedBox(
+                  width: double.infinity,
+                  child: Image.asset('assets/slowrun_logo.png'),
+                ),
                 TextFormField(
                   controller: _title,
                   decoration: fieldDecoration('모임 이름 *'),

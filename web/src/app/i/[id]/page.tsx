@@ -176,7 +176,7 @@ export default async function InvitationPage({
   const ogImageUrl = invitation.place_image_url ?? null;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-2 pt-4 pb-6">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-2 pt-0 pb-6">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/slowrun-logo.svg"
