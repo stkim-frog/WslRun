@@ -43,6 +43,25 @@ async function resizeImage(
   }
 }
 
+// 장소 사진 업로드 공통 — 성공 시 public URL, 실패 시 error 코드
+async function uploadPlaceImage(
+  supabase: ReturnType<typeof createServiceClient>,
+  image: File,
+): Promise<{ url: string | null; error?: string }> {
+  const ext = image.name.split(".").pop() ?? "jpg";
+  if (!IMAGE_EXT.test(ext)) return { url: null, error: "image_type" };
+  if (image.size > 15 * 1024 * 1024) return { url: null, error: "image_size" };
+  const { data: uploadData, contentType, ext: outExt } = await resizeImage(image);
+  const path = `${crypto.randomUUID()}.${outExt}`;
+  const { error: uploadError } = await supabase.storage
+    .from(IMAGE_BUCKET)
+    .upload(path, uploadData, { contentType, upsert: false });
+  if (uploadError) return { url: null, error: "upload" };
+  return {
+    url: supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl,
+  };
+}
+
 export async function createInvitation(formData: FormData): Promise<void> {
   const supabase = createServiceClient();
 
@@ -57,23 +76,9 @@ export async function createInvitation(formData: FormData): Promise<void> {
   let placeImageUrl: string | null = null;
   const image = formData.get("image");
   if (image instanceof File && image.size > 0) {
-    const ext = image.name.split(".").pop() ?? "jpg";
-    if (!IMAGE_EXT.test(ext)) {
-      redirect("/?error=image_type");
-    }
-    if (image.size > 15 * 1024 * 1024) {
-      redirect("/?error=image_size");
-    }
-    const { data: uploadData, contentType, ext: outExt } = await resizeImage(image);
-    const path = `${crypto.randomUUID()}.${outExt}`;
-    const { error: uploadError } = await supabase.storage
-      .from(IMAGE_BUCKET)
-      .upload(path, uploadData, { contentType, upsert: false });
-    if (uploadError) {
-      redirect("/?error=upload");
-    }
-    placeImageUrl = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path)
-      .data.publicUrl;
+    const { url, error } = await uploadPlaceImage(supabase, image);
+    if (error) redirect(`/?error=${error}`);
+    placeImageUrl = url;
   }
 
   const slug = await createUniqueSlug(supabase);
@@ -171,6 +176,83 @@ export async function resetResponses(
   }
 
   revalidatePath(`/i/${invitationRef}`);
+  return { ok: true };
+}
+
+// 관리자: 초대장 내용 수정 — admin_token 검증 후 service_role로 UPDATE
+export async function updateInvitation(
+  invitationRef: string,
+  adminToken: string,
+  formData: FormData,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || invitation.admin_token !== adminToken) {
+    return { ok: false, reason: "unauthorized" };
+  }
+
+  const title = String(formData.get("title") ?? "").trim();
+  const eventAt = String(formData.get("event_at") ?? "");
+  const capacity = Number(formData.get("capacity") ?? 0);
+  if (!title || !eventAt || !Number.isInteger(capacity) || capacity <= 0) {
+    return { ok: false, reason: "invalid" };
+  }
+
+  // 새 이미지가 있으면 교체, 없으면 기존 유지
+  let placeImageUrl = invitation.place_image_url;
+  const image = formData.get("image");
+  if (image instanceof File && image.size > 0) {
+    const { url, error } = await uploadPlaceImage(supabase, image);
+    if (error) return { ok: false, reason: error };
+    placeImageUrl = url;
+  }
+
+  const { error } = await supabase
+    .from("invitation")
+    .update({
+      title,
+      description: String(formData.get("description") ?? "").trim() || null,
+      event_at: new Date(eventAt).toISOString(),
+      place_name: String(formData.get("place_name") ?? "").trim() || null,
+      place_address: String(formData.get("place_address") ?? "").trim() || null,
+      place_lat: numOrNull(formData.get("place_lat")),
+      place_lng: numOrNull(formData.get("place_lng")),
+      place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
+      place_image_url: placeImageUrl,
+      capacity,
+    })
+    .eq("id", invitation.id);
+
+  if (error) {
+    return { ok: false, reason: "error", message: error.message };
+  }
+
+  revalidatePath(`/i/${invitationRef}`);
+  revalidatePath("/list");
+  return { ok: true };
+}
+
+// 관리자: 초대장 삭제 — 응답은 FK on delete cascade로 함께 삭제됨
+export async function deleteInvitation(
+  invitationRef: string,
+  adminToken: string,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || invitation.admin_token !== adminToken) {
+    return { ok: false, reason: "unauthorized" };
+  }
+
+  const { error } = await supabase
+    .from("invitation")
+    .delete()
+    .eq("id", invitation.id);
+
+  if (error) {
+    return { ok: false, reason: "error", message: error.message };
+  }
+
+  revalidatePath("/list");
   return { ok: true };
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { resetResponses } from "../../actions";
 
 export function AdminPanel({
@@ -12,6 +12,11 @@ export function AdminPanel({
 }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
+
+  // 유효한 관리자 토큰을 localStorage에 저장 — /list 페이지의 수정/삭제에서 재사용
+  useEffect(() => {
+    window.localStorage.setItem(`wslrun_admin:${invitationId}`, adminToken);
+  }, [invitationId, adminToken]);
 
   function reset() {
     if (!window.confirm("모든 참석/불참/미정 응답을 삭제하고 정원을 초기화합니다. 계속할까요?")) {
