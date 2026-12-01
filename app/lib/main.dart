@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/create_screen.dart';
@@ -15,6 +16,18 @@ Future<void> main() async {
     );
   }
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  // 카카오톡 공유 SDK — 네이티브 앱 키 (카카오 콘솔 앱 1672688)
+  try {
+    await KakaoSdk.init(
+      nativeAppKey: const String.fromEnvironment(
+        'KAKAO_NATIVE_APP_KEY',
+        defaultValue: '41c3720895e745c69a83577661ff5a9c',
+      ),
+      customScheme: 'kakao41c3720895e745c69a83577661ff5a9c',
+    );
+  } catch (_) {
+    // 카카오 SDK 초기화 실패 시 share_plus 폴백으로 동작
+  }
   runApp(const WslRunApp());
 }
 

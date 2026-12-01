@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -186,27 +187,34 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     }
   }
 
-  void _share() {
+  Future<void> _share() async {
     final inv = _inv!;
     final ref = (inv['slug'] ?? inv['id']) as String;
-    final description = (inv['description'] as String?)?.trim();
-    final info = [
-      formatEventAt(inv['event_at'] as String?),
-      inv['place_name'] as String? ?? '',
-    ].where((s) => s.isNotEmpty).join(' · ');
-    final buffer = StringBuffer('[오프라인 초대장] ${inv['title']}');
-    if (info.isNotEmpty) buffer.write('\n$info');
-    if (description != null && description.isNotEmpty) {
-      buffer.write('\n안내: $description');
-    }
-    buffer.write('\n$siteUrl/i/$ref?ref=${Uri.encodeComponent(ref)}');
+    final shareUrl = '$siteUrl/i/$ref?ref=${Uri.encodeComponent(ref)}';
     // 공유 카운트 증가 (실패해도 공유는 진행)
     unawaited(
       Supabase.instance.client
           .rpc('increment_share_count', params: {'p_invitation': inv['id']})
           .then((_) {}, onError: (_) {}),
     );
-    Share.share(buffer.toString());
+    try {
+      // 카카오톡 네이티브 공유 — OG 링크 카드 (웹 sendScrap과 동일 결과물)
+      await ShareClient.instance.shareScrap(url: shareUrl);
+    } catch (_) {
+      // 카카오톡 미설치/SDK 실패 시 텍스트 공유 폴백
+      final description = (inv['description'] as String?)?.trim();
+      final info = [
+        formatEventAt(inv['event_at'] as String?),
+        inv['place_name'] as String? ?? '',
+      ].where((s) => s.isNotEmpty).join(' · ');
+      final buffer = StringBuffer('[오프라인 초대장] ${inv['title']}');
+      if (info.isNotEmpty) buffer.write('\n$info');
+      if (description != null && description.isNotEmpty) {
+        buffer.write('\n안내: $description');
+      }
+      buffer.write('\n$shareUrl');
+      await Share.share(buffer.toString());
+    }
   }
 
   @override
