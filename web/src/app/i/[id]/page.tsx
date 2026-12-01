@@ -5,6 +5,7 @@ import { findInvitationByRef } from "@/lib/slug";
 import { RespondForm } from "./respond-form";
 import { ShareButton } from "./share-button";
 import { AdminPanel } from "./admin-panel";
+import { EventCountdown } from "./countdown";
 
 // 초대장 데이터는 요청 시점에 DB에서 읽는 동적 라우트 — 블로킹 렌더 허용
 export const instant = false;
@@ -177,6 +178,8 @@ export default async function InvitationPage({
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-2 pt-3 pb-6">
+      {/* 오픈런 카운트다운 — 로고 위 */}
+      <EventCountdown eventAt={invitation.event_at} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/slowrun-logo.svg"

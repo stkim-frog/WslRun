@@ -214,7 +214,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     return Scaffold(
       body: Column(
         children: [
-          _brandHeader(),
+          _brandHeader(eventAt: _inv?['event_at'] as String?),
           Expanded(child: _buildBody()),
         ],
       ),
@@ -222,32 +222,39 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   }
 
   /// 브랜드 로고 — 화면 끝까지 전체 폭, 좌상단에 뒤로가기 버튼 오버레이
-  Widget _brandHeader() {
+  /// 로고 위에 이벤트 시작 카운트다운 표시
+  Widget _brandHeader({String? eventAt}) {
     return SafeArea(
       bottom: false,
-      child: Stack(
-      children: [
-        Image.asset(
-          'assets/slowrun_logo.png',
-          width: double.infinity,
-          fit: BoxFit.fitWidth,
-        ),
-        Positioned(
-          top: 8,
-          left: 8,
-          child: Material(
-            color: Colors.white.withValues(alpha: 0.85),
-            shape: const CircleBorder(),
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back, size: 20, color: kInk),
-              onPressed: () => Navigator.of(context).maybePop(),
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            ),
+      child: Column(
+        children: [
+          if (eventAt != null) EventCountdown(eventAt: eventAt),
+          Stack(
+            children: [
+              Image.asset(
+                'assets/slowrun_logo.png',
+                width: double.infinity,
+                fit: BoxFit.fitWidth,
+              ),
+              Positioned(
+                top: 8,
+                left: 8,
+                child: Material(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_back, size: 20, color: kInk),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 36, minHeight: 36),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+        ],
       ),
     );
   }
@@ -650,6 +657,78 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                 ),
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 이벤트 시작까지 남은 시간을 1초 단위로 갱신하는 카운트다운 (오픈런)
+class EventCountdown extends StatefulWidget {
+  const EventCountdown({super.key, required this.eventAt});
+
+  final String eventAt;
+
+  @override
+  State<EventCountdown> createState() => _EventCountdownState();
+}
+
+class _EventCountdownState extends State<EventCountdown> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final event = DateTime.tryParse(widget.eventAt);
+    if (event == null) return const SizedBox.shrink();
+    final diff = event.difference(DateTime.now());
+
+    final String digits;
+    final String label;
+    if (diff.isNegative) {
+      digits = '00:00:00';
+      label = '시작 시간이 지났습니다';
+    } else {
+      final days = diff.inDays;
+      final h = diff.inHours.remainder(24);
+      final m = diff.inMinutes.remainder(60);
+      final s = diff.inSeconds.remainder(60);
+      final hhmmss =
+          '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+      digits = days > 0 ? 'D-$days  $hhmmss' : hhmmss;
+      label = '시작까지';
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11, color: kSubText),
+          ),
+          Text(
+            digits,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: kInk,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
         ],
       ),
     );
