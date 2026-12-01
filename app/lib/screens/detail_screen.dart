@@ -101,9 +101,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       final result = await client.rpc(
         'respond_to_invitation',
         params: {
-          'p_invitation_id': _inv!['id'],
+          'p_invitation': _inv!['id'],
           'p_name': name,
-          'p_response': response,
+          'p_status': response,
         },
       );
       if (result is Map && result['ok'] == true) {
