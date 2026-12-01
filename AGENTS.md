@@ -20,6 +20,7 @@
 ## 문서화 규칙
 
 - 요구사항/결정/테스트 변경 시 `requests.rl`과 Obsidian `Decision.md`/`Test_Logs.md`에 이중 기록한다.
+- **기능 추가/변경 시 Obsidian `00_Agent_Context/architect/04_FD.md`도 함께 갱신한다** (사용자 요청 — 기능 명세를 FD에 자동 반영).
 - Obsidian 경로: `30_Projects/WslRun/` (vault: `Vault_Root`)
 
 ## 기술 규칙
