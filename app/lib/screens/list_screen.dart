@@ -67,7 +67,8 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
         builder: (_) => InvitationDetailScreen(invitationId: ref),
       ),
     );
-    // 상세 화면에서 돌아오면 참석자 수 갱신
+    // 상세 화면에서 돌아오면 입력값 초기화 + 참석자 수 갱신
+    _controller.clear();
     _loadInvitations();
   }
 

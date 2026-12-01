@@ -167,6 +167,20 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       }
       final slug = result['slug'] as String;
       if (!mounted) return;
+      // 생성 성공 시 폼 초기화 — 탭 복귀 시 이전 입력값이 남지 않도록
+      _title.clear();
+      _capacity.clear();
+      _placeName.clear();
+      _placeAddress.clear();
+      _placeLat.clear();
+      _placeLng.clear();
+      _description.clear();
+      setState(() {
+        _eventAt = null;
+        _image = null;
+        _imageBytes = null;
+        _dateError = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('초대장이 생성되었습니다.')),
       );
