@@ -11,8 +11,11 @@ export interface Invitation {
   place_lat: number | null;
   place_lng: number | null;
   place_image_url: string | null;
+  place_url: string | null;
   capacity: number;
   admin_token: string;
+  share_count: number;
+  rec_count: number;
   created_at: string;
 }
 
@@ -21,6 +24,7 @@ export interface InvitationResponse {
   invitation_id: string;
   guest_name: string;
   status: "attend" | "decline" | "maybe";
+  invited_via: string | null;
   created_at: string;
 }
 

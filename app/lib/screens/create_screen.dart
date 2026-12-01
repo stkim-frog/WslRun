@@ -13,8 +13,7 @@ class CreateInvitationScreen extends StatefulWidget {
   const CreateInvitationScreen({super.key});
 
   @override
-  State<CreateInvitationScreen> createState() =>
-      _CreateInvitationScreenState();
+  State<CreateInvitationScreen> createState() => _CreateInvitationScreenState();
 }
 
 class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
@@ -26,6 +25,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   final _placeAddress = TextEditingController();
   final _placeLat = TextEditingController();
   final _placeLng = TextEditingController();
+  final _placeUrl = TextEditingController();
   final _description = TextEditingController();
   DateTime? _eventAt;
   bool _dateError = false;
@@ -43,6 +43,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _placeAddress,
       _placeLat,
       _placeLng,
+      _placeUrl,
       _description,
     ]) {
       c.dispose();
@@ -123,7 +124,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       if (_image != null && _imageBytes != null) {
         final bytes = _imageBytes!;
         // 매직 바이트로 포맷 판별 — 카카오 OG가 content-type을 검사하므로 정확해야 함
-        final isPng = bytes.length > 8 &&
+        final isPng =
+            bytes.length > 8 &&
             bytes[0] == 0x89 &&
             bytes[1] == 0x50 &&
             bytes[2] == 0x4E &&
@@ -131,7 +133,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         final ext = isPng ? 'png' : 'jpg';
         final mime = isPng ? 'image/png' : 'image/jpeg';
         final path = 'app-${DateTime.now().millisecondsSinceEpoch}.$ext';
-        await client.storage.from('place-images').uploadBinary(
+        await client.storage
+            .from('place-images')
+            .uploadBinary(
               path,
               bytes,
               fileOptions: FileOptions(contentType: mime, upsert: false),
@@ -140,7 +144,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       }
 
       final result = await client.rpc(
-        'create_invitation',
+        'create_invitation_v2',
         params: {
           'p_title': _title.text.trim(),
           'p_event_at': _eventAt!.toUtc().toIso8601String(),
@@ -157,6 +161,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           'p_place_lat': double.tryParse(_placeLat.text.trim()),
           'p_place_lng': double.tryParse(_placeLng.text.trim()),
           'p_place_image_url': imageUrl,
+          'p_place_url': _normalizeUrl(_placeUrl.text.trim()),
         },
       );
 
@@ -174,6 +179,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _placeAddress.clear();
       _placeLat.clear();
       _placeLng.clear();
+      _placeUrl.clear();
       _description.clear();
       setState(() {
         _eventAt = null;
@@ -181,9 +187,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         _imageBytes = null;
         _dateError = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('초대장이 생성되었습니다.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('초대장이 생성되었습니다.')));
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => InvitationDetailScreen(invitationId: slug),
@@ -194,6 +199,21 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  /// URL 정규화 — 스킴 없으면 https:// 부착, 파싱 불가 시 null
+  static String? _normalizeUrl(String raw) {
+    if (raw.isEmpty) return null;
+    final withScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://').hasMatch(raw)
+        ? raw
+        : 'https://$raw';
+    final uri = Uri.tryParse(withScheme);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty) {
+      return null;
+    }
+    return withScheme;
   }
 
   @override
@@ -215,11 +235,11 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
               Text(
                 'SLOWRUN',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
-                      color: kInk,
-                      backgroundColor: kYellow,
-                    ),
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                  color: kInk,
+                  backgroundColor: kYellow,
+                ),
               ),
             ],
           ),
@@ -251,8 +271,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       label: Text(
                         _eventAt == null
                             ? '일시 *'
-                            : formatEventAt(
-                                _eventAt!.toIso8601String()),
+                            : formatEventAt(_eventAt!.toIso8601String()),
                         style: TextStyle(
                           color: _dateError ? kDanger : kText,
                           fontSize: 15,
@@ -261,9 +280,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(52),
                         alignment: Alignment.centerLeft,
-                        side: BorderSide(
-                          color: _dateError ? kDanger : kLine,
-                        ),
+                        side: BorderSide(color: _dateError ? kDanger : kLine),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(kRadiusField),
                         ),
@@ -286,9 +303,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   keyboardType: TextInputType.number,
                   validator: (v) {
                     final n = int.tryParse(v ?? '');
-                    return (n == null || n <= 0)
-                        ? '1 이상의 숫자를 입력하세요'
-                        : null;
+                    return (n == null || n <= 0) ? '1 이상의 숫자를 입력하세요' : null;
                   },
                 ),
                 const SizedBox(height: 14),
@@ -322,11 +337,22 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   ],
                 ),
                 const SizedBox(height: 14),
+                TextFormField(
+                  controller: _placeUrl,
+                  decoration: fieldDecoration(
+                    '음식점 홈페이지 링크',
+                    hint: 'https://example.com',
+                  ),
+                  keyboardType: TextInputType.url,
+                ),
+                const SizedBox(height: 14),
                 // 사진 — 썸네일 프리뷰 포함
                 OutlinedButton.icon(
                   onPressed: _pickImage,
-                  icon: const Icon(Icons.photo_library_outlined,
-                      color: kSubText),
+                  icon: const Icon(
+                    Icons.photo_library_outlined,
+                    color: kSubText,
+                  ),
                   label: Text(
                     _image == null ? '장소 사진' : '사진 변경',
                     style: const TextStyle(color: kText, fontSize: 15),

@@ -31,6 +31,7 @@ export async function generateMetadata({
     when,
     inv.place_name,
     inv.description ? `안내: ${inv.description}` : null,
+    inv.place_url ? `홈페이지: ${inv.place_url}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -249,6 +250,19 @@ export default async function InvitationPage({
           </span>
         </li>
       </ul>
+
+      {/* 음식점 홈페이지 링크 버튼 */}
+      {invitation.place_url && (
+        <a
+          href={invitation.place_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 flex items-center justify-center gap-2 rounded-md bg-neutral-800 py-3 font-bold text-white active:bg-neutral-700 dark:bg-neutral-200 dark:text-neutral-900 dark:active:bg-neutral-300"
+        >
+          <span aria-hidden>🔗</span>
+          홈페이지 바로가기
+        </a>
+      )}
 
       {/* 정원 현황 */}
       <section className="mt-4 rounded-lg border border-neutral-200 p-3 dark:border-neutral-700">

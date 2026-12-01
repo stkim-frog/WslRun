@@ -44,6 +44,11 @@ export default function Home({
         </div>
 
         <div>
+          <label className={label} htmlFor="place_url">음식점 홈페이지 링크</label>
+          <input id="place_url" name="place_url" type="url" className={input} placeholder="https://example.com" />
+        </div>
+
+        <div>
           <label className={label} htmlFor="place_address">주소</label>
           <input id="place_address" name="place_address" className={input} placeholder="서울 강남구 ..." />
         </div>

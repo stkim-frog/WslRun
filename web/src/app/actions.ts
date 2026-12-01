@@ -90,6 +90,7 @@ export async function createInvitation(formData: FormData): Promise<void> {
       place_lat: numOrNull(formData.get("place_lat")),
       place_lng: numOrNull(formData.get("place_lng")),
       place_image_url: placeImageUrl,
+      place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
       capacity,
     })
     .select("id, admin_token, slug")
@@ -177,4 +178,17 @@ function numOrNull(v: FormDataEntryValue | null): number | null {
   if (v === null || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+}
+
+// URL 정규화 — 스킴 없으면 https:// 부착, 파싱 불가 시 null
+function normalizeUrl(raw: string): string | null {
+  const s = raw.trim();
+  if (!s) return null;
+  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(s) ? s : `https://${s}`;
+  try {
+    const u = new URL(withScheme);
+    return u.protocol === "http:" || u.protocol === "https:" ? withScheme : null;
+  } catch {
+    return null;
+  }
 }

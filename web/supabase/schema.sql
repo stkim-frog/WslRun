@@ -12,6 +12,7 @@ create table if not exists public.invitation (
   place_lat double precision,
   place_lng double precision,
   place_image_url text,
+  place_url text, -- 음식점 홈페이지 링크 (선택)
   capacity int not null check (capacity > 0),
   admin_token text not null default encode(gen_random_bytes(16), 'hex'),
   share_count int not null default 0, -- 공유 버튼/링크 복사 클릭 수 (리스트 정렬 기준)
@@ -169,6 +170,64 @@ as $$
 $$;
 
 grant execute on function public.bump_rec_count(uuid[]) to anon, authenticated;
+
+-- place_url 지원 버전 (음식점 홈페이지 링크) — 기존 create_invitation은 하위호환 유지
+create or replace function public.create_invitation_v2(
+  p_title text,
+  p_event_at timestamp with time zone,
+  p_capacity integer,
+  p_description text default null,
+  p_place_name text default null,
+  p_place_address text default null,
+  p_place_lat double precision default null,
+  p_place_lng double precision default null,
+  p_place_image_url text default null,
+  p_place_url text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  vegs text[] := array['감자','당근','양파','마늘','배추','무','고추','피망','애호박','호박','오이','가지','양배추','브로콜리','콜리플라워','상추','깻잎','시금치','고사리','죽순','연근','우엉','도라지','숙주','부지깽이','쑥갓','청경채','양상추','아스파라거스','옥수수','고구마','밤','더덕','마늘쫑','쪽파','대파','생강','고춧가루','느타리','표고','팽이버섯','양송이버섯','새송이버섯'];
+  v_slug text;
+  v_tries int := 0;
+  v_id uuid;
+begin
+  if p_title is null or btrim(p_title) = '' or p_event_at is null or p_capacity is null or p_capacity <= 0 then
+    return jsonb_build_object('ok', false, 'reason', 'invalid');
+  end if;
+
+  loop
+    v_slug := vegs[1 + floor(random() * array_length(vegs, 1))::int]
+      || '-' || lpad(floor(random() * 1000)::int::text, 3, '0');
+    begin
+      insert into public.invitation (
+        slug, title, description, event_at,
+        place_name, place_address, place_lat, place_lng,
+        place_image_url, place_url, capacity
+      ) values (
+        v_slug, btrim(p_title),
+        nullif(btrim(coalesce(p_description, '')), ''), p_event_at,
+        nullif(btrim(coalesce(p_place_name, '')), ''),
+        nullif(btrim(coalesce(p_place_address, '')), ''),
+        p_place_lat, p_place_lng, p_place_image_url,
+        nullif(btrim(coalesce(p_place_url, '')), ''), p_capacity
+      ) returning id into v_id;
+      exit;
+    exception when unique_violation then
+      v_tries := v_tries + 1;
+      if v_tries > 20 then
+        return jsonb_build_object('ok', false, 'reason', 'slug_conflict');
+      end if;
+    end;
+  end loop;
+
+  return jsonb_build_object('ok', true, 'id', v_id, 'slug', v_slug);
+end;
+$$;
+
+grant execute on function public.create_invitation_v2(text, timestamp with time zone, integer, text, text, text, double precision, double precision, text, text) to anon, authenticated;
 
 -- 장소 사진 버킷 (public)
 insert into storage.buckets (id, name, public)

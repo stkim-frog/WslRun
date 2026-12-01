@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../theme.dart';
 import '../util.dart';
@@ -331,6 +332,26 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
               ],
             ),
           ),
+          // 음식점 홈페이지 링크 버튼
+          if ((inv['place_url'] as String?)?.isNotEmpty ?? false) ...[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: kInk,
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: () {
+                final url = Uri.tryParse(inv['place_url'] as String);
+                if (url != null) {
+                  unawaited(
+                    launchUrl(url, mode: LaunchMode.externalApplication),
+                  );
+                }
+              },
+              icon: const Icon(Icons.open_in_new, size: 18),
+              label: const Text('홈페이지 바로가기'),
+            ),
+          ],
           const SizedBox(height: 14),
           // 참석 현황 카드
           AppCard(
