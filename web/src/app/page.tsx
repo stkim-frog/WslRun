@@ -54,17 +54,6 @@ export default function Home({
           <input id="place_address" name="place_address" className={input} placeholder="서울 강남구 ..." />
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className={label} htmlFor="place_lat">위도</label>
-            <input id="place_lat" name="place_lat" type="number" step="any" className={input} placeholder="37.4979" />
-          </div>
-          <div>
-            <label className={label} htmlFor="place_lng">경도</label>
-            <input id="place_lng" name="place_lng" type="number" step="any" className={input} placeholder="127.0276" />
-          </div>
-        </div>
-
         <div>
           <label className={label} htmlFor="image">장소 사진</label>
           <ImageField className="w-full text-sm" />
@@ -75,12 +64,15 @@ export default function Home({
           <textarea id="description" name="description" rows={3} className={input} placeholder="준비물, 주의사항 등을 적어주세요" />
         </div>
 
-        <button
-          type="submit"
-          className="mt-2 w-full rounded-md bg-yellow-400 py-3 text-base font-bold text-neutral-900 active:bg-yellow-500"
-        >
-          초대장 만들기
-        </button>
+        {/* 하단 고정 제출 버튼 — 한 화면에 항상 표시 */}
+        <div className="sticky bottom-0 -mx-2 bg-white/95 px-2 pt-2 pb-1 backdrop-blur dark:bg-neutral-950/95">
+          <button
+            type="submit"
+            className="w-full rounded-md bg-yellow-400 py-3 text-base font-bold text-neutral-900 active:bg-yellow-500"
+          >
+            초대장 만들기
+          </button>
+        </div>
       </form>
     </main>
   );

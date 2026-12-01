@@ -23,8 +23,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   final _capacity = TextEditingController();
   final _placeName = TextEditingController();
   final _placeAddress = TextEditingController();
-  final _placeLat = TextEditingController();
-  final _placeLng = TextEditingController();
   final _placeUrl = TextEditingController();
   final _description = TextEditingController();
   DateTime? _eventAt;
@@ -41,8 +39,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _capacity,
       _placeName,
       _placeAddress,
-      _placeLat,
-      _placeLng,
       _placeUrl,
       _description,
     ]) {
@@ -158,8 +154,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           'p_place_address': _placeAddress.text.trim().isEmpty
               ? null
               : _placeAddress.text.trim(),
-          'p_place_lat': double.tryParse(_placeLat.text.trim()),
-          'p_place_lng': double.tryParse(_placeLng.text.trim()),
+          'p_place_lat': null,
+          'p_place_lng': null,
           'p_place_image_url': imageUrl,
           'p_place_url': _normalizeUrl(_placeUrl.text.trim()),
         },
@@ -177,8 +173,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _capacity.clear();
       _placeName.clear();
       _placeAddress.clear();
-      _placeLat.clear();
-      _placeLng.clear();
       _placeUrl.clear();
       _description.clear();
       setState(() {
@@ -218,12 +212,16 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+    return Column(
       children: [
-        // 폼 카드
-        AppCard(
+        // 폼 영역 — 길면 내부 스크롤
+        Expanded(
+          child: ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            children: [
+              // 폼 카드
+              AppCard(
           child: Form(
             key: _formKey,
             child: Column(
@@ -300,26 +298,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   decoration: fieldDecoration('주소'),
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _placeLat,
-                        decoration: fieldDecoration('위도'),
-                        keyboardType: TextInputType.number,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _placeLng,
-                        decoration: fieldDecoration('경도'),
-                        keyboardType: TextInputType.number,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
                 TextFormField(
                   controller: _placeUrl,
                   decoration: fieldDecoration(
@@ -371,21 +349,35 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        FilledButton(
-          style: primaryButtonStyle(),
-          onPressed: _submitting ? null : _submit,
-          child: Text(_submitting ? '생성 중...' : '초대장 만들기'),
+            ],
+          ),
         ),
-        if (_message != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              _message!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: kDanger, fontSize: 14),
+        // 제출 버튼 — 항상 하단 고정으로 화면에 표시
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FilledButton(
+                  style: primaryButtonStyle(),
+                  onPressed: _submitting ? null : _submit,
+                  child: Text(_submitting ? '생성 중...' : '초대장 만들기'),
+                ),
+                if (_message != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _message!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: kDanger, fontSize: 14),
+                    ),
+                  ),
+              ],
             ),
           ),
+        ),
       ],
     );
   }
