@@ -63,6 +63,16 @@ Vercel 환경변수는 Production에만 등록되어 있음. Preview 배포에�
 - 대안: 공유는 웹 링크(`https://wsl-run.vercel.app/i/<id>`)를 `share_plus`로 전달
 - 카카오 로그인/친구 목록은 2차 백로그(REQ-013) — 친구 목록 API 사용 시 카카오 동의 항목 추가 필요
 
+## 카카오 스크랩 호환 규칙 (2026-12-02 실측)
+
+공유 URL은 반드시 **apex 도메인 + 쿼리스트링 없는 경로**여야 OG 스크랩이 성공한다:
+
+- `https://wslrun.duckdns.org/i/<slug>` → 정상 스크랩 (제목+og:image 확인)
+- `https://www.wslrun.duckdns.org/i/<slug>` → **실패** (제품 링크 apex 등록이 www 서브도메인을 커버하지 않음 — 등록 폼도 www 거부)
+- `?query` 포함 URL → 스크랩 실패 가능성 높음 → 유입 추적은 `#ref=` 프래그먼트 사용 (서버에 전송되지 않아 스크랩 경로가 깨끗)
+- 스크랩 실패 시 카카오는 제품 링크 루트(`https://wslrun.duckdns.org` = 만들기 페이지)를 미리보기로 폴백 → "초대장 만들기" 카드로 보이는 원인
+- 진단: `POST https://kapi.kakao.com/v2/api/kakaolink/talk/template/scrap` (KA 헤더 + KakaoAK JS키 + link_ver=4.0)로 template_args의 ${SCRAP_TITLE}/${IMAGE_COUNT} 확인 가능 — 단 호출 빈도 제한 있음
+
 ## 공유 API 에러 코드
 
 - **4002**: 공유 URL 도메인이 제품 링크 관리 미등록 / 메시지 템플릿 ID(UUID) 오류 / SDK 구버전 → 콘솔 `config/product-link`에서 웹 도메인 등록
