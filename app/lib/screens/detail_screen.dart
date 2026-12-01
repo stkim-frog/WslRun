@@ -338,6 +338,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: kInk,
+                foregroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(48),
               ),
               onPressed: () {
