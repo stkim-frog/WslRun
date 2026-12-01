@@ -9,6 +9,7 @@ declare global {
       isInitialized(): boolean;
       Share: {
         sendDefault(payload: Record<string, unknown>): void;
+        sendScrap(payload: { requestUrl: string }): void;
       };
     };
   }
@@ -18,9 +19,6 @@ const KAKAO_SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.8.0/kakao.min.js";
 
 export function ShareButton({
   invitationId,
-  title,
-  description,
-  imageUrl,
   shareUrl,
 }: {
   invitationId: string;
@@ -56,21 +54,9 @@ export function ShareButton({
 
   function shareViaKakao() {
     const link = shareUrl || `${window.location.origin}/i/${invitationId}`;
-    window.Kakao?.Share.sendDefault({
-      objectType: "feed",
-      content: {
-        title: `${title} — 초대장`,
-        description,
-        imageUrl: imageUrl ?? undefined,
-        link: { mobileWebUrl: link, webUrl: link },
-      },
-      buttons: [
-        {
-          title: "초대장 보기",
-          link: { mobileWebUrl: link, webUrl: link },
-        },
-      ],
-    });
+    // 스크랩 공유 — OG 태그 기반 링크 카드(제목/안내/사진/링크) 전송.
+    // feed 템플릿은 이미지만 표시되는 문제가 있어 스크랩 방식 사용.
+    window.Kakao?.Share.sendScrap({ requestUrl: link });
   }
 
   async function copyLink() {
