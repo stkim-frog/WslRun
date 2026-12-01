@@ -18,6 +18,12 @@ export function RespondForm({
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
 
+  // 공유 링크의 유입 추적 — 카카오 스크랩 호환을 위해 ?ref= 대신 #ref= 프래그먼트 사용
+  function hashRef(): string | null {
+    const m = window.location.hash.match(/ref=([^&]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
   function respond(status: "attend" | "decline" | "maybe") {
     if (!name.trim()) {
       setMessage("이름을 입력해주세요.");
@@ -29,7 +35,7 @@ export function RespondForm({
         invitationId,
         name.trim(),
         status,
-        invitedVia,
+        hashRef() ?? invitedVia,
       );
       if (result.ok) {
         setMessage("응답이 기록되었습니다.");
