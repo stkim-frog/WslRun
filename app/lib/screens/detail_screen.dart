@@ -127,9 +127,18 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   void _share() {
     final inv = _inv!;
     final ref = (inv['slug'] ?? inv['id']) as String;
-    final shareText =
-        '[오프라인 초대장] ${inv['title']}\n$siteUrl/i/$ref';
-    Share.share(shareText);
+    final description = (inv['description'] as String?)?.trim();
+    final info = [
+      formatEventAt(inv['event_at'] as String?),
+      inv['place_name'] as String? ?? '',
+    ].where((s) => s.isNotEmpty).join(' · ');
+    final buffer = StringBuffer('[오프라인 초대장] ${inv['title']}');
+    if (info.isNotEmpty) buffer.write('\n$info');
+    if (description != null && description.isNotEmpty) {
+      buffer.write('\n$description');
+    }
+    buffer.write('\n$siteUrl/i/$ref');
+    Share.share(buffer.toString());
   }
 
   @override
