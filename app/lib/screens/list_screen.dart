@@ -40,9 +40,11 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
               'id,slug,title,event_at,place_name,capacity,place_image_url')
           .order('event_at', ascending: true)
           .limit(50);
-      final responses = await client.from('response').select('invitation_id');
+      final responses =
+          await client.from('response').select('invitation_id,status');
       final counts = <String, int>{};
       for (final r in responses as List) {
+        if (r['status'] != 'attend') continue;
         final id = r['invitation_id'] as String;
         counts[id] = (counts[id] ?? 0) + 1;
       }

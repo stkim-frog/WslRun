@@ -65,10 +65,10 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       }
       final responses = await client
           .from('response')
-          .select()
+          .select('guest_name,status')
           .eq('invitation_id', data['id']);
       final att = (responses as List)
-          .where((r) => r['response'] == 'attend')
+          .where((r) => r['status'] == 'attend')
           .length;
       setState(() {
         _inv = Map<String, dynamic>.from(data);
@@ -300,19 +300,19 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              r['name'] as String? ?? '',
+                              r['guest_name'] as String? ?? '',
                               style: const TextStyle(fontSize: 14),
                             ),
                           ),
                           Text(
-                            switch (r['response']) {
+                            switch (r['status']) {
                               'attend' => '참석',
                               'maybe' => '미정',
                               _ => '불참',
                             },
                             style: TextStyle(
                               fontSize: 13,
-                              color: r['response'] == 'attend'
+                              color: r['status'] == 'attend'
                                   ? Colors.green.shade700
                                   : kSubText,
                               fontWeight: FontWeight.w600,
