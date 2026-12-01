@@ -135,7 +135,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     final buffer = StringBuffer('[오프라인 초대장] ${inv['title']}');
     if (info.isNotEmpty) buffer.write('\n$info');
     if (description != null && description.isNotEmpty) {
-      buffer.write('\n$description');
+      buffer.write('\n안내: $description');
     }
     buffer.write('\n$siteUrl/i/$ref');
     Share.share(buffer.toString());
@@ -221,9 +221,18 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                 StatusBadge(text: 'D-$days', color: Colors.blue.shade700),
             ],
           ),
-          // 안내 메시지
+          // 안내 메시지 — 별도 라벨
           if (description != null && description.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
+            const Text(
+              '안내',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: kSubText,
+              ),
+            ),
+            const SizedBox(height: 4),
             Text(
               description,
               style: const TextStyle(

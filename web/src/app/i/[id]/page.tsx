@@ -27,7 +27,11 @@ export async function generateMetadata({
     minute: "2-digit",
   });
   const title = `${inv.title} — 초대장`;
-  const description = [when, inv.place_name, inv.description]
+  const description = [
+    when,
+    inv.place_name,
+    inv.description ? `안내: ${inv.description}` : null,
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -130,9 +134,12 @@ export default async function InvitationPage({
       </div>
 
       {invitation.description && (
-        <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed">
-          {invitation.description}
-        </p>
+        <div className="mt-3">
+          <p className="text-[13px] font-bold text-neutral-500">안내</p>
+          <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed">
+            {invitation.description}
+          </p>
+        </div>
       )}
 
       <ul className="mt-4 space-y-2 text-[15px]">
