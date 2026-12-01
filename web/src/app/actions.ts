@@ -107,6 +107,7 @@ export async function submitResponse(
   invitationRef: string,
   guestName: string,
   status: "attend" | "decline" | "maybe",
+  invitedVia?: string | null,
 ): Promise<ActionResult> {
   const supabase = createServiceClient();
   const invitation = await findInvitationByRef(supabase, invitationRef);
@@ -114,10 +115,16 @@ export async function submitResponse(
     return { ok: false, reason: "not_found" };
   }
 
-  const { data, error } = await supabase.rpc("respond_to_invitation", {
+  const via =
+    typeof invitedVia === "string" && invitedVia.length <= 80
+      ? invitedVia
+      : null;
+
+  const { data, error } = await supabase.rpc("respond_to_invitation_v2", {
     p_invitation: invitation.id,
     p_name: guestName,
     p_status: status,
+    p_invited_via: via,
   });
 
   if (error) {

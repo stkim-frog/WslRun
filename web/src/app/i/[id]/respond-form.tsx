@@ -7,10 +7,12 @@ export function RespondForm({
   invitationId,
   disabled,
   defaultName,
+  invitedVia,
 }: {
   invitationId: string;
   disabled: boolean;
   defaultName: string;
+  invitedVia?: string | null;
 }) {
   const [name, setName] = useState(defaultName);
   const [pending, startTransition] = useTransition();
@@ -23,7 +25,12 @@ export function RespondForm({
     }
     setMessage(null);
     startTransition(async () => {
-      const result = await submitResponse(invitationId, name.trim(), status);
+      const result = await submitResponse(
+        invitationId,
+        name.trim(),
+        status,
+        invitedVia,
+      );
       if (result.ok) {
         setMessage("응답이 기록되었습니다.");
       } else if (result.reason === "full") {

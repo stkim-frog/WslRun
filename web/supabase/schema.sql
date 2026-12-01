@@ -22,6 +22,7 @@ create table if not exists public.response (
   invitation_id uuid not null references public.invitation(id) on delete cascade,
   guest_name text not null,
   status text not null check (status in ('attend', 'decline', 'maybe')),
+  invited_via text, -- 유입 경로: 공유/추천 링크의 ref slug, 'app', 또는 null(direct)
   created_at timestamptz not null default now(),
   unique (invitation_id, guest_name)
 );
@@ -90,6 +91,58 @@ begin
   return jsonb_build_object('ok', true);
 end;
 $$;
+
+-- invited_via 추적 버전 (TASK-006 A1) — p_invited_via 추가, 기존 함수는 하위호환으로 유지
+create or replace function public.respond_to_invitation_v2(
+  p_invitation uuid,
+  p_name text,
+  p_status text,
+  p_invited_via text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_capacity int;
+  v_attend int;
+  v_name text := btrim(p_name);
+begin
+  if v_name = '' then
+    return jsonb_build_object('ok', false, 'reason', 'empty_name');
+  end if;
+  if p_status not in ('attend', 'decline', 'maybe') then
+    return jsonb_build_object('ok', false, 'reason', 'bad_status');
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext(p_invitation::text));
+
+  select capacity into v_capacity from public.invitation where id = p_invitation;
+  if v_capacity is null then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+
+  if p_status = 'attend' then
+    select count(*) into v_attend
+    from public.response
+    where invitation_id = p_invitation
+      and status = 'attend'
+      and guest_name <> v_name;
+    if v_attend >= v_capacity then
+      return jsonb_build_object('ok', false, 'reason', 'full', 'capacity', v_capacity);
+    end if;
+  end if;
+
+  insert into public.response (invitation_id, guest_name, status, invited_via)
+  values (p_invitation, v_name, p_status, nullif(btrim(coalesce(p_invited_via, '')), ''))
+  on conflict (invitation_id, guest_name)
+  do update set status = excluded.status, invited_via = excluded.invited_via, created_at = now();
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+grant execute on function public.respond_to_invitation_v2(uuid, text, text, text) to anon, authenticated;
 
 -- 장소 사진 버킷 (public)
 insert into storage.buckets (id, name, public)

@@ -9,22 +9,20 @@ import '../util.dart';
 
 /// 초대장 상세/응답 화면 (05_App_UX_Design §3.3)
 class InvitationDetailScreen extends StatefulWidget {
-  const InvitationDetailScreen({
-    super.key,
-    required this.invitationId,
-  });
+  const InvitationDetailScreen({super.key, required this.invitationId});
 
   final String invitationId;
 
   @override
-  State<InvitationDetailScreen> createState() =>
-      _InvitationDetailScreenState();
+  State<InvitationDetailScreen> createState() => _InvitationDetailScreenState();
 }
 
 class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   final _nameController = TextEditingController();
   Map<String, dynamic>? _inv;
   List<dynamic> _responses = [];
+  List<dynamic> _related = [];
+  final Map<String, int> _repeatCounts = {};
   bool _loading = true;
   bool _submitting = false;
   String? _error;
@@ -70,9 +68,71 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       final att = (responses as List)
           .where((r) => r['status'] == 'attend')
           .length;
+
+      // 관련 모임 추천 — 같은 장소 우선, 이후 일시 가까운 순 최대 3건
+      final since = DateTime.now()
+          .subtract(const Duration(days: 7))
+          .toIso8601String();
+      final candidates = await client
+          .from('invitation')
+          .select('id,slug,title,event_at,place_name,place_image_url')
+          .neq('id', data['id'])
+          .gte('event_at', since)
+          .order('event_at')
+          .limit(50);
+      final invEventAt =
+          DateTime.tryParse(data['event_at'] as String? ?? '') ??
+          DateTime.now();
+      final scored =
+          (candidates as List).map((c) {
+            final samePlace =
+                (data['place_name'] as String?)?.trim().toLowerCase() ==
+                    (c['place_name'] as String?)?.trim().toLowerCase() &&
+                (data['place_name'] as String?)?.trim().isNotEmpty == true;
+            final cEventAt =
+                DateTime.tryParse(c['event_at'] as String? ?? '') ??
+                DateTime.now();
+            final diffDays = cEventAt.difference(invEventAt).inHours.abs() / 24;
+            return {'row': c, 'score': (samePlace ? 1000 : 0) - diffDays};
+          }).toList()..sort(
+            (a, b) => (b['score'] as num).compareTo(a['score'] as num),
+          );
+      final related = scored
+          .take(3)
+          .map((e) => e['row'] as Map<String, dynamic>)
+          .toList();
+
+      // 재참여 멤버 — 이 초대장 응답자 중 다른 모임에도 참석한 사람
+      final names = (responses as List)
+          .map((r) => r['guest_name'] as String?)
+          .whereType<String>()
+          .where((n) => n.trim().isNotEmpty)
+          .toSet()
+          .toList();
+      final repeat = <String, int>{};
+      if (names.isNotEmpty) {
+        final allMine = await client
+            .from('response')
+            .select('guest_name,invitation_id')
+            .eq('status', 'attend')
+            .inFilter('guest_name', names);
+        final seen = <String, Set<String>>{};
+        for (final r in allMine as List) {
+          final name = r['guest_name'] as String;
+          (seen[name] ??= {}).add(r['invitation_id'] as String);
+        }
+        for (final e in seen.entries) {
+          if (e.value.length > 1) repeat[e.key] = e.value.length;
+        }
+      }
+
       setState(() {
         _inv = Map<String, dynamic>.from(data);
         _responses = responses;
+        _related = related;
+        _repeatCounts
+          ..clear()
+          ..addAll(repeat);
         _attendeeCount = att;
         _loading = false;
       });
@@ -99,11 +159,12 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     try {
       final client = Supabase.instance.client;
       final result = await client.rpc(
-        'respond_to_invitation',
+        'respond_to_invitation_v2',
         params: {
           'p_invitation': _inv!['id'],
           'p_name': name,
           'p_status': response,
+          'p_invited_via': 'app',
         },
       );
       if (result is Map && result['ok'] == true) {
@@ -114,8 +175,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         });
         _load();
       } else {
-        setState(() =>
-            _responseMessage = '응답 등록에 실패했습니다. (정원 초과 가능성)');
+        setState(() => _responseMessage = '응답 등록에 실패했습니다. (정원 초과 가능성)');
       }
     } catch (_) {
       setState(() => _responseMessage = '응답 등록에 실패했습니다.');
@@ -137,7 +197,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     if (description != null && description.isNotEmpty) {
       buffer.write('\n안내: $description');
     }
-    buffer.write('\n$siteUrl/i/$ref');
+    buffer.write('\n$siteUrl/i/$ref?ref=${Uri.encodeComponent(ref)}');
     Share.share(buffer.toString());
   }
 
@@ -235,11 +295,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             const SizedBox(height: 4),
             Text(
               description,
-              style: const TextStyle(
-                fontSize: 15,
-                height: 1.6,
-                color: kText,
-              ),
+              style: const TextStyle(fontSize: 15, height: 1.6, color: kText),
             ),
           ],
           const SizedBox(height: 16),
@@ -256,8 +312,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                   label: '장소',
                   value: inv['place_name'] as String? ?? '-',
                 ),
-                if ((inv['place_address'] as String?)?.isNotEmpty ??
-                    false)
+                if ((inv['place_address'] as String?)?.isNotEmpty ?? false)
                   InfoBullet(
                     label: '주소',
                     value: inv['place_address'] as String,
@@ -287,10 +342,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                     ),
                     Text(
                       '$_attendeeCount / $capacity명',
-                      style: const TextStyle(
-                        color: kSubText,
-                        fontSize: 14,
-                      ),
+                      style: const TextStyle(color: kSubText, fontSize: 14),
                     ),
                   ],
                 ),
@@ -303,8 +355,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                         : 0,
                     minHeight: 8,
                     backgroundColor: kLine,
-                    valueColor:
-                        AlwaysStoppedAnimation(isFull ? kDanger : kYellow),
+                    valueColor: AlwaysStoppedAnimation(
+                      isFull ? kDanger : kYellow,
+                    ),
                   ),
                 ),
                 if (_responses.isNotEmpty) ...[
@@ -314,8 +367,11 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(
                         children: [
-                          const Icon(Icons.person_outline,
-                              size: 16, color: kSubText),
+                          const Icon(
+                            Icons.person_outline,
+                            size: 16,
+                            color: kSubText,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -323,6 +379,18 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                               style: const TextStyle(fontSize: 14),
                             ),
                           ),
+                          if ((_repeatCounts[r['guest_name'] as String?] ?? 0) >
+                              1)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: Text(
+                                '${_repeatCounts[r['guest_name'] as String?]}회',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.blue.shade700,
+                                ),
+                              ),
+                            ),
                           Text(
                             switch (r['status']) {
                               'attend' => '참석',
@@ -397,9 +465,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                   onPressed: (_submitting || _response.isEmpty || isFull)
                       ? null
                       : () => _submitResponse(_response),
-                  child: Text(
-                    _submitting ? '등록 중...' : '응답 보내기',
-                  ),
+                  child: Text(_submitting ? '등록 중...' : '응답 보내기'),
                 ),
                 if (isFull)
                   const Padding(
@@ -416,10 +482,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                     child: Text(
                       _responseMessage!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.green,
-                        fontSize: 13,
-                      ),
+                      style: const TextStyle(color: Colors.green, fontSize: 13),
                     ),
                   ),
               ],
@@ -433,6 +496,100 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             label: const Text('공유하기'),
             style: secondaryButtonStyle(),
           ),
+          // 관련 모임 추천
+          if (_related.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            const Text(
+              '이런 모임도 있어요',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: kSubText,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final r in _related)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AppCard(
+                  padding: EdgeInsets.zero,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(kRadiusCard),
+                    onTap: () {
+                      final rid = (r['slug'] ?? r['id']) as String;
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              InvitationDetailScreen(invitationId: rid),
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          if (r['place_image_url'] != null)
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(
+                                r['place_image_url'] as String,
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    const SizedBox(width: 48, height: 48),
+                              ),
+                            )
+                          else
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: kYellow.withValues(alpha: 0.3),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.directions_run,
+                                color: kText,
+                              ),
+                            ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  r['title'] as String? ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                Text(
+                                  [
+                                    formatEventAt(r['event_at'] as String?),
+                                    r['place_name'] as String? ?? '',
+                                  ].where((s) => s.isNotEmpty).join(' · '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: kSubText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right, color: kSubText),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );
