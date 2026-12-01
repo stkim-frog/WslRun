@@ -34,7 +34,8 @@ export async function generateMetadata({
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const image = inv.place_image_url
     ? {
-        url: `${siteUrl}/api/img?u=${encodeURIComponent(inv.place_image_url)}`,
+        // 카카오 OG 실험: Supabase 직접 URL (프록시 경유 시 이미지 fetch 실패 의심)
+        url: inv.place_image_url,
         alt: inv.title,
       }
     : {
