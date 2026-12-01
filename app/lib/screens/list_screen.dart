@@ -49,7 +49,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
           .from('invitation')
           .select(
               'id,slug,title,event_at,place_name,capacity,place_image_url')
-          .order('event_at', ascending: true)
+          .order('created_at', ascending: false)
           .limit(50);
       final responses =
           await client.from('response').select('invitation_id,status');
