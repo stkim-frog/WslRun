@@ -20,7 +20,13 @@
 ## 문서화 규칙
 
 - 요구사항/결정/테스트 변경 시 `requests.rl`과 Obsidian `Decision.md`/`Test_Logs.md`에 이중 기록한다.
-- **기능 추가/변경 시 Obsidian `00_Agent_Context/architect/04_FD.md`도 함께 갱신한다** (사용자 요청 — 기능 명세를 FD에 자동 반영).
+- **기능 추가/변경 시 Obsidian 아키텍처 문서도 함께 갱신한다** (사용자 요청 — 기능 명세를 문서에 자동 반영). 변경 성격에 따라 해당 문서만 갱신:
+  - `00_Agent_Context/architect/04_FD.md` — 기능 명세 (화면/API/데이터 흐름 변경 시 필수)
+  - `01_PRD.md` — 요구사항/범위 추가·변경 시 (신규 REQ 행 추가)
+  - `02_AD.md` — 아키텍처/인프라/기술 결정 변경 시 (스택, env, RPC, 카카오 설정)
+  - `03_UIUX.md` — 웹 UI/레이아웃/컴포넌트 명세 변경 시
+  - `05_App_UX_Design.md` — Flutter 앱 화면/인터랙션 명세 변경 시
+- 문서 내 "2026-12-01 구현 반영" 표기 관례를 따르고, stale 내용(구버전 RPC명·컬럼명·도메인)은 함께 정정한다.
 - Obsidian 경로: `30_Projects/WslRun/` (vault: `Vault_Root`)
 
 ## 기술 규칙
