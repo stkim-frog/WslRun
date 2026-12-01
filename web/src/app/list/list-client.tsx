@@ -12,8 +12,6 @@ export interface ListItem {
   eventAt: string;
   placeName: string | null;
   placeAddress: string | null;
-  placeLat: number | null;
-  placeLng: number | null;
   placeUrl: string | null;
   imageUrl: string | null;
   capacity: number;
@@ -352,28 +350,6 @@ function AdminControls({
               defaultValue={item.placeAddress ?? ""}
               className={input}
             />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className={label}>위도</label>
-              <input
-              name="place_lat"
-              type="number"
-              step="any"
-              defaultValue={item.placeLat ?? ""}
-              className={input}
-            />
-            </div>
-            <div>
-              <label className={label}>경도</label>
-              <input
-              name="place_lng"
-              type="number"
-              step="any"
-              defaultValue={item.placeLng ?? ""}
-              className={input}
-            />
-            </div>
           </div>
           <div>
             <label className={label}>음식점 홈페이지 링크</label>

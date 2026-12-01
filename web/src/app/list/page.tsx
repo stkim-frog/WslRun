@@ -38,8 +38,6 @@ export default async function ListPage() {
     eventAt: inv.event_at as string,
     placeName: inv.place_name as string | null,
     placeAddress: inv.place_address as string | null,
-    placeLat: inv.place_lat as number | null,
-    placeLng: inv.place_lng as number | null,
     placeUrl: inv.place_url as string | null,
     imageUrl: inv.place_image_url as string | null,
     capacity: inv.capacity as number,

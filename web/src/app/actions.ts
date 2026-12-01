@@ -92,8 +92,6 @@ export async function createInvitation(formData: FormData): Promise<void> {
       event_at: new Date(eventAt).toISOString(),
       place_name: String(formData.get("place_name") ?? "").trim() || null,
       place_address: String(formData.get("place_address") ?? "").trim() || null,
-      place_lat: numOrNull(formData.get("place_lat")),
-      place_lng: numOrNull(formData.get("place_lng")),
       place_image_url: placeImageUrl,
       place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
       capacity,
@@ -233,8 +231,6 @@ export async function updateInvitation(
       event_at: new Date(eventAt).toISOString(),
       place_name: String(formData.get("place_name") ?? "").trim() || null,
       place_address: String(formData.get("place_address") ?? "").trim() || null,
-      place_lat: numOrNull(formData.get("place_lat")),
-      place_lng: numOrNull(formData.get("place_lng")),
       place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
       place_image_url: placeImageUrl,
       capacity,
@@ -272,12 +268,6 @@ export async function deleteInvitation(
 
   revalidatePath("/list");
   return { ok: true };
-}
-
-function numOrNull(v: FormDataEntryValue | null): number | null {
-  if (v === null || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
 }
 
 // URL 정규화 — 스킴 없으면 https:// 부착, 파싱 불가 시 null
