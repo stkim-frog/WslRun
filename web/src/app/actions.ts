@@ -179,6 +179,24 @@ export async function resetResponses(
   return { ok: true };
 }
 
+// 마스터 관리자 키(ADMIN_TOKEN env) 또는 초대장별 admin_token — 둘 중 하나면 관리자
+function isAdminToken(token: string, invitationToken: string): boolean {
+  const master = process.env.ADMIN_TOKEN;
+  return (
+    (master != null && master !== "" && token === master) ||
+    token === invitationToken
+  );
+}
+
+// /list 관리자 모드 잠금해제용 — 마스터 키 일치 여부만 확인
+export async function verifyAdminToken(token: string): Promise<ActionResult> {
+  const master = process.env.ADMIN_TOKEN;
+  if (master != null && master !== "" && token === master) {
+    return { ok: true };
+  }
+  return { ok: false, reason: "unauthorized" };
+}
+
 // 관리자: 초대장 내용 수정 — admin_token 검증 후 service_role로 UPDATE
 export async function updateInvitation(
   invitationRef: string,
@@ -187,7 +205,7 @@ export async function updateInvitation(
 ): Promise<ActionResult> {
   const supabase = createServiceClient();
   const invitation = await findInvitationByRef(supabase, invitationRef);
-  if (!invitation || invitation.admin_token !== adminToken) {
+  if (!invitation || !isAdminToken(adminToken, invitation.admin_token)) {
     return { ok: false, reason: "unauthorized" };
   }
 
@@ -239,7 +257,7 @@ export async function deleteInvitation(
 ): Promise<ActionResult> {
   const supabase = createServiceClient();
   const invitation = await findInvitationByRef(supabase, invitationRef);
-  if (!invitation || invitation.admin_token !== adminToken) {
+  if (!invitation || !isAdminToken(adminToken, invitation.admin_token)) {
     return { ok: false, reason: "unauthorized" };
   }
 

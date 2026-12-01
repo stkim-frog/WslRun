@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { deleteInvitation, updateInvitation } from "../actions";
+import { deleteInvitation, updateInvitation, verifyAdminToken } from "../actions";
 
 export interface ListItem {
   ref: string;
@@ -22,6 +22,7 @@ export interface ListItem {
 }
 
 const TOKEN_PREFIX = "wslrun_admin:";
+const MASTER_KEY = "wslrun_admin_master";
 const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
 const label = "block text-sm font-medium mb-1";
@@ -31,23 +32,102 @@ function tokenKey(ref: string) {
 }
 
 export function ListClient({ items }: { items: ListItem[] }) {
-  if (items.length === 0) {
-    return (
-      <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700">
-        아직 만들어진 초대장이 없습니다.
-      </p>
-    );
+  const [masterToken, setMasterToken] = useState<string | null>(null);
+  const [masterInput, setMasterInput] = useState("");
+  const [masterPending, startMasterTransition] = useTransition();
+  const [masterMessage, setMasterMessage] = useState<string | null>(null);
+
+  // 저장된 마스터 키 복원 (SSR 하이드레이션 불일치를 피해 effect에서 읽음)
+  useEffect(() => {
+    const saved = window.localStorage.getItem(MASTER_KEY);
+    if (!saved) return;
+    const id = setTimeout(() => setMasterToken(saved), 0);
+    return () => clearTimeout(id);
+  }, []);
+
+  function unlock() {
+    const t = masterInput.trim();
+    if (!t) return;
+    startMasterTransition(async () => {
+      const result = await verifyAdminToken(t);
+      if (result.ok) {
+        window.localStorage.setItem(MASTER_KEY, t);
+        setMasterToken(t);
+        setMasterInput("");
+        setMasterMessage(null);
+      } else {
+        setMasterMessage("관리자 키가 올바르지 않습니다.");
+      }
+    });
   }
+
+  function lock() {
+    window.localStorage.removeItem(MASTER_KEY);
+    setMasterToken(null);
+  }
+
   return (
-    <ul className="space-y-3">
-      {items.map((item) => (
-        <InvitationCard key={item.id} item={item} />
-      ))}
-    </ul>
+    <div>
+      {/* 마스터 관리자 모드 — 한 번 입력하면 모든 초대장 수정/삭제 가능 */}
+      {masterToken ? (
+        <div className="mb-3 flex items-center justify-between rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 dark:border-yellow-800 dark:bg-yellow-950/40">
+          <span className="text-xs font-bold text-yellow-700 dark:text-yellow-400">
+            관리자 모드
+          </span>
+          <button
+            onClick={lock}
+            className="text-xs text-neutral-400 underline"
+          >
+            해제
+          </button>
+        </div>
+      ) : (
+        <div className="mb-3 rounded-lg border border-neutral-200 p-2.5 dark:border-neutral-700">
+          <div className="flex gap-2">
+            <input
+              type="password"
+              value={masterInput}
+              onChange={(e) => setMasterInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && unlock()}
+              placeholder="관리자 키 (수정/삭제용)"
+              className={`${input} flex-1 py-1.5 text-sm`}
+            />
+            <button
+              onClick={unlock}
+              disabled={masterPending}
+              className="shrink-0 rounded-md bg-yellow-400 px-3 text-xs font-bold text-neutral-900 disabled:opacity-40"
+            >
+              {masterPending ? "..." : "인증"}
+            </button>
+          </div>
+          {masterMessage && (
+            <p className="mt-1 text-xs text-red-500">{masterMessage}</p>
+          )}
+        </div>
+      )}
+
+      {items.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700">
+          아직 만들어진 초대장이 없습니다.
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((item) => (
+            <InvitationCard key={item.id} item={item} masterToken={masterToken} />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
-function InvitationCard({ item }: { item: ListItem }) {
+function InvitationCard({
+  item,
+  masterToken,
+}: {
+  item: ListItem;
+  masterToken: string | null;
+}) {
   const [expanded, setExpanded] = useState(false);
   const when = new Date(item.eventAt).toLocaleString("ko-KR", {
     month: "long",
@@ -95,13 +175,19 @@ function InvitationCard({ item }: { item: ListItem }) {
         >
           {expanded ? "관리 접기" : "관리 (수정/삭제)"}
         </button>
-        {expanded && <AdminControls item={item} />}
+        {expanded && <AdminControls item={item} masterToken={masterToken} />}
       </div>
     </li>
   );
 }
 
-function AdminControls({ item }: { item: ListItem }) {
+function AdminControls({
+  item,
+  masterToken,
+}: {
+  item: ListItem;
+  masterToken: string | null;
+}) {
   const router = useRouter();
   const [token, setToken] = useState("");
   const [editing, setEditing] = useState(false);
@@ -130,11 +216,14 @@ function AdminControls({ item }: { item: ListItem }) {
     setMessage(null);
   }
 
+  // 마스터 키가 있으면 모든 초대장에 공통 적용, 없으면 초대장별 토큰 사용
+  const authToken = masterToken ?? token.trim();
+
   function submitEdit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     startTransition(async () => {
-      const result = await updateInvitation(item.ref, token.trim(), fd);
+      const result = await updateInvitation(item.ref, authToken, fd);
       if (result.ok) {
         setEditing(false);
         setMessage("수정되었습니다.");
@@ -158,7 +247,7 @@ function AdminControls({ item }: { item: ListItem }) {
       return;
     }
     startTransition(async () => {
-      const result = await deleteInvitation(item.ref, token.trim());
+      const result = await deleteInvitation(item.ref, authToken);
       if (result.ok) {
         setMessage("삭제되었습니다.");
         router.refresh();
@@ -174,30 +263,35 @@ function AdminControls({ item }: { item: ListItem }) {
 
   return (
     <div className="mt-2 space-y-2 border-t border-neutral-100 pt-2 dark:border-neutral-800">
-      <div className="flex gap-2">
-        <input
-          type="password"
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          placeholder="관리자 토큰"
-          className={`${input} flex-1 py-1.5 text-sm`}
-        />
-        <button
-          onClick={saveToken}
-          className="shrink-0 rounded-md border border-neutral-300 px-3 text-xs font-bold dark:border-neutral-600"
-        >
-          저장
-        </button>
-        <button
-          onClick={removeToken}
-          className="shrink-0 rounded-md border border-neutral-300 px-3 text-xs text-neutral-400 dark:border-neutral-600"
-        >
-          삭제
-        </button>
-      </div>
-      <p className="text-[11px] text-neutral-400">
-        토큰은 초대장 생성 직후 주소의 ?t= 값입니다. 저장하면 이 브라우저에만 보관됩니다.
-      </p>
+      {!masterToken && (
+        <>
+          <div className="flex gap-2">
+            <input
+              type="password"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder="관리자 토큰"
+              className={`${input} flex-1 py-1.5 text-sm`}
+            />
+            <button
+              onClick={saveToken}
+              className="shrink-0 rounded-md border border-neutral-300 px-3 text-xs font-bold dark:border-neutral-600"
+            >
+              저장
+            </button>
+            <button
+              onClick={removeToken}
+              className="shrink-0 rounded-md border border-neutral-300 px-3 text-xs text-neutral-400 dark:border-neutral-600"
+            >
+              삭제
+            </button>
+          </div>
+          <p className="text-[11px] text-neutral-400">
+            토큰은 초대장 생성 직후 주소의 ?t= 값입니다. 상단 관리자 키를 입력하면
+            모든 초대장을 관리할 수 있습니다.
+          </p>
+        </>
+      )}
 
       <div className="flex gap-2">
         <button
