@@ -213,7 +213,6 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Image.asset('assets/slowrun_logo.png', height: 30),
         backgroundColor: kBg,
         surfaceTintColor: Colors.transparent,
       ),
@@ -254,6 +253,14 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
+          // 브랜드 로고 — 전체 너비
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: Image.asset('assets/slowrun_logo.png'),
+            ),
+          ),
           // 히어로 이미지
           if (imageUrl != null)
             ClipRRect(

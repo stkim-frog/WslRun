@@ -17,7 +17,7 @@ export default function Home({
       <img
         src="/slowrun-logo.svg"
         alt="SLOWRUN"
-        className="mb-4 h-11 w-auto"
+        className="-mx-2 mb-2 w-[calc(100%+1rem)] h-auto"
       />
 
       <Suspense fallback={null}>

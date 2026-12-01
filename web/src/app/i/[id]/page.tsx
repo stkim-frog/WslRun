@@ -181,7 +181,7 @@ export default async function InvitationPage({
       <img
         src="/slowrun-logo.svg"
         alt="SLOWRUN"
-        className="mb-3 h-9 w-auto self-start"
+        className="-mx-2 mb-2 w-[calc(100%+1rem)] h-auto self-start"
       />
       {invitation.place_image_url && (
         // eslint-disable-next-line @next/next/no-img-element
