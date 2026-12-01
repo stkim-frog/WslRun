@@ -61,3 +61,11 @@ Vercel 환경변수는 Production에만 등록되어 있음. Preview 배포에�
 - 네이티브 앱 키로 `kakao_flutter_sdk` 연동 예정
 - 대안: 공유는 웹 링크(`https://wsl-run.vercel.app/i/<id>`)를 `share_plus`로 전달
 - 카카오 로그인/친구 목록은 2차 백로그(REQ-013) — 친구 목록 API 사용 시 카카오 동의 항목 추가 필요
+
+## OG 링크 미리보기 디버깅 (2026-12-01 TASK-008 교훈)
+
+- **진단 도구**: https://developers.kakao.com/tool/debugger/sharing — URL 입력 시 OG 스크랩 결과 + 공유 미리보기 + 캐시 초기화 가능 (로그인 필요). REST API 키: 콘솔 `config/platform-key`
+- **og:image는 Supabase Storage 직접 URL 사용** — Vercel `/api/img` 프록시 경유 시 카카오 이미지 fetch 실패(content-length 누락). 프록시 재도입 시 Content-Length 필수
+- 카카오 이미지 규격: 최소 200×200, 5MB 이하, 링크 미리보기는 2:1 크롭
+- OG는 URL별 캐시 — 스크랩 실패도 캐시됨. 수정 후 `/tool/debugger/sharing`에서 캐시 초기화 필요할 수 있음
+- 앱 업로드 이미지는 `image_picker` 선택 시점에 압축(1600px/q85) + 매직 바이트로 JPEG/PNG 판별해 contentType 지정 — octet-stream 저장 금지
