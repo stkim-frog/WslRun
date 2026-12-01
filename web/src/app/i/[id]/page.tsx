@@ -107,9 +107,7 @@ export default async function InvitationPage({
 
   const publicId = invitation.slug ?? invitation.id;
   const shareUrl = `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/i/${encodeURI(publicId)}`;
-  const ogImageUrl = invitation.place_image_url
-    ? `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/api/img?u=${encodeURIComponent(invitation.place_image_url)}`
-    : null;
+  const ogImageUrl = invitation.place_image_url ?? null;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-2 pt-4 pb-6">
