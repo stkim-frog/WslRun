@@ -168,6 +168,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         },
       );
       if (result is Map && result['ok'] == true) {
+        unawaited(recordRespondedName(name));
         setState(() {
           _responseMessage = '응답이 등록되었습니다.';
           _nameController.clear();

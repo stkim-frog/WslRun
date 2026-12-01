@@ -15,6 +15,7 @@ create table if not exists public.invitation (
   capacity int not null check (capacity > 0),
   admin_token text not null default encode(gen_random_bytes(16), 'hex'),
   share_count int not null default 0, -- 공유 버튼/링크 복사 클릭 수 (리스트 정렬 기준)
+  rec_count int not null default 0,   -- 추천 모임으로 노출된 횟수 (앱 리스트 추천 섹션)
   created_at timestamptz not null default now()
 );
 
@@ -156,6 +157,18 @@ as $$
 $$;
 
 grant execute on function public.increment_share_count(uuid) to anon, authenticated;
+
+-- 추천 노출 카운트 증가 (앱 리스트 추천 섹션, TASK-006)
+create or replace function public.bump_rec_count(p_ids uuid[])
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.invitation set rec_count = rec_count + 1 where id = any(p_ids);
+$$;
+
+grant execute on function public.bump_rec_count(uuid[]) to anon, authenticated;
 
 -- 장소 사진 버킷 (public)
 insert into storage.buckets (id, name, public)

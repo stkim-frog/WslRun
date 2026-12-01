@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -19,6 +21,7 @@ class InvitationListScreen extends StatefulWidget {
 class _InvitationListScreenState extends State<InvitationListScreen> {
   final _controller = TextEditingController();
   List<Map<String, dynamic>> _invitations = [];
+  List<Map<String, dynamic>> _recommended = [];
   Map<String, int> _attendeeCounts = {};
   bool _loading = true;
 
@@ -72,9 +75,56 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
         final id = r['invitation_id'] as String;
         counts[id] = (counts[id] ?? 0) + 1;
       }
+
+      // 추천 모임 — 내가 응답한 이름과 함께 참석한 멤버가 있는 초대장
+      final names = await getRespondedNames();
+      var recommended = <Map<String, dynamic>>[];
+      if (names.isNotEmpty) {
+        final matched = await client
+            .from('response')
+            .select('invitation_id,guest_name')
+            .eq('status', 'attend')
+            .inFilter('guest_name', names);
+        final byInv = <String, Set<String>>{};
+        for (final r in matched as List) {
+          final iid = r['invitation_id'] as String;
+          (byInv[iid] ??= <String>{}).add(r['guest_name'] as String);
+        }
+        if (byInv.isNotEmpty) {
+          final recData = await client
+              .from('invitation')
+              .select(
+                'id,slug,title,event_at,place_name,capacity,place_image_url,rec_count,created_at',
+              )
+              .inFilter('id', byInv.keys.toList())
+              .order('created_at', ascending: false)
+              .limit(20);
+          recommended = List<Map<String, dynamic>>.from(recData as List)
+            ..sort((a, b) {
+              final ma = (byInv[a['id']] as Set?)?.length ?? 0;
+              final mb = (byInv[b['id']] as Set?)?.length ?? 0;
+              if (ma != mb) return mb.compareTo(ma);
+              return (b['created_at'] as String? ?? '').compareTo(
+                a['created_at'] as String? ?? '',
+              );
+            });
+          recommended = recommended.take(5).toList();
+          // 추천 노출 카운트 증가 (실패해도 목록 표시는 진행)
+          final ids = recommended.map((e) => e['id'] as String).toList();
+          if (ids.isNotEmpty) {
+            unawaited(
+              client
+                  .rpc('bump_rec_count', params: {'p_ids': ids})
+                  .then((_) {}, onError: (_) {}),
+            );
+          }
+        }
+      }
+
       if (mounted) {
         setState(() {
           _invitations = invitations;
+          _recommended = recommended;
           _attendeeCounts = counts;
           _loading = false;
         });
@@ -173,6 +223,38 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                 attendeeCount: _attendeeCounts[inv['id']] ?? 0,
                 onTap: () => _open((inv['slug'] ?? inv['id']) as String),
               ),
+          // 추천 모임 — 함께한 멤버가 있는 초대장 (최대 5건)
+          if (_recommended.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                children: [
+                  const Text('🍞', style: TextStyle(fontSize: 18)),
+                  const SizedBox(width: 6),
+                  const Text(
+                    '추천 모임',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: kText,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '내가 응답한 이름과 함께한 멤버 기준',
+                    style: TextStyle(fontSize: 11, color: kSubText),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (final r in _recommended)
+              _RecommendedCard(
+                invitation: r,
+                onTap: () => _open((r['slug'] ?? r['id']) as String),
+              ),
+          ],
         ],
       ),
     );
@@ -264,6 +346,85 @@ class _InvitationCard extends StatelessWidget {
       height: 56,
       color: kLine,
       child: const Icon(Icons.event_outlined, color: kSubText),
+    );
+  }
+}
+
+/// 추천 모임 카드 — 빵 아이콘 + 추천 회수 표시
+class _RecommendedCard extends StatelessWidget {
+  const _RecommendedCard({required this.invitation, required this.onTap});
+
+  final Map<String, dynamic> invitation;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final recCount = invitation['rec_count'] as int? ?? 0;
+    final subtitle = [
+      formatEventAt(invitation['event_at'] as String?),
+      invitation['place_name'] as String? ?? '',
+    ].where((s) => s.isNotEmpty).join(' · ');
+
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(kRadiusCard),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              // 빵 아이콘 (추천 표시)
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: kYellow.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Center(
+                  child: Text('🍞', style: TextStyle(fontSize: 20)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      invitation['title'] as String? ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: kText,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: kSubText),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '추천 $recCount회',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.blue.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: kSubText),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

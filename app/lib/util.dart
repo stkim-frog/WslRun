@@ -58,3 +58,32 @@ Future<void> recordRecentInvitation(String ref, String title) async {
     await prefs.setString('recent_invites', jsonEncode(list.take(10).toList()));
   } catch (_) {}
 }
+
+/// 응답에 사용한 이름 저장 (추천 기능용, 최신순 20개)
+Future<void> recordRespondedName(String name) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('responded_names');
+    final list = raw == null
+        ? <String>[]
+        : List<String>.from(jsonDecode(raw) as List);
+    list.remove(name);
+    list.insert(0, name);
+    await prefs.setString(
+      'responded_names',
+      jsonEncode(list.take(20).toList()),
+    );
+  } catch (_) {}
+}
+
+/// 응답에 사용한 이름 목록 조회
+Future<List<String>> getRespondedNames() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('responded_names');
+    if (raw == null) return const [];
+    return List<String>.from(jsonDecode(raw) as List);
+  } catch (_) {
+    return const [];
+  }
+}
