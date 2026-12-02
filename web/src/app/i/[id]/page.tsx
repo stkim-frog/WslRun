@@ -173,12 +173,12 @@ export default async function InvitationPage({
         : null;
 
   const publicId = invitation.slug ?? invitation.id;
-  // 카카오 스크랩은 www 서브도메인/쿼리스트링에서 OG를 못 가져옴 → apex + #ref= 프래그먼트 사용
+  // 카카오 스크랩 호환 — www/쿼리/프래그먼트는 OG 스크랩 실패 → apex + /r/ 경로로 유입 추적
   const shareBase = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(
     "://www.",
     "://",
   );
-  const shareUrl = `${shareBase}/i/${encodeURI(publicId)}#ref=${encodeURIComponent(publicId)}`;
+  const shareUrl = `${shareBase}/i/${encodeURI(publicId)}/r/${encodeURIComponent(publicId)}`;
   const ogImageUrl = invitation.place_image_url ?? null;
 
   return (
@@ -350,7 +350,7 @@ export default async function InvitationPage({
               return (
                 <li key={r.id}>
                   <a
-                    href={`/i/${encodeURI(rId)}#ref=${encodeURIComponent(publicId)}`}
+                    href={`/i/${encodeURI(rId)}/r/${encodeURIComponent(publicId)}`}
                     className="flex items-center gap-3 rounded-lg border border-neutral-200 p-2.5 active:bg-neutral-50 dark:border-neutral-700 dark:active:bg-neutral-800"
                   >
                     {r.place_image_url ? (

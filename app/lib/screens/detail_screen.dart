@@ -190,8 +190,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   Future<void> _share() async {
     final inv = _inv!;
     final ref = (inv['slug'] ?? inv['id']) as String;
-    // 카카오 스크랩 호환 — 쿼리스트링 대신 #ref= 프래그먼트 (OG 스크랩은 경로만 요청)
-    final shareUrl = '$siteUrl/i/$ref#ref=${Uri.encodeComponent(ref)}';
+    // 카카오 스크랩 호환 — 쿼리/프래그먼트 대신 /r/ 경로로 유입 추적 (next.config rewrite → ?ref=)
+    final shareUrl = '$siteUrl/i/$ref/r/$ref';
     // 공유 카운트 증가 (실패해도 공유는 진행)
     unawaited(
       Supabase.instance.client
