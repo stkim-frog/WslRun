@@ -37,7 +37,9 @@ export async function generateMetadata({
     .filter(Boolean)
     .join(" · ");
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  // 카카오는 og:url을 canonical로 사용 — www는 스크랩 실패하므로 apex로 통일
+  const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const siteUrl = rawSiteUrl.replace("://www.", "://");
   const image = inv.place_image_url
     ? {
         // 카카오 OG 실험: Supabase 직접 URL (프록시 경유 시 이미지 fetch 실패 의심)
@@ -45,7 +47,7 @@ export async function generateMetadata({
         alt: inv.title,
       }
     : {
-        url: `${siteUrl}/og-default.png`,
+        url: `${rawSiteUrl}/og-default.png`,
         width: 1200,
         height: 630,
         alt: inv.title,
