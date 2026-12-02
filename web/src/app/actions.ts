@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase";
-import { isAdminToken } from "@/lib/admin-auth";
+import { isAdminToken, isMasterToken } from "@/lib/admin-auth";
 import { createUniqueSlug, findInvitationByRef } from "@/lib/slug";
 
 export interface ActionResult {
@@ -180,8 +180,7 @@ export async function resetResponses(
 
 // /list 관리자 모드 잠금해제용 — 마스터 키 일치 여부만 확인
 export async function verifyAdminToken(token: string): Promise<ActionResult> {
-  const master = process.env.ADMIN_TOKEN;
-  if (master != null && master !== "" && token === master) {
+  if (isMasterToken(token)) {
     return { ok: true };
   }
   return { ok: false, reason: "unauthorized" };
@@ -326,8 +325,7 @@ export async function deleteInvitation(
 export async function deleteAllInvitations(
   adminToken: string,
 ): Promise<ActionResult> {
-  const master = process.env.ADMIN_TOKEN;
-  if (master == null || master === "" || adminToken !== master) {
+  if (!isMasterToken(adminToken)) {
     return { ok: false, reason: "unauthorized" };
   }
 

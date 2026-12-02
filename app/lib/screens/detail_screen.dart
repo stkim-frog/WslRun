@@ -895,7 +895,7 @@ class _AdminSectionState extends State<_AdminSection> {
           ),
           const SizedBox(height: 4),
           const Text(
-            '초대장 생성 링크의 ?t= 값(관리자 토큰)을 입력하세요.',
+            '초대장 생성 링크의 ?t= 값 또는 마스터 키를 입력하세요.',
             style: TextStyle(fontSize: 12, color: kSubText),
           ),
           const SizedBox(height: 10),

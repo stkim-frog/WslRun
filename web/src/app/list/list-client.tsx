@@ -126,7 +126,7 @@ export function ListClient({ items }: { items: ListItem[] }) {
               value={masterInput}
               onChange={(e) => setMasterInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && unlock()}
-              placeholder="관리자 키 (수정/삭제용)"
+              placeholder="관리자 키 또는 마스터 암호 (수정/삭제/전체 삭제용)"
               className={`${input} flex-1 py-1.5 text-sm`}
             />
             <button
