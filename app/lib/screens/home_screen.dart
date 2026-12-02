@@ -17,8 +17,14 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+// Warm Wood & Beige 팔레트 (v46)
+const _kBgWarm = Color(0xFFF5EFE2);
+const _kSubWarm = Color(0xFF8C7B66);
+const _kCardBorderWarm = Color(0xFFE8DCC8);
+const _kDotOffWarm = Color(0xFFD8C9B2);
+
 class _HomeScreenState extends State<HomeScreen> {
-  static const _bg = Color(0xFF191009);
+  static const _bg = _kBgWarm;
 
   List<Map<String, dynamic>> _upcoming = [];
   bool _loading = true;
@@ -74,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: _bg,
       body: SafeArea(
         child: RefreshIndicator(
-          color: kYellow,
+          color: kInk,
           onRefresh: _loadUpcoming,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
@@ -87,7 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 6,
-                  color: kYellow,
+                  color: kInk,
                 ),
               ),
               const SizedBox(height: 56),
@@ -98,18 +104,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   fontSize: 30,
                   fontWeight: FontWeight.w800,
                   height: 1.35,
-                  color: Colors.white.withValues(alpha: 0.92),
+                  color: kInk,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 '누구나 초대장을 만들 수 있고,\n카카오톡으로 간편하게 공유할 수 있습니다.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.6,
-                  color: Colors.white.withValues(alpha: 0.4),
-                ),
+                style: TextStyle(fontSize: 12, height: 1.6, color: _kSubWarm),
               ),
               const SizedBox(height: 36),
               // ── 샘플 초대장 이미지 캐러셀 — 좌우 스와이프로 전환 ──
@@ -118,9 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.all(32),
-                  child: Center(
-                    child: CircularProgressIndicator(color: kYellow),
-                  ),
+                  child: Center(child: CircularProgressIndicator(color: kInk)),
                 )
               else if (_upcoming.isNotEmpty) ...[
                 const SizedBox(height: 40),
@@ -131,16 +131,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: kInk,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       '${_upcoming.length}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.white.withValues(alpha: 0.4),
-                      ),
+                      style: TextStyle(fontSize: 12, color: _kSubWarm),
                     ),
                   ],
                 ),
@@ -181,7 +178,7 @@ class _UpcomingCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white.withValues(alpha: 0.07),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -189,7 +186,7 @@ class _UpcomingCard extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+              border: Border.all(color: _kCardBorderWarm),
             ),
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -221,7 +218,7 @@ class _UpcomingCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: kInk,
                               ),
                             ),
                           ),
@@ -232,7 +229,7 @@ class _UpcomingCard extends StatelessWidget {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: kYellow.withValues(alpha: 0.2),
+                                color: kYellow,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -240,7 +237,7 @@ class _UpcomingCard extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: kYellow,
+                                  color: kInk,
                                 ),
                               ),
                             ),
@@ -251,19 +248,13 @@ class _UpcomingCard extends StatelessWidget {
                         subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.55),
-                        ),
+                        style: TextStyle(fontSize: 12, color: _kSubWarm),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 4),
-                Icon(
-                  Icons.chevron_right,
-                  color: Colors.white.withValues(alpha: 0.4),
-                ),
+                const Icon(Icons.chevron_right, color: _kSubWarm),
               ],
             ),
           ),
@@ -276,11 +267,8 @@ class _UpcomingCard extends StatelessWidget {
     return Container(
       width: 64,
       height: 64,
-      color: Colors.white.withValues(alpha: 0.1),
-      child: Icon(
-        Icons.event_outlined,
-        color: Colors.white.withValues(alpha: 0.4),
-      ),
+      color: const Color(0xFFEFE6D6),
+      child: const Icon(Icons.event_outlined, color: _kSubWarm),
     );
   }
 }
@@ -290,9 +278,11 @@ class _SampleCarousel extends StatefulWidget {
   const _SampleCarousel();
 
   static const _images = [
-    'assets/samples/sample_run.png',
-    'assets/samples/sample_night.png',
-    'assets/samples/sample_hike.png',
+    'assets/samples/sample_1.png',
+    'assets/samples/sample_2.png',
+    'assets/samples/sample_3.png',
+    'assets/samples/sample_4.png',
+    'assets/samples/sample_5.png',
   ];
 
   @override
@@ -343,9 +333,7 @@ class _SampleCarouselState extends State<_SampleCarousel> {
                 width: _page == i ? 20 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: _page == i
-                      ? kYellow
-                      : Colors.white.withValues(alpha: 0.3),
+                  color: _page == i ? kInk : _kDotOffWarm,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
