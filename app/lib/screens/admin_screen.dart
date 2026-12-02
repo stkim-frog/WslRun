@@ -193,7 +193,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
     final bytes = _imageBytes;
     if (bytes == null) return null;
     try {
-      final processed = await processPlaceImage(bytes);
+      final processed = await processPlaceImage(bytes, _title.text.trim());
       final client = Supabase.instance.client;
       final ts = DateTime.now().millisecondsSinceEpoch;
       final prevPath = 'prev-$ts.jpg';

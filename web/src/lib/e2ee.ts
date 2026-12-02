@@ -1,7 +1,15 @@
 // 장소 사진 E2EE — 클라이언트 전용 (WebCrypto + canvas)
 // 서버에는 암호문과 공개 미리보기만 저장. 키는 URL fragment(#k=) 또는
 // 생성자 기기 localStorage에만 존재.
-import { WATERMARK_PNG_BASE64, WATERMARK_REF_HEIGHT, WATERMARK_REF_WIDTH } from "./watermark";
+import {
+  WM_LAYOUT,
+  WM_PEN_FONT,
+  WM_SCRIPT_FONT,
+  WATERMARK_REF_HEIGHT,
+  WATERMARK_REF_WIDTH,
+  penFontSize,
+  sanitizeWatermarkTitle,
+} from "./watermark";
 
 export const ENC_BUCKET = "place-images-enc";
 export const PUBLIC_BUCKET = "place-images";
@@ -76,21 +84,29 @@ export interface ProcessedPlaceImage {
   keyB64: string;
 }
 
-let overlayImgPromise: Promise<HTMLImageElement> | null = null;
-function loadOverlay(): Promise<HTMLImageElement> {
-  overlayImgPromise ??= new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("watermark overlay load failed"));
-    img.src = `data:image/png;base64,${WATERMARK_PNG_BASE64}`;
-  });
-  return overlayImgPromise;
+// 워터마크 폰트 — /fonts/*.ttf 를 FontFace로 로드 (최초 1회)
+let fontsPromise: Promise<void> | null = null;
+function ensureWatermarkFonts(): Promise<void> {
+  fontsPromise ??= (async () => {
+    const load = async (family: string, file: string) => {
+      const face = new FontFace(family, `url(/fonts/${file})`);
+      await face.load();
+      document.fonts.add(face);
+    };
+    await Promise.all([
+      load(WM_SCRIPT_FONT, "GreatVibes.ttf"),
+      load(WM_PEN_FONT, "NanumPenScript.ttf"),
+    ]);
+  })();
+  return fontsPromise;
 }
 
-// 서버(resizeImage)와 동일 규칙: 폭 비례 스케일, 높이 ≤ 50% 제약, 우하단 합성
+// 서버(buildWatermarkSvg)·앱과 동일 규격: ref 800x240, 우하단,
+// "PHOTOGRAPH"(스크립트, 중앙) + 모임 이름(필기체, 우측 정렬) 2줄.
+// 폰트 로드 실패 시 텍스트 없이 진행하지 않고 호출부 catch로 폴백.
 function drawWatermark(
   ctx: CanvasRenderingContext2D,
-  overlay: HTMLImageElement,
+  title: string,
   w: number,
   h: number,
 ) {
@@ -98,9 +114,38 @@ function drawWatermark(
     w / WATERMARK_REF_WIDTH,
     (h / WATERMARK_REF_HEIGHT) * 0.5,
   );
-  const ow = Math.round(WATERMARK_REF_WIDTH * scale);
-  const oh = Math.round(WATERMARK_REF_HEIGHT * scale);
-  ctx.drawImage(overlay, w - ow, h - oh, ow, oh);
+  const L = WM_LAYOUT;
+  const t = sanitizeWatermarkTitle(title);
+
+  ctx.save();
+  ctx.translate(w - WATERMARK_REF_WIDTH * scale, h - WATERMARK_REF_HEIGHT * scale);
+  ctx.scale(scale, scale);
+  ctx.textBaseline = "alphabetic";
+  ctx.shadowColor = "rgba(0,0,0,0.3)";
+  ctx.shadowBlur = 3;
+  ctx.shadowOffsetY = 1.5;
+
+  ctx.textAlign = "center";
+  ctx.font = `${L.scriptSize}px "${WM_SCRIPT_FONT}"`;
+  ctx.fillStyle = "#ffffff";
+  ctx.globalAlpha = 0.8;
+  ctx.fillText("PHOTOGRAPH", L.scriptCenterX, L.scriptBaselineY);
+
+  ctx.textAlign = "right";
+  let size = penFontSize(t);
+  ctx.font = `${size}px "${WM_PEN_FONT}"`;
+  // 캔버스 실측으로 maxWidth 맞춤 (서버 추정치와 미세 차이 보정)
+  while (
+    size > L.penMinSize &&
+    ctx.measureText(t).width > L.penMaxWidth
+  ) {
+    size -= 2;
+    ctx.font = `${size}px "${WM_PEN_FONT}"`;
+  }
+  ctx.globalAlpha = 0.82;
+  ctx.fillText(t, L.penRightX, L.penBaselineY);
+
+  ctx.restore();
 }
 
 function canvasToJpeg(
@@ -119,7 +164,7 @@ function canvasToJpeg(
 function drawResized(
   bitmap: ImageBitmap,
   maxDim: number,
-  overlay: HTMLImageElement,
+  title: string,
 ): HTMLCanvasElement {
   const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
   const w = Math.max(1, Math.round(bitmap.width * scale));
@@ -130,7 +175,7 @@ function drawResized(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas 2d context unavailable");
   ctx.drawImage(bitmap, 0, 0, w, h);
-  drawWatermark(ctx, overlay, w, h);
+  drawWatermark(ctx, title, w, h);
   return canvas;
 }
 
@@ -138,17 +183,18 @@ async function blobToBytes(blob: Blob): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-// 원본 → 워터마크 풀사이즈(1600) + 미리보기(800) + 암호화
+// 원본 → 워터마크(모임 이름) 풀사이즈(1600) + 미리보기(800) + 암호화
 export async function processPlaceImage(
   file: File,
+  title: string,
 ): Promise<ProcessedPlaceImage> {
   const bitmap = await createImageBitmap(file, {
     imageOrientation: "from-image",
   });
   try {
-    const overlay = await loadOverlay();
-    const fullCanvas = drawResized(bitmap, 1600, overlay);
-    const previewCanvas = drawResized(bitmap, 800, overlay);
+    await ensureWatermarkFonts();
+    const fullCanvas = drawResized(bitmap, 1600, title);
+    const previewCanvas = drawResized(bitmap, 800, title);
     const [fullBlob, previewBlob, { key, keyB64 }] = await Promise.all([
       canvasToJpeg(fullCanvas, 0.85),
       canvasToJpeg(previewCanvas, 0.8),

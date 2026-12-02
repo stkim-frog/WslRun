@@ -124,7 +124,10 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       if (_image != null && _imageBytes != null) {
         try {
           // E2EE — 워터마크 합성 → AES-GCM 암호화 → 미리보기+암호문 업로드
-          final processed = await processPlaceImage(_imageBytes!);
+          final processed = await processPlaceImage(
+            _imageBytes!,
+            _title.text.trim(),
+          );
           final prevPath =
               'prev-${DateTime.now().millisecondsSinceEpoch}.jpg';
           await client.storage.from(publicBucket).uploadBinary(

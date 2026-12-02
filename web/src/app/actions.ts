@@ -6,10 +6,10 @@ import { createServiceClient } from "@/lib/supabase";
 import { isAdminToken, isMasterToken } from "@/lib/admin-auth";
 import { createUniqueSlug, findInvitationByRef } from "@/lib/slug";
 import {
-  WATERMARK_PNG_BASE64,
   WATERMARK_REF_HEIGHT,
   WATERMARK_REF_WIDTH,
 } from "@/lib/watermark";
+import { buildWatermarkSvg } from "@/lib/watermark-svg";
 
 export interface ActionResult {
   ok: boolean;
@@ -22,10 +22,11 @@ const IMAGE_EXT = /^(jpe?g|png|webp|gif|avif)$/i;
 const IMAGE_MAX_DIM = 1600;
 const IMAGE_QUALITY = 82;
 
-// 긴 변 1600px, JPEG q82로 리사이즈 + 우하단 시그니처 워터마크 합성.
-// 디코딩 불가(HEIC 등) 시 원본 그대로 반환
+// 긴 변 1600px, JPEG q82로 리사이즈 + 우하단 시그니처 워터마크(모임 이름) 합성.
+// 디코딩 불가(HEIC 등)·폰트/합성 실패 시 원본 그대로 반환
 async function resizeImage(
   file: File,
+  title: string,
 ): Promise<{ data: Blob | ArrayBuffer | Uint8Array; contentType: string; ext: string }> {
   try {
     const sharp = (await import("sharp")).default;
@@ -40,7 +41,7 @@ async function resizeImage(
       .jpeg({ quality: IMAGE_QUALITY, mozjpeg: true })
       .toBuffer({ resolveWithObject: true });
 
-    // 워터마크: ref 800x200 기준 오버레이를 출력 크기에 맞춰 스케일 후 우하단 합성.
+    // 워터마크: 모임 이름이 포함된 SVG 오버레이(800x240)를 출력 크기에 맞춰 스케일 후 우하단 합성.
     // 높이 제약(오버레이 ≤ 이미지 높이의 50%)으로 파노라마 등 극단 비율 대응
     const { width, height } = resized.info;
     const scale = Math.min(
@@ -49,9 +50,8 @@ async function resizeImage(
     );
     const overlayW = Math.round(WATERMARK_REF_WIDTH * scale);
     const overlayH = Math.round(WATERMARK_REF_HEIGHT * scale);
-    const overlay = await sharp(
-      Buffer.from(WATERMARK_PNG_BASE64, "base64"),
-    )
+    const svg = await buildWatermarkSvg(title);
+    const overlay = await sharp(Buffer.from(svg))
       .resize({ width: overlayW, height: overlayH, fit: "fill" })
       .png()
       .toBuffer();
@@ -81,11 +81,12 @@ async function resizeImage(
 async function uploadPlaceImage(
   supabase: ReturnType<typeof createServiceClient>,
   image: File,
+  title: string,
 ): Promise<{ url: string | null; error?: string }> {
   const ext = image.name.split(".").pop() ?? "jpg";
   if (!IMAGE_EXT.test(ext)) return { url: null, error: "image_type" };
   if (image.size > 15 * 1024 * 1024) return { url: null, error: "image_size" };
-  const { data: uploadData, contentType, ext: outExt } = await resizeImage(image);
+  const { data: uploadData, contentType, ext: outExt } = await resizeImage(image, title);
   const path = `${crypto.randomUUID()}.${outExt}`;
   const { error: uploadError } = await supabase.storage
     .from(IMAGE_BUCKET)
@@ -117,7 +118,7 @@ export async function createInvitation(formData: FormData): Promise<void> {
   } else {
     const image = formData.get("image");
     if (image instanceof File && image.size > 0) {
-      const { url, error } = await uploadPlaceImage(supabase, image);
+      const { url, error } = await uploadPlaceImage(supabase, image, title);
       if (error) redirect(`/?error=${error}`);
       placeImageUrl = url;
     }
@@ -273,7 +274,7 @@ export async function updateInvitation(
   } else {
     const image = formData.get("image");
     if (image instanceof File && image.size > 0) {
-      const { url, error } = await uploadPlaceImage(supabase, image);
+      const { url, error } = await uploadPlaceImage(supabase, image, title);
       if (error) return { ok: false, reason: error };
       placeImageUrl = url;
       placeImageEncPath = null; // 공개 이미지는 암호문 경로 제거

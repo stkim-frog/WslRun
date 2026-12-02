@@ -70,7 +70,8 @@ flutter:
     - assets/logo.png
     - assets/slowrun_logo.png
     - assets/samples/
-    - assets/watermark_overlay.png
+    - assets/fonts/GreatVibes.ttf
+    - assets/fonts/NanumPenScript.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
