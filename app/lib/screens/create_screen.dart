@@ -301,7 +301,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 TextFormField(
                   controller: _placeUrl,
                   decoration: fieldDecoration(
-                    '음식점 홈페이지 링크',
+                    '홈페이지 링크',
                     hint: 'https://example.com',
                   ),
                   keyboardType: TextInputType.url,

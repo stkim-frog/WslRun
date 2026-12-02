@@ -352,7 +352,7 @@ function AdminControls({
             />
           </div>
           <div>
-            <label className={label}>음식점 홈페이지 링크</label>
+            <label className={label}>홈페이지 링크</label>
             <input
               name="place_url"
               type="url"
