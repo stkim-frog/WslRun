@@ -5,6 +5,11 @@ import { redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase";
 import { isAdminToken, isMasterToken } from "@/lib/admin-auth";
 import { createUniqueSlug, findInvitationByRef } from "@/lib/slug";
+import {
+  WATERMARK_PNG_BASE64,
+  WATERMARK_REF_HEIGHT,
+  WATERMARK_REF_WIDTH,
+} from "@/lib/watermark";
 
 export interface ActionResult {
   ok: boolean;
@@ -17,13 +22,14 @@ const IMAGE_EXT = /^(jpe?g|png|webp|gif|avif)$/i;
 const IMAGE_MAX_DIM = 1600;
 const IMAGE_QUALITY = 82;
 
-// 긴 변 1600px, JPEG q82로 리사이즈. 디코딩 불가(HEIC 등) 시 원본 그대로 반환
+// 긴 변 1600px, JPEG q82로 리사이즈 + 우하단 시그니처 워터마크 합성.
+// 디코딩 불가(HEIC 등) 시 원본 그대로 반환
 async function resizeImage(
   file: File,
 ): Promise<{ data: Blob | ArrayBuffer | Uint8Array; contentType: string; ext: string }> {
   try {
     const sharp = (await import("sharp")).default;
-    const buf = await sharp(Buffer.from(await file.arrayBuffer()))
+    const resized = await sharp(Buffer.from(await file.arrayBuffer()))
       .rotate() // EXIF 방향 보정
       .resize({
         width: IMAGE_MAX_DIM,
@@ -32,7 +38,34 @@ async function resizeImage(
         withoutEnlargement: true,
       })
       .jpeg({ quality: IMAGE_QUALITY, mozjpeg: true })
+      .toBuffer({ resolveWithObject: true });
+
+    // 워터마크: ref 800x200 기준 오버레이를 출력 크기에 맞춰 스케일 후 우하단 합성.
+    // 높이 제약(오버레이 ≤ 이미지 높이의 50%)으로 파노라마 등 극단 비율 대응
+    const { width, height } = resized.info;
+    const scale = Math.min(
+      width / WATERMARK_REF_WIDTH,
+      (height / WATERMARK_REF_HEIGHT) * 0.5,
+    );
+    const overlayW = Math.round(WATERMARK_REF_WIDTH * scale);
+    const overlayH = Math.round(WATERMARK_REF_HEIGHT * scale);
+    const overlay = await sharp(
+      Buffer.from(WATERMARK_PNG_BASE64, "base64"),
+    )
+      .resize({ width: overlayW, height: overlayH, fit: "fill" })
+      .png()
       .toBuffer();
+    const buf = await sharp(resized.data)
+      .composite([
+        {
+          input: overlay,
+          left: width - overlayW,
+          top: height - overlayH,
+        },
+      ])
+      .jpeg({ quality: IMAGE_QUALITY, mozjpeg: true })
+      .toBuffer();
+
     return { data: new Uint8Array(buf), contentType: "image/jpeg", ext: "jpg" };
   } catch {
     const fallbackExt = (file.type.split("/")[1] ?? "jpg").replace("jpeg", "jpg");
