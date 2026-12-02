@@ -145,34 +145,15 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      color: kYellow,
-      onRefresh: _loadInvitations,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          // 섹션 헤더
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            color: kYellow,
+            onRefresh: _loadInvitations,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               children: [
-                const Text(
-                  '초대장 목록',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: kText,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${_invitations.length}',
-                  style: const TextStyle(fontSize: 13, color: kSubText),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
           if (_loading)
             const Padding(
               padding: EdgeInsets.all(32),
@@ -229,8 +210,44 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                 onTap: () => _open((r['slug'] ?? r['id']) as String),
               ),
           ],
-        ],
-      ),
+              ],
+            ),
+          ),
+        ),
+        // "초대장 목록" 작은 탭 — 하단 네비게이션과 여백 없이 고정
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: const BoxDecoration(
+            color: kCard,
+            border: Border(top: BorderSide(color: Color(0xFFE5E0D8))),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: kYellow.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  '초대장 목록',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: kInk,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${_invitations.length}',
+                style: const TextStyle(fontSize: 12, color: kSubText),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
