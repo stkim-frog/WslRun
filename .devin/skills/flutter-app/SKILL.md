@@ -1,6 +1,6 @@
 ---
 name: flutter-app
-description: WslRun Flutter 앱 빌드/실행/배포 절차 — dart-define, 실기기/에뮬레이터, release APK 생성 및 웹 서빙, 알려진 함정(INTERNET 권한, RPC/컬럼명)
+description: WslRun Flutter 앱 빌드/실행/배포 절차 — dart-define, 실기기/에뮬레이터, release APK 생성 및 GitHub Release 배포, 알려진 함정(INTERNET 권한, RPC/컬럼명)
 allowed-tools:
   - read
   - edit
@@ -42,17 +42,40 @@ PATH=$HOME/Android/Sdk/platform-tools:$PATH flutter run ...
 - Gradle은 JDK 24 필요: `JAVA_HOME=/home/rocky/jdk24 PATH=/home/rocky/jdk24/bin:$PATH`
 - Supabase 값이 없으면 앱 시작 시 StateError — 반드시 dart-define 전달
 
-## Release APK 빌드/배포
+## Release APK 빌드/배포 (GitHub Release — 2026-12-02~)
 
 ```bash
-flutter build apk --release \
+cd app
+URL=$(grep NEXT_PUBLIC_SUPABASE_URL ../web/.env.local | cut -d= -f2-)
+KEY=$(grep NEXT_PUBLIC_SUPABASE_ANON_KEY ../web/.env.local | cut -d= -f2-)
+# env 값이 비어있으면 release APK는 시작 즉시 StateError로 크래시 — 빌드 전 반드시 확인
+[ -n "$URL" ] && [ -n "$KEY" ] || { echo "env 누락"; exit 1; }
+JAVA_HOME=/home/rocky/jdk24 flutter build apk --release \
   --dart-define=SUPABASE_URL=$URL --dart-define=SUPABASE_ANON_KEY=$KEY
-# → build/app/outputs/flutter-apk/app-release.apk (~54MB)
+# → build/app/outputs/flutter-apk/app-release.apk (~54MB — 이보다 작으면 env 누락 의심)
 ```
 
-배포: `web/public/WslRun-v<N>.apk`로 복사 → master push → Vercel 자동 배포 →
-`https://www.wslrun.duckdns.org/WslRun-v<N>.apk`에서 다운로드 가능.
-버전 올릴 때 파일명도 바꿔 캐시 우회. TASK-007(스토어) 완료 시 정리 예정.
+배포: **GitHub Release 에셋** (git에 APK 커밋 금지 — 50MB 초과로 GH001 경고).
+
+```bash
+# 1) 릴리스 생성 (tag: apk-v<N>)
+TOKEN=$(printf "protocol=https\nhost=github.com\n\n" | git credential fill | awk -F= '/^password=/{print $2}')
+REL=$(curl -s -X POST "https://api.github.com/repos/stkim-frog/WslRun/releases" \
+  -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+  -d '{"tag_name":"apk-v33","name":"WslRun v33 (Android APK)","body":"Android release APK."}')
+RID=$(echo "$REL" | python3 -c "import json,sys;print(json.load(sys.stdin)['id'])")
+UP=$(echo "$REL" | python3 -c "import json,sys;print(json.load(sys.stdin)['upload_url'])")
+
+# 2) APK 업로드
+curl -s -X POST "${UP%%\{*}?name=WslRun-v33.apk" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/vnd.android.package-archive" \
+  --data-binary @app/build/app/outputs/flutter-apk/app-release.apk
+
+# 다운로드: https://github.com/stkim-frog/WslRun/releases/download/apk-v33/WslRun-v33.apk
+```
+
+- 구버전은 git 히스토리에 남아있으나 HEAD에서는 제거됨 — 신규 APK는 Release로만 배포
+- TASK-007(스토어) 완료 시 이 임시 방식 폐기 예정
 
 ## 알려진 함정 (실제 발생 사례)
 
