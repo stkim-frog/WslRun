@@ -18,11 +18,12 @@ allowed-tools:
 - 콘솔: https://developers.kakao.com/console/app/1672688
 - 앱 이름: "오프라인 초대장" (카테고리: 행사/이벤트)
 - JavaScript 키: `fee8f00cd6d3b3f09762301e1a287575` → `web/.env.local`의 `NEXT_PUBLIC_KAKAO_JS_KEY`
-- 네이티브 앱 키: `41c3720895e745c69a83577661ff5a9c` → Flutter 앱(`app/`)용, 아직 미연동
+- 네이티브 앱 키: `41c3720895e745c69a83577661ff5a9c` → Flutter 앱(`app/`) `kakao_flutter_sdk_share` 연동 완료
+- 네이티브 앱 키 Android 플랫폼 등록 필수 (앱 > 플랫폼 키 > 네이티브 앱 키 > 키 설정): 패키지명 `com.wslrun.wslrun_app` + 키 해시 `sJDuDpRz4QzPOnteve5+gjxkE4M=` (release가 debug 키로 서명 — `keytool -exportcert -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android -keypass android | openssl sha1 -binary | openssl base64`). 미등록 시 `-401 android keyhash mismatched` (2026-12-02 해결)
 - 등록된 플랫폼 도메인:
   - JavaScript SDK: `http://localhost:3000`, `https://wsl-run.vercel.app`, `https://wslrun.duckdns.org`, `https://www.wslrun.duckdns.org`
   - 대표 도메인: `https://wslrun.duckdns.org` (duckdns)
-- **제품 링크 관리**(앱 설정 > 제품 링크 관리): `https://wslrun.duckdns.org` 등록됨(기본) — `sendScrap`/링크 공유에 필수. `www.` 서브도메인은 등록 폼에서 "유효하지 않은 URL"로 거부됨
+- **제품 링크 관리**(앱 설정 > 제품 링크 관리): `https://wslrun.duckdns.org` 등록됨(기본) — 공유 링크 도메인 검증용. `www.` 서브도메인은 등록 폼에서 "유효하지 않은 URL"로 거부됨 (앱 feed 템플릿의 www 링크는 실기기 검증으로 정상 동작 확인)
 
 ## 환경변수 (web/.env.local)
 
@@ -38,9 +39,10 @@ Vercel 환경변수는 Production에만 등록되어 있음. Preview 배포에�
 
 ## 웹 공유 구현 위치
 
-- `web/src/app/i/[id]/share-button.tsx` — Kakao JS SDK 로드 + `Kakao.Share.sendScrap({ requestUrl })` 호출 (feed 템플릿은 사진만 표시되는 문제가 있어 스크랩 방식 사용, 2026-12-01)
+- `web/src/app/i/[id]/share-button.tsx` — Kakao JS SDK 로드 + `Kakao.Share.sendDefault` **피드 템플릿 직접 전송** (2026-12-02, `sendScrap` 폐기 — 스크랩 지연/실패/텍스트 누락 문제). feed content: 제목/설명/`place_image_url`/link + "초대장 보기" 버튼
+- 앱(`app/lib/screens/detail_screen.dart`)도 동일하게 `ShareClient.shareDefault(FeedTemplate)` — OG 스크랩 완전 미사용
 - JS 키 미설정 시 링크 복사 폴백으로 동작
-- `web/src/app/i/[id]/page.tsx` — OG 메타태그(generateMetadata)로 카톡 미리보기 카드 생성
+- `web/src/app/i/[id]/page.tsx` — OG 메타태그(generateMetadata)는 일반 링크 미리보기용으로 유지 (카카오 공유는 스크랩 불필요)
 
 ## 도메인 추가 절차 (ego 브라우저 자동화 시 주의점)
 
@@ -57,15 +59,16 @@ Vercel 환경변수는 Production에만 등록되어 있음. Preview 배포에�
 - [ ] 공유된 링크의 OG 미리보기(제목/장소 사진)에 초대장 정보 표시
 - [ ] 새 도메인 추가 시 카카오 콘솔 플랫폼 등록 + Vercel env 확인
 
-## Flutter 앱 연동 (미착수)
+## Flutter 앱 연동 (TASK-009 완료, 2026-12-02)
 
-- 네이티브 앱 키로 `kakao_flutter_sdk` 연동 예정
-- 대안: 공유는 웹 링크(`https://wsl-run.vercel.app/i/<id>`)를 `share_plus`로 전달
+- `kakao_flutter_sdk_share` 2.1.0 — `KakaoSdk.init(nativeAppKey)` + `ShareClient.shareDefault(FeedTemplate)` (스크랩 미사용)
 - 카카오 로그인/친구 목록은 2차 백로그(REQ-013) — 친구 목록 API 사용 시 카카오 동의 항목 추가 필요
 
-## 카카오 스크랩 호환 규칙 (2026-12-02 실측)
+## 카카오 스크랩 호환 규칙 (2026-12-02 실측 — feed 템플릿 전환 후 참고용)
 
-공유 URL은 반드시 **apex 도메인 + 쿼리스트링 없는 경로**여야 OG 스크랩이 성공한다:
+> 현재 공유는 `sendDefault`/`shareDefault` 피드 템플릿 직접 전송으로 **OG 스크랩을 사용하지 않음**. 아래 규칙은 ①OG 태그를 일반 링크 미리보기로 쓸 때, ②스크랩 API로 OG 상태를 진단할 때만 해당.
+
+공유/스크랩 URL은 **apex 도메인 + 쿼리스트링 없는 경로**여야 OG 스크랩이 성공한다:
 
 - `https://wslrun.duckdns.org/i/<slug>` → 정상 스크랩 (제목+og:image 확인)
 - `https://www.wslrun.duckdns.org/i/<slug>` → **실패** (제품 링크 apex 등록이 www 서브도메인을 커버하지 않음 — 등록 폼도 www 거부)
