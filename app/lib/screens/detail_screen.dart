@@ -605,6 +605,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             invitationRef: (inv['slug'] ?? inv['id']) as String,
             eventAt: inv['event_at'] as String? ?? '',
             isFull: isFull,
+            adminToken: inv['admin_token'] as String? ?? '',
             onChanged: _load,
             onDeleted: () => Navigator.of(context).maybePop(),
           ),
@@ -715,6 +716,7 @@ class _AdminSection extends StatefulWidget {
     required this.invitationRef,
     required this.eventAt,
     required this.isFull,
+    required this.adminToken,
     required this.onChanged,
     required this.onDeleted,
   });
@@ -722,6 +724,7 @@ class _AdminSection extends StatefulWidget {
   final String invitationRef;
   final String eventAt;
   final bool isFull;
+  final String adminToken;
   final VoidCallback onChanged;
   final VoidCallback onDeleted;
 
@@ -734,6 +737,7 @@ class _AdminSectionState extends State<_AdminSection> {
   final _countController = TextEditingController(text: '2');
   bool _verified = false;
   bool _busy = false;
+  bool _showToken = false;
   String? _message;
 
   String get _prefKey => 'wslrun_admin_app:${widget.invitationRef}';
@@ -912,6 +916,41 @@ class _AdminSectionState extends State<_AdminSection> {
                 ),
               ],
             ),
+            // 이 기기에 저장된 토큰이 없으면 초대장 토큰을 직접 확인 가능
+            if (!_verified) ...[
+              const SizedBox(height: 8),
+              GestureDetector(
+                onTap: () => setState(() => _showToken = !_showToken),
+                child: Row(
+                  children: [
+                    Icon(
+                      _showToken
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 14,
+                      color: kSubText,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _showToken ? '토큰 숨기기' : '관리자 토큰 확인',
+                      style: const TextStyle(fontSize: 12, color: kSubText),
+                    ),
+                  ],
+                ),
+              ),
+              if (_showToken && widget.adminToken.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: SelectableText(
+                    widget.adminToken,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: kText,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+            ],
           ] else ...[
             Row(
               children: [
