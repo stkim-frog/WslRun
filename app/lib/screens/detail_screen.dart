@@ -284,7 +284,6 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       bottom: false,
       child: Column(
         children: [
-          if (eventAt != null) EventCountdown(eventAt: eventAt),
           Stack(
             children: [
               Image.asset(
@@ -330,6 +329,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
               ),
             ],
           ),
+          if (eventAt != null) EventCountdown(eventAt: eventAt),
         ],
       ),
     );
