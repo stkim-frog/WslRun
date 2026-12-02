@@ -786,14 +786,10 @@ class _EventCountdownState extends State<EventCountdown> {
 
     final String digits;
     final String label;
-    final Color digitColor;
-    final Color bgColor;
     final bool pulse;
     if (diff.isNegative) {
       digits = '00:00:00';
       label = '시작 시간이 지났습니다';
-      digitColor = kSubText;
-      bgColor = kLine;
       pulse = false;
     } else {
       final days = diff.inDays;
@@ -804,30 +800,17 @@ class _EventCountdownState extends State<EventCountdown> {
           '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
       digits = days > 0 ? 'D-$days  $hhmmss' : hhmmss;
       label = days > 0 ? '시작까지' : '곧 시작!';
-      // 긴박감 단계별 색상 — D-3 이하 주황, 24시간 이하 빨강, 1시간 이내 점멸
-      if (diff.inHours < 1) {
-        digitColor = const Color(0xFFFF5252);
-        bgColor = const Color(0xFF3C1E1E);
-        pulse = true;
-      } else if (diff.inHours < 24) {
-        digitColor = const Color(0xFFFF7043);
-        bgColor = kInk;
-        pulse = false;
-      } else if (days <= 3) {
-        digitColor = const Color(0xFFFFB020);
-        bgColor = kInk;
-        pulse = false;
-      } else {
-        digitColor = kYellow;
-        bgColor = kInk;
-        pulse = false;
-      }
+      pulse = diff.inHours < 1;
     }
+
+    // 회색 톤 통일 — 숫자 kSubText, 배경 kLine, 1시간 이내만 점멸
+    const digitColor = kSubText;
+    const bgColor = kLine;
 
     // 매초 리빌드되므로 초 단위 홀짝으로 점멸 효과
     final dimmed = pulse && DateTime.now().second.isOdd;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
