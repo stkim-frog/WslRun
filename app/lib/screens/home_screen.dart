@@ -290,7 +290,7 @@ class _SampleCarousel extends StatefulWidget {
 }
 
 class _SampleCarouselState extends State<_SampleCarousel> {
-  final _controller = PageController(viewportFraction: 0.82);
+  final _controller = PageController(viewportFraction: 0.88);
   int _page = 0;
 
   @override
@@ -301,45 +301,52 @@ class _SampleCarouselState extends State<_SampleCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SizedBox(
-          height: 320,
-          child: PageView.builder(
-            controller: _controller,
-            onPageChanged: (i) => setState(() => _page = i),
-            itemCount: _SampleCarousel._images.length,
-            itemBuilder: (_, i) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Image.asset(
-                  _SampleCarousel._images[i],
-                  fit: BoxFit.cover,
-                  width: double.infinity,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 카드 너비의 4:3 비율 — 사진이 화면을 더 크게 차지하도록
+        final cardWidth = constraints.maxWidth * 0.88 - 12;
+        final height = cardWidth * 4 / 3;
+        return Column(
+          children: [
+            SizedBox(
+              height: height,
+              child: PageView.builder(
+                controller: _controller,
+                onPageChanged: (i) => setState(() => _page = i),
+                itemCount: _SampleCarousel._images.length,
+                itemBuilder: (_, i) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image.asset(
+                      _SampleCarousel._images[i],
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < _SampleCarousel._images.length; i++)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: _page == i ? 20 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: _page == i ? kInk : _kDotOffWarm,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < _SampleCarousel._images.length; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: _page == i ? 20 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: _page == i ? kInk : _kDotOffWarm,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+              ],
+            ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
