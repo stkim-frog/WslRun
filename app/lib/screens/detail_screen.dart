@@ -298,39 +298,45 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       bottom: false,
       child: Column(
         children: [
-          Image.asset(
-            'assets/slowrun_logo.png',
-            width: double.infinity,
-            fit: BoxFit.fitWidth,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Image.asset(
+              'assets/slowrun_logo.png',
+              width: double.infinity,
+              fit: BoxFit.fitWidth,
+            ),
           ),
           if (eventAt != null)
-            Stack(
-              children: [
-                EventCountdown(eventAt: eventAt),
-                Positioned(
-                  left: 8,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: _circleIconButton(
-                      Icons.arrow_back,
-                      () => Navigator.of(context).maybePop(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Stack(
+                children: [
+                  EventCountdown(eventAt: eventAt),
+                  Positioned(
+                    left: 6,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: _circleIconButton(
+                        Icons.arrow_back,
+                        () => Navigator.of(context).maybePop(),
+                      ),
                     ),
                   ),
-                ),
-                Positioned(
-                  right: 8,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: _circleIconButton(Icons.more_horiz, _openAdmin),
+                  Positioned(
+                    right: 6,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: _circleIconButton(Icons.more_horiz, _openAdmin),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             )
           else
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
               child: Row(
                 children: [
                   _circleIconButton(
@@ -810,7 +816,7 @@ class _EventCountdownState extends State<EventCountdown> {
     // 매초 리빌드되므로 초 단위 홀짝으로 점멸 효과
     final dimmed = pulse && DateTime.now().second.isOdd;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
