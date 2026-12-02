@@ -606,6 +606,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             eventAt: inv['event_at'] as String? ?? '',
             isFull: isFull,
             onChanged: _load,
+            onDeleted: () => Navigator.of(context).maybePop(),
           ),
           // 관련 모임 추천
           if (_related.isNotEmpty) ...[
@@ -715,12 +716,14 @@ class _AdminSection extends StatefulWidget {
     required this.eventAt,
     required this.isFull,
     required this.onChanged,
+    required this.onDeleted,
   });
 
   final String invitationRef;
   final String eventAt;
   final bool isFull;
   final VoidCallback onChanged;
+  final VoidCallback onDeleted;
 
   @override
   State<_AdminSection> createState() => _AdminSectionState();
@@ -799,6 +802,8 @@ class _AdminSectionState extends State<_AdminSection> {
           _verified = true;
           _message = '관리자 인증되었습니다.';
         });
+      } else if (action == 'delete') {
+        widget.onDeleted();
       } else {
         setState(() => _message = '처리되었습니다.');
         widget.onChanged();
@@ -846,6 +851,27 @@ class _AdminSectionState extends State<_AdminSection> {
       return;
     }
     await _call('add_capacity', {'increment': n});
+  }
+
+  Future<void> _delete() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('초대장 삭제'),
+        content: const Text('이 초대장과 모든 응답이 삭제됩니다. 되돌릴 수 없습니다. 계속할까요?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('삭제', style: TextStyle(color: kDanger)),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await _call('delete');
   }
 
   bool get _isPast {
@@ -981,6 +1007,16 @@ class _AdminSectionState extends State<_AdminSection> {
                 ),
               ),
             ],
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _delete,
+              icon: const Icon(Icons.delete_outline, size: 18),
+              label: const Text('초대장 삭제'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kDanger,
+                side: BorderSide(color: kDanger.withValues(alpha: 0.4)),
+              ),
+            ),
           ],
           if (_message != null)
             Padding(

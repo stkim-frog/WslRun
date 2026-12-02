@@ -45,6 +45,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
+  if (action === "delete") {
+    // response는 FK on delete cascade로 함께 삭제됨
+    const { error } = await supabase
+      .from("invitation")
+      .delete()
+      .eq("id", invitation.id);
+    if (error) {
+      return NextResponse.json({ ok: false, reason: "error" });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
   if (action === "add_capacity") {
     const increment = Number(body?.increment);
     if (!Number.isInteger(increment) || increment <= 0 || increment > 100) {
