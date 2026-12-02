@@ -201,8 +201,13 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     try {
       // 카카오톡 네이티브 공유 — OG 링크 카드 (웹 sendScrap과 동일 결과물)
       await ShareClient.instance.shareScrap(url: shareUrl);
-    } catch (_) {
-      // 카카오톡 미설치/SDK 실패 시 텍스트 공유 폴백
+    } catch (e) {
+      // 카카오톡 미설치/SDK 실패 시 텍스트 공유 폴백 + 원인 표시 (진단용)
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('카카오 공유 실패: $e'), duration: const Duration(seconds: 4)),
+        );
+      }
       final description = (inv['description'] as String?)?.trim();
       final info = [
         formatEventAt(inv['event_at'] as String?),
