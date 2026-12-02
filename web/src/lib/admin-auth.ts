@@ -1,12 +1,10 @@
 // 마스터 관리자 키(ADMIN_TOKEN env) — /list 상단 입력용
-// 암기용 마스터 암호 — 화면 입력 시 마스터 키와 동일하게 인정 (2026-12-02)
-const MASTER_PASSCODE = "Forker162!";
-
-// 마스터 인증 여부 — env 마스터 키 또는 암기용 암호
+// 마스터 암호 — MASTER_PASSCODE env. 설정 시 마스터 키와 동일 권한 (2026-12-02)
 export function isMasterToken(token: string): boolean {
   const master = process.env.ADMIN_TOKEN;
+  const passcode = process.env.MASTER_PASSCODE;
   return (
-    token === MASTER_PASSCODE ||
+    (passcode != null && passcode !== "" && token === passcode) ||
     (master != null && master !== "" && token === master)
   );
 }
