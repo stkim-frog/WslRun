@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 공유 링크 base URL — 웹 초대장 페이지 (`/i/<id>`)
 const siteUrl = String.fromEnvironment(
   'SITE_URL',
-  defaultValue: 'https://wslrun.duckdns.org',
+  defaultValue: 'https://www.wslrun.duckdns.org',
 );
 
 final uuidRe = RegExp(
