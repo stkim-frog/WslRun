@@ -303,9 +303,9 @@ class _SampleCarouselState extends State<_SampleCarousel> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 카드 너비의 4:3 비율 — 사진이 화면을 더 크게 차지하도록
+        // 카드 너비보다 세로로 길게 — 사진이 아래로 더 늘어지도록
         final cardWidth = constraints.maxWidth * 0.88 - 12;
-        final height = cardWidth * 4 / 3;
+        final height = cardWidth * 1.6;
         return Column(
           children: [
             SizedBox(
