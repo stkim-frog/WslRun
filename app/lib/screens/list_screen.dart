@@ -147,12 +147,53 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        // "초대장 목록" 작은 탭 — 화면 최상단 고정, 상단 여백 있음
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: kCard,
+              border: Border.all(color: const Color(0xFFE5E0D8)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: kYellow.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    '초대장 목록',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: kInk,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${_invitations.length}',
+                  style: const TextStyle(fontSize: 12, color: kSubText),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         Expanded(
           child: RefreshIndicator(
             color: kYellow,
             onRefresh: _loadInvitations,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
           if (_loading)
             const Padding(
@@ -212,39 +253,6 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
           ],
               ],
             ),
-          ),
-        ),
-        // "초대장 목록" 작은 탭 — 하단 네비게이션과 여백 없이 고정
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: const BoxDecoration(
-            color: kCard,
-            border: Border(top: BorderSide(color: Color(0xFFE5E0D8))),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: kYellow.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  '초대장 목록',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: kInk,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '${_invitations.length}',
-                style: const TextStyle(fontSize: 12, color: kSubText),
-              ),
-            ],
           ),
         ),
       ],
