@@ -19,7 +19,6 @@ class InvitationListScreen extends StatefulWidget {
 }
 
 class _InvitationListScreenState extends State<InvitationListScreen> {
-  final _controller = TextEditingController();
   List<Map<String, dynamic>> _invitations = [];
   List<Map<String, dynamic>> _recommended = [];
   Map<String, int> _attendeeCounts = {};
@@ -41,7 +40,6 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
 
   @override
   void dispose() {
-    _controller.dispose();
     super.dispose();
   }
 
@@ -141,8 +139,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
         builder: (_) => InvitationDetailScreen(invitationId: ref),
       ),
     );
-    // 상세 화면에서 돌아오면 입력값 초기화 + 참석자 수 갱신
-    _controller.clear();
+    // 상세 화면에서 돌아오면 참석자 수 갱신
     _loadInvitations();
   }
 
@@ -154,29 +151,6 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          // 코드/링크 입력 카드
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _controller,
-                  decoration: fieldDecoration(
-                    '초대장 코드 또는 링크',
-                    hint: '예: 양송이버섯-049 또는 공유 링크 붙여넣기',
-                  ),
-                  onSubmitted: (v) => _open(extractRef(v)),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  style: primaryButtonStyle(),
-                  onPressed: () => _open(extractRef(_controller.text)),
-                  child: const Text('초대장 열기'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
           // 섹션 헤더
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
