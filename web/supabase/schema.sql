@@ -39,6 +39,17 @@ alter table public.response enable row level security;
 create policy "invitation_public_read" on public.invitation
   for select using (true);
 
+-- admin_token 비공개 (2026-12-02): anon/authenticated는 admin_token 제외 컬럼만 SELECT 가능.
+-- 테이블 단위 grant는 컬럼 단위 회수가 안 되므로 revoke 후 컬럼 목록을 재부여한다.
+-- service_role은 영향 없음. 적용 전 앱이 select * 를 쓰면 안 됨 — detail_screen은 명시 컬럼 조회.
+revoke select on public.invitation from anon, authenticated;
+grant select (
+  id, slug, title, description, event_at,
+  place_name, place_address, place_lat, place_lng,
+  place_image_url, place_url, capacity,
+  share_count, rec_count, created_at
+) on public.invitation to anon, authenticated;
+
 create policy "response_public_read" on public.response
   for select using (true);
 
