@@ -80,11 +80,7 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(
         index: _tab,
         children: [
-          HomeScreen(
-            onGoCreate: () => _goTab(1),
-            onGoList: () => _goTab(2),
-            refreshTick: _homeTick,
-          ),
+          HomeScreen(refreshTick: _homeTick),
           const CreateInvitationScreen(),
           InvitationListScreen(refreshTick: _listTick),
         ],

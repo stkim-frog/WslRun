@@ -6,20 +6,9 @@ import '../util.dart';
 import 'detail_screen.dart';
 
 /// 홈 탭 — Apple Invites 스타일 다크 메인 화면 (05_Reference/초대장 메인화면)
-/// 히어로(브랜드+태그라인+CTA) + 다가오는 모임 카드
+/// 히어로(브랜드+태그라인) + 샘플 초대장 이미지 캐러셀 + 다가오는 모임 카드
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({
-    super.key,
-    required this.onGoCreate,
-    required this.onGoList,
-    this.refreshTick = 0,
-  });
-
-  /// "초대장 만들기" 탭으로 이동
-  final VoidCallback onGoCreate;
-
-  /// "초대장 리스트" 탭으로 이동
-  final VoidCallback onGoList;
+  const HomeScreen({super.key, this.refreshTick = 0});
 
   /// 값이 바뀌면 다가오는 모임을 다시 로드
   final int refreshTick;
@@ -133,50 +122,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 36),
-              // ── CTA ──
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: widget.onGoCreate,
-                  icon: const Icon(Icons.add_rounded, size: 20),
-                  label: const Text('초대장 만들기'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: kYellow,
-                    foregroundColor: kInk,
-                    minimumSize: const Size.fromHeight(54),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: widget.onGoList,
-                  icon: const Icon(Icons.list_alt_rounded, size: 20),
-                  label: const Text('초대장 목록 보기'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.3),
-                    ),
-                    minimumSize: const Size.fromHeight(54),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
+              // ── 샘플 초대장 이미지 캐러셀 — 좌우 스와이프로 전환 ──
+              const _SampleCarousel(),
               // ── 다가오는 모임 ──
               if (_loading)
                 const Padding(
@@ -344,6 +291,77 @@ class _UpcomingCard extends StatelessWidget {
         Icons.event_outlined,
         color: Colors.white.withValues(alpha: 0.4),
       ),
+    );
+  }
+}
+
+/// 샘플 초대장 이미지 캐러셀 — 좌우 스와이프로 전환 + 페이지 인디케이터
+class _SampleCarousel extends StatefulWidget {
+  const _SampleCarousel();
+
+  static const _images = [
+    'assets/samples/sample_run.png',
+    'assets/samples/sample_night.png',
+    'assets/samples/sample_hike.png',
+  ];
+
+  @override
+  State<_SampleCarousel> createState() => _SampleCarouselState();
+}
+
+class _SampleCarouselState extends State<_SampleCarousel> {
+  final _controller = PageController(viewportFraction: 0.82);
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          height: 320,
+          child: PageView.builder(
+            controller: _controller,
+            onPageChanged: (i) => setState(() => _page = i),
+            itemCount: _SampleCarousel._images.length,
+            itemBuilder: (_, i) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Image.asset(
+                  _SampleCarousel._images[i],
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < _SampleCarousel._images.length; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: _page == i ? 20 : 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: _page == i
+                      ? kYellow
+                      : Colors.white.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
