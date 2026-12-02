@@ -87,10 +87,14 @@ export default async function InvitationPage({
   const invitation = await findInvitationByRef(supabase, id);
   if (!invitation) notFound();
 
-  const invitedVia =
-    typeof ref === "string" && ref.length <= 80 && ref !== ""
-      ? ref
-      : null;
+  let invitedVia: string | null = null;
+  if (typeof ref === "string" && ref.length <= 80 && ref !== "") {
+    try {
+      invitedVia = decodeURIComponent(ref);
+    } catch {
+      invitedVia = ref;
+    }
+  }
 
   const [{ data: responses }, { data: candidates }] = await Promise.all([
     supabase
