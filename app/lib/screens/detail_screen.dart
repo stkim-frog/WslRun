@@ -1,16 +1,14 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme.dart';
 import '../util.dart';
+import 'admin_screen.dart';
 
 /// 초대장 상세/응답 화면 (05_App_UX_Design §3.3)
 class InvitationDetailScreen extends StatefulWidget {
@@ -194,6 +192,26 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     }
   }
 
+  /// 우상단 "..." → 관리자 화면 (수정/삭제). 저장/삭제 후 돌아오면 목록 갱신
+  Future<void> _openAdmin() async {
+    final inv = _inv;
+    if (inv == null) return;
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => InvitationAdminScreen(
+          invitationRef: (inv['slug'] ?? inv['id']) as String,
+          invitation: inv,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result == 'deleted') {
+      Navigator.of(context).maybePop();
+    } else if (result == true) {
+      _load();
+    }
+  }
+
   Future<void> _share() async {
     final inv = _inv!;
     final ref = (inv['slug'] ?? inv['id']) as String;
@@ -283,6 +301,24 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                   child: IconButton(
                     icon: const Icon(Icons.arrow_back, size: 20, color: kInk),
                     onPressed: () => Navigator.of(context).maybePop(),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Material(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    icon: const Icon(Icons.more_horiz, size: 20, color: kInk),
+                    onPressed: _openAdmin,
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
@@ -603,15 +639,6 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             label: const Text('공유하기'),
             style: secondaryButtonStyle(),
           ),
-          const SizedBox(height: 14),
-          // 관리자 — 초대장별 토큰 인증 후 일시 재설정/정원 추가
-          _AdminSection(
-            invitationRef: (inv['slug'] ?? inv['id']) as String,
-            eventAt: inv['event_at'] as String? ?? '',
-            isFull: isFull,
-            onChanged: _load,
-            onDeleted: () => Navigator.of(context).maybePop(),
-          ),
           // 관련 모임 추천
           if (_related.isNotEmpty) ...[
             const SizedBox(height: 20),
@@ -706,331 +733,6 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                 ),
               ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// 관리자 섹션 — 초대장별 admin_token 인증 후 일시 재설정/정원 추가
-/// (웹 /i/[id]?t= 관리자 패널과 동일 기능, /api/admin 경유)
-class _AdminSection extends StatefulWidget {
-  const _AdminSection({
-    required this.invitationRef,
-    required this.eventAt,
-    required this.isFull,
-    required this.onChanged,
-    required this.onDeleted,
-  });
-
-  final String invitationRef;
-  final String eventAt;
-  final bool isFull;
-  final VoidCallback onChanged;
-  final VoidCallback onDeleted;
-
-  @override
-  State<_AdminSection> createState() => _AdminSectionState();
-}
-
-class _AdminSectionState extends State<_AdminSection> {
-  final _tokenController = TextEditingController();
-  final _countController = TextEditingController(text: '2');
-  bool _verified = false;
-  bool _busy = false;
-  String? _message;
-
-  String get _prefKey => 'wslrun_admin_app:${widget.invitationRef}';
-
-  @override
-  void initState() {
-    super.initState();
-    _restoreToken();
-  }
-
-  @override
-  void dispose() {
-    _tokenController.dispose();
-    _countController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _restoreToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_prefKey);
-    if (saved == null || saved.isEmpty || !mounted) return;
-    _tokenController.text = saved;
-    await _call('verify');
-  }
-
-  /// /api/admin 호출 — {ok:true} 또는 {ok:false,reason} 반환
-  Future<Map<String, dynamic>?> _api(
-    String action, [
-    Map<String, dynamic>? extra,
-  ]) async {
-    try {
-      final client = HttpClient();
-      final req = await client.postUrl(Uri.parse('$siteUrl/api/admin'));
-      req.headers.contentType = ContentType.json;
-      req.write(
-        jsonEncode({
-          'ref': widget.invitationRef,
-          'token': _tokenController.text.trim(),
-          'action': action,
-          ...?extra,
-        }),
-      );
-      final res = await req.close().timeout(const Duration(seconds: 15));
-      final body = await utf8.decoder.bind(res).join();
-      client.close();
-      return jsonDecode(body) as Map<String, dynamic>;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> _call(String action, [Map<String, dynamic>? extra]) async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _message = null;
-    });
-    final result = await _api(action, extra);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (result?['ok'] == true) {
-      if (action == 'verify') {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_prefKey, _tokenController.text.trim());
-        setState(() {
-          _verified = true;
-          _message = '관리자 인증되었습니다.';
-        });
-      } else if (action == 'delete') {
-        widget.onDeleted();
-      } else {
-        setState(() => _message = '처리되었습니다.');
-        widget.onChanged();
-      }
-    } else {
-      final reason = result?['reason'];
-      setState(() {
-        _verified = action == 'verify' ? false : _verified;
-        _message = reason == 'unauthorized'
-            ? '관리자 토큰이 올바르지 않습니다.'
-            : '처리에 실패했습니다.';
-      });
-    }
-  }
-
-  Future<void> _reschedule() async {
-    final current =
-        DateTime.tryParse(widget.eventAt)?.toLocal() ?? DateTime.now();
-    final date = await showDatePicker(
-      context: context,
-      initialDate: current,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(current),
-    );
-    if (time == null || !mounted) return;
-    final dt = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
-    );
-    await _call('reschedule', {'eventAt': dt.toIso8601String()});
-  }
-
-  Future<void> _addCapacity() async {
-    final n = int.tryParse(_countController.text.trim()) ?? 0;
-    if (n <= 0 || n > 100) {
-      setState(() => _message = '1~100 사이의 숫자를 입력하세요.');
-      return;
-    }
-    await _call('add_capacity', {'increment': n});
-  }
-
-  Future<void> _delete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('초대장 삭제'),
-        content: const Text('이 초대장과 모든 응답이 삭제됩니다. 되돌릴 수 없습니다. 계속할까요?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('취소'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('삭제', style: TextStyle(color: kDanger)),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) await _call('delete');
-  }
-
-  bool get _isPast {
-    final event = DateTime.tryParse(widget.eventAt);
-    return event != null && event.isBefore(DateTime.now());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            '관리자',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            '초대장 생성 링크의 ?t= 값 또는 마스터 키를 입력하세요.',
-            style: TextStyle(fontSize: 12, color: kSubText),
-          ),
-          const SizedBox(height: 10),
-          if (!_verified) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _tokenController,
-                    obscureText: true,
-                    decoration: fieldDecoration('관리자 토큰'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: _busy ? null : () => _call('verify'),
-                  child: Text(_busy ? '...' : '인증'),
-                ),
-              ],
-            ),
-          ] else ...[
-            Row(
-              children: [
-                const Icon(Icons.verified, size: 16, color: Colors.green),
-                const SizedBox(width: 4),
-                const Expanded(
-                  child: Text(
-                    '인증됨',
-                    style: TextStyle(fontSize: 13, color: Colors.green),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () async {
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.remove(_prefKey);
-                    _tokenController.clear();
-                    setState(() => _verified = false);
-                  },
-                  child: const Text(
-                    '해제',
-                    style: TextStyle(fontSize: 12, color: kSubText),
-                  ),
-                ),
-              ],
-            ),
-            if (_isPast) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.amber.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      '예약 시간이 지났습니다',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.amber,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton(
-                      onPressed: _busy ? null : _reschedule,
-                      child: const Text('일시 다시 설정'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            if (widget.isFull) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: kDanger.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: kDanger.withValues(alpha: 0.3)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      '정원이 마감되었습니다',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: kDanger,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _countController,
-                            keyboardType: TextInputType.number,
-                            decoration: fieldDecoration('추가 인원'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        OutlinedButton(
-                          onPressed: _busy ? null : _addCapacity,
-                          child: const Text('정원 추가'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _delete,
-              icon: const Icon(Icons.delete_outline, size: 18),
-              label: const Text('초대장 삭제'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: kDanger,
-                side: BorderSide(color: kDanger.withValues(alpha: 0.4)),
-              ),
-            ),
-          ],
-          if (_message != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                _message!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: kSubText, fontSize: 13),
-              ),
-            ),
         ],
       ),
     );

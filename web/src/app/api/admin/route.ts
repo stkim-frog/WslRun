@@ -11,6 +11,13 @@ export async function POST(req: NextRequest) {
     action?: string;
     eventAt?: string;
     increment?: number;
+    title?: string;
+    capacity?: number;
+    placeName?: string;
+    placeAddress?: string;
+    placeUrl?: string;
+    description?: string;
+    imageUrl?: string | null;
   } | null;
 
   const ref = typeof body?.ref === "string" ? body.ref : "";
@@ -38,6 +45,34 @@ export async function POST(req: NextRequest) {
     const { error } = await supabase
       .from("invitation")
       .update({ event_at: eventAt.toISOString() })
+      .eq("id", invitation.id);
+    if (error) {
+      return NextResponse.json({ ok: false, reason: "error" });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "update") {
+    const title = String(body?.title ?? "").trim();
+    const eventAt = new Date(String(body?.eventAt ?? ""));
+    const capacity = Number(body?.capacity);
+    if (!title || Number.isNaN(eventAt.getTime()) || !Number.isInteger(capacity) || capacity <= 0) {
+      return NextResponse.json({ ok: false, reason: "invalid" });
+    }
+    const placeUrl = normalizeUrl(String(body?.placeUrl ?? ""));
+    const { error } = await supabase
+      .from("invitation")
+      .update({
+        title,
+        description: String(body?.description ?? "").trim() || null,
+        event_at: eventAt.toISOString(),
+        place_name: String(body?.placeName ?? "").trim() || null,
+        place_address: String(body?.placeAddress ?? "").trim() || null,
+        place_url: placeUrl,
+        // imageUrl이 명시된 경우에만 교체 (undefined=유지, null=삭제)
+        ...(body && "imageUrl" in body ? { place_image_url: body.imageUrl ?? null } : {}),
+        capacity,
+      })
       .eq("id", invitation.id);
     if (error) {
       return NextResponse.json({ ok: false, reason: "error" });
@@ -73,4 +108,17 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ ok: false, reason: "invalid" });
+}
+
+// URL 정규화 — 스킴 없으면 https:// 부착, 파싱 불가 시 null
+function normalizeUrl(raw: string): string | null {
+  const s = raw.trim();
+  if (!s) return null;
+  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(s) ? s : `https://${s}`;
+  try {
+    const u = new URL(withScheme);
+    return u.protocol === "http:" || u.protocol === "https:" ? withScheme : null;
+  } catch {
+    return null;
+  }
 }
