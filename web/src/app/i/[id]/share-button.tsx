@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { trackShare } from "../../actions";
+import { imgKeyStorageKey } from "@/lib/e2ee";
 
 declare global {
   interface Window {
@@ -56,8 +57,16 @@ export function ShareButton({
     document.head.appendChild(script);
   }, []);
 
+  // E2EE 사진 키가 이 브라우저에 있으면 링크 fragment(#k=)로 함께 전달 —
+  // fragment는 서버에 전송되지 않아 DB/로그에 키가 남지 않음
+  function shareLink(): string {
+    const base = shareUrl || `${window.location.origin}/i/${invitationId}`;
+    const key = window.localStorage.getItem(imgKeyStorageKey(invitationId));
+    return key ? `${base}#k=${key}` : base;
+  }
+
   function shareViaKakao() {
-    const link = shareUrl || `${window.location.origin}/i/${invitationId}`;
+    const link = shareLink();
     // 피드 템플릿 직접 전송 — OG 스크랩 없이 사진/제목/설명/링크를 즉시 전송 (앱 shareDefault와 동일)
     void trackShare(invitationId);
     window.Kakao?.Share.sendDefault({
@@ -84,7 +93,7 @@ export function ShareButton({
   }
 
   async function copyLink() {
-    const link = shareUrl || `${window.location.origin}/i/${invitationId}`;
+    const link = shareLink();
     void trackShare(invitationId);
     try {
       await navigator.clipboard.writeText(link);

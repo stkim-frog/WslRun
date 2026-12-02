@@ -1,17 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { getBrowserSupabase } from "@/lib/browser-supabase";
+import {
+  ENC_BUCKET,
+  IMGKEY_PENDING,
+  PUBLIC_BUCKET,
+  processPlaceImage,
+} from "@/lib/e2ee";
 
 const MAX_DIM = 1600;
 const MAX_OUTPUT_BYTES = 3 * 1024 * 1024; // Vercel 4.5MB 본문 제한 여유분
 const MAX_SUBMIT_BYTES = 4 * 1024 * 1024; // 이 이상이면 제출 자체를 차단
 const INPUT_BYTES = 15 * 1024 * 1024;
 
-// 선택한 이미지를 canvas로 리사이즈해 input.files를 교체 —
-// server action 1MB body 제한과 대용량 업로드를 방지.
+// 선택한 이미지를 E2EE로 처리 — 워터마크 합성 → AES-GCM 암호화 →
+// 미리보기(공개 버킷) + 암호문(private 버킷) 업로드 → hidden 필드로 URL 전달.
+// 처리 실패 시 기존 경로(리사이즈 File → 서버 워터마크 업로드)로 폴백.
 // 압축 후에도 MAX_SUBMIT_BYTES 초과 시 팝업 경고 + 폼 제출 차단.
 export function ImageField({ className }: { className?: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const urlRef = useRef<HTMLInputElement>(null);
+  const encRef = useRef<HTMLInputElement>(null);
   const blockedRef = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -23,7 +33,7 @@ export function ImageField({ className }: { className?: string }) {
       if (blockedRef.current) {
         e.preventDefault();
         window.alert(
-          "사진 용량이 너무 커서 초대장을 만들 수 없습니다.\n더 작은 사진을 선택해주세요.",
+          "사진 처리 중입니다. 잠시 후 다시 시도해주세요.",
         );
       }
     };
@@ -39,10 +49,16 @@ export function ImageField({ className }: { className?: string }) {
     if (btn) btn.disabled = blocked;
   }
 
+  function clearHidden() {
+    if (urlRef.current) urlRef.current.value = "";
+    if (encRef.current) encRef.current.value = "";
+  }
+
   async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const input = e.target;
     const file = input.files?.[0];
     setNotice(null);
+    clearHidden();
 
     if (!file) {
       setBlocked(false);
@@ -61,6 +77,46 @@ export function ImageField({ className }: { className?: string }) {
       window.alert("사진 파일이 너무 큽니다 (15MB 초과).\n더 작은 사진을 선택해주세요.");
       input.value = "";
       return;
+    }
+
+    // E2EE 경로 — 암호화+업로드 성공 시 파일 input은 비워 서버에 원본이 전송되지 않음
+    setBlocked(true);
+    setNotice("사진을 암호화하고 있습니다...");
+    try {
+      const processed = await processPlaceImage(file);
+      const supabase = getBrowserSupabase();
+
+      const previewPath = `prev-${crypto.randomUUID()}.jpg`;
+      const { error: previewErr } = await supabase.storage
+        .from(PUBLIC_BUCKET)
+        .upload(previewPath, processed.previewBlob, {
+          contentType: "image/jpeg",
+          upsert: false,
+        });
+      if (previewErr) throw previewErr;
+      const previewUrl = supabase.storage
+        .from(PUBLIC_BUCKET)
+        .getPublicUrl(previewPath).data.publicUrl;
+
+      const encPath = `enc-${crypto.randomUUID()}.bin`;
+      const { error: encErr } = await supabase.storage
+        .from(ENC_BUCKET)
+        .upload(encPath, processed.encBytes, {
+          contentType: "application/octet-stream",
+          upsert: false,
+        });
+      if (encErr) throw encErr;
+
+      if (urlRef.current) urlRef.current.value = previewUrl;
+      if (encRef.current) encRef.current.value = encPath;
+      window.localStorage.setItem(IMGKEY_PENDING, processed.keyB64);
+      input.value = "";
+      setBlocked(false);
+      setNotice("사진이 암호화되어 안전하게 저장됩니다.");
+      return;
+    } catch {
+      // 폴백 — 아래 리사이즈 File 경로 (서버에서 워터마크 후 공개 저장)
+      clearHidden();
     }
 
     try {
@@ -111,6 +167,8 @@ export function ImageField({ className }: { className?: string }) {
         onChange={handleChange}
         className={className}
       />
+      <input ref={urlRef} type="hidden" name="place_image_url" />
+      <input ref={encRef} type="hidden" name="place_image_enc_path" />
       {notice && (
         <p className="mt-1 text-xs text-neutral-500">{notice}</p>
       )}

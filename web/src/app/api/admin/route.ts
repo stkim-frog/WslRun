@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
     placeUrl?: string;
     description?: string;
     imageUrl?: string | null;
+    imageEncPath?: string | null;
   } | null;
 
   const ref = typeof body?.ref === "string" ? body.ref : "";
@@ -60,20 +61,38 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, reason: "invalid" });
     }
     const placeUrl = normalizeUrl(String(body?.placeUrl ?? ""));
-    const { error } = await supabase
+    // 이미지 교체 시 E2EE 필드 함께 처리 — imageUrl 명시 = 새 이미지
+    const hasNewImage = body != null && "imageUrl" in body;
+    const imageEncPath =
+      typeof body?.imageEncPath === "string" && body.imageEncPath.trim()
+        ? body.imageEncPath.trim()
+        : null;
+    const updatePayload: Record<string, unknown> = {
+      title,
+      description: String(body?.description ?? "").trim() || null,
+      event_at: eventAt.toISOString(),
+      place_name: String(body?.placeName ?? "").trim() || null,
+      place_address: String(body?.placeAddress ?? "").trim() || null,
+      place_url: placeUrl,
+      // imageUrl이 명시된 경우에만 교체 (undefined=유지, null=삭제)
+      ...(hasNewImage ? { place_image_url: body.imageUrl ?? null } : {}),
+      ...(hasNewImage
+        ? { place_image_enc_path: imageEncPath }
+        : {}),
+      capacity,
+    };
+    let { error } = await supabase
       .from("invitation")
-      .update({
-        title,
-        description: String(body?.description ?? "").trim() || null,
-        event_at: eventAt.toISOString(),
-        place_name: String(body?.placeName ?? "").trim() || null,
-        place_address: String(body?.placeAddress ?? "").trim() || null,
-        place_url: placeUrl,
-        // imageUrl이 명시된 경우에만 교체 (undefined=유지, null=삭제)
-        ...(body && "imageUrl" in body ? { place_image_url: body.imageUrl ?? null } : {}),
-        capacity,
-      })
+      .update(updatePayload)
       .eq("id", invitation.id);
+    // E2EE 마이그레이션 미적용 환경 폴백 — 컬럼 없으면 필드 제외 재시도
+    if (error?.message?.includes("place_image_enc_path")) {
+      delete updatePayload.place_image_enc_path;
+      ({ error } = await supabase
+        .from("invitation")
+        .update(updatePayload)
+        .eq("id", invitation.id));
+    }
     if (error) {
       return NextResponse.json({ ok: false, reason: "error" });
     }

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../e2ee.dart';
+import '../image_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
 import 'detail_screen.dart';
@@ -117,30 +119,60 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       final client = Supabase.instance.client;
 
       String? imageUrl;
+      String? imageEncPath;
+      String? imageKey;
       if (_image != null && _imageBytes != null) {
-        final bytes = _imageBytes!;
-        // 매직 바이트로 포맷 판별 — 카카오 OG가 content-type을 검사하므로 정확해야 함
-        final isPng =
-            bytes.length > 8 &&
-            bytes[0] == 0x89 &&
-            bytes[1] == 0x50 &&
-            bytes[2] == 0x4E &&
-            bytes[3] == 0x47;
-        final ext = isPng ? 'png' : 'jpg';
-        final mime = isPng ? 'image/png' : 'image/jpeg';
-        final path = 'app-${DateTime.now().millisecondsSinceEpoch}.$ext';
-        await client.storage
-            .from('place-images')
-            .uploadBinary(
-              path,
-              bytes,
-              fileOptions: FileOptions(contentType: mime, upsert: false),
-            );
-        imageUrl = client.storage.from('place-images').getPublicUrl(path);
+        try {
+          // E2EE — 워터마크 합성 → AES-GCM 암호화 → 미리보기+암호문 업로드
+          final processed = await processPlaceImage(_imageBytes!);
+          final prevPath =
+              'prev-${DateTime.now().millisecondsSinceEpoch}.jpg';
+          await client.storage.from(publicBucket).uploadBinary(
+            prevPath,
+            processed.previewBytes,
+            fileOptions: FileOptions(contentType: 'image/jpeg', upsert: false),
+          );
+          imageUrl =
+              client.storage.from(publicBucket).getPublicUrl(prevPath);
+          final encPath =
+              'enc-${DateTime.now().millisecondsSinceEpoch}.bin';
+          await client.storage.from(encBucket).uploadBinary(
+            encPath,
+            processed.encBytes,
+            fileOptions: FileOptions(
+              contentType: 'application/octet-stream',
+              upsert: false,
+            ),
+          );
+          imageEncPath = encPath;
+          imageKey = processed.keyB64;
+        } catch (_) {
+          // E2EE 처리 실패 시 기존 직접 업로드 폴백
+          final bytes = _imageBytes!;
+          final isPng =
+              bytes.length > 8 &&
+              bytes[0] == 0x89 &&
+              bytes[1] == 0x50 &&
+              bytes[2] == 0x4E &&
+              bytes[3] == 0x47;
+          final ext = isPng ? 'png' : 'jpg';
+          final mime = isPng ? 'image/png' : 'image/jpeg';
+          final path = 'app-${DateTime.now().millisecondsSinceEpoch}.$ext';
+          await client.storage
+              .from('place-images')
+              .uploadBinary(
+                path,
+                bytes,
+                fileOptions: FileOptions(contentType: mime, upsert: false),
+              );
+          imageUrl = client.storage
+              .from('place-images')
+              .getPublicUrl(path);
+        }
       }
 
       final result = await client.rpc(
-        'create_invitation_v2',
+        'create_invitation_v3',
         params: {
           'p_title': _title.text.trim(),
           'p_event_at': _eventAt!.toUtc().toIso8601String(),
@@ -158,6 +190,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           'p_place_lng': null,
           'p_place_image_url': imageUrl,
           'p_place_url': _normalizeUrl(_placeUrl.text.trim()),
+          'p_place_image_enc_path': imageEncPath,
         },
       );
 
@@ -167,6 +200,10 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         return;
       }
       final slug = result['slug'] as String;
+      // E2EE 키는 생성자 기기에만 저장 — 공유 링크에는 #k= fragment로 전달됨
+      if (imageKey != null) {
+        await saveImageKey(result['id'] as String, imageKey);
+      }
       if (!mounted) return;
       // 생성 성공 시 폼 초기화 — 탭 복귀 시 이전 입력값이 남지 않도록
       _title.clear();

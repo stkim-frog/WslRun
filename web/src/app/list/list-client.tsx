@@ -8,6 +8,7 @@ import {
   updateInvitation,
   verifyAdminToken,
 } from "../actions";
+import { ImageField } from "../image-field";
 
 export interface ListItem {
   ref: string;
@@ -402,7 +403,7 @@ function AdminControls({
           </div>
           <div>
             <label className={label}>장소 사진 (변경 시에만 선택)</label>
-            <input name="image" type="file" accept="image/*" className="w-full text-sm" />
+            <ImageField className="w-full text-sm" />
           </div>
           <div>
             <label className={label}>안내 메시지</label>

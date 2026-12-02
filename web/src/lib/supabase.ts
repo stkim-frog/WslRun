@@ -11,6 +11,7 @@ export interface Invitation {
   place_lat: number | null;
   place_lng: number | null;
   place_image_url: string | null;
+  place_image_enc_path?: string | null;
   place_url: string | null;
   capacity: number;
   admin_token: string;

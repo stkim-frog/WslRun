@@ -6,6 +6,7 @@ import { RespondForm } from "./respond-form";
 import { ShareButton } from "./share-button";
 import { AdminPanel } from "./admin-panel";
 import { EventCountdown } from "./countdown";
+import { PlacePhoto } from "./place-photo";
 
 // 초대장 데이터는 요청 시점에 DB에서 읽는 동적 라우트 — 블로킹 렌더 허용
 export const instant = false;
@@ -190,6 +191,17 @@ export default async function InvitationPage({
   const shareUrl = `${shareBase}/i/${encodeURI(publicId)}/r/${encodeURIComponent(publicId)}`;
   const ogImageUrl = invitation.place_image_url ?? null;
 
+  // E2EE 장소 사진 — 암호문은 private 버킷이라 서명 URL을 발급해 클라이언트에 전달.
+  // 키는 URL fragment(#k=)에만 존재 — 서버는 암호문 URL만 알고 내용을 모름.
+  let encImageUrl: string | null = null;
+  const encPath = invitation.place_image_enc_path ?? null;
+  if (encPath) {
+    const { data: signed } = await supabase.storage
+      .from("place-images-enc")
+      .createSignedUrl(encPath, 60 * 60);
+    encImageUrl = signed?.signedUrl ?? null;
+  }
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-2 pt-3 pb-6">
       {/* 오픈런 카운트다운 — 로고 위 */}
@@ -200,14 +212,13 @@ export default async function InvitationPage({
         alt="SLOWRUN"
         className="-mx-2 mb-2 w-[calc(100%+1rem)] h-auto self-start"
       />
-      {invitation.place_image_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={invitation.place_image_url}
-          alt={invitation.place_name ?? invitation.title}
-          className="mb-3 aspect-[16/9] w-full rounded-lg object-cover"
-        />
-      )}
+      <PlacePhoto
+        encUrl={encImageUrl}
+        previewUrl={invitation.place_image_url}
+        storageKey={publicId}
+        alt={invitation.place_name ?? invitation.title}
+        className="mb-3 aspect-[16/9] w-full rounded-lg object-cover"
+      />
 
       <div className="flex items-start justify-between gap-2">
         <h1 className="text-2xl font-bold leading-tight">{invitation.title}</h1>

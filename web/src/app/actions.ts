@@ -106,32 +106,54 @@ export async function createInvitation(formData: FormData): Promise<void> {
     redirect("/?error=invalid");
   }
 
-  // 장소 사진 업로드 (선택) — sharp로 리사이즈 후 저장
+  // 장소 사진 — E2EE 경로(클라이언트 암호화 완료)가 우선, 없으면 File 업로드 폴백
   let placeImageUrl: string | null = null;
-  const image = formData.get("image");
-  if (image instanceof File && image.size > 0) {
-    const { url, error } = await uploadPlaceImage(supabase, image);
-    if (error) redirect(`/?error=${error}`);
-    placeImageUrl = url;
+  let placeImageEncPath: string | null = null;
+  const encPathField = String(formData.get("place_image_enc_path") ?? "").trim();
+  const previewUrlField = String(formData.get("place_image_url") ?? "").trim();
+  if (encPathField && previewUrlField) {
+    placeImageUrl = previewUrlField;
+    placeImageEncPath = encPathField;
+  } else {
+    const image = formData.get("image");
+    if (image instanceof File && image.size > 0) {
+      const { url, error } = await uploadPlaceImage(supabase, image);
+      if (error) redirect(`/?error=${error}`);
+      placeImageUrl = url;
+    }
   }
 
   const slug = await createUniqueSlug(supabase);
 
-  const { data, error } = await supabase
+  const insertPayload = {
+    slug,
+    title,
+    description: String(formData.get("description") ?? "").trim() || null,
+    event_at: new Date(eventAt).toISOString(),
+    place_name: String(formData.get("place_name") ?? "").trim() || null,
+    place_address: String(formData.get("place_address") ?? "").trim() || null,
+    place_image_url: placeImageUrl,
+    ...(placeImageEncPath ? { place_image_enc_path: placeImageEncPath } : {}),
+    place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
+    capacity,
+  };
+
+  let { data, error } = await supabase
     .from("invitation")
-    .insert({
-      slug,
-      title,
-      description: String(formData.get("description") ?? "").trim() || null,
-      event_at: new Date(eventAt).toISOString(),
-      place_name: String(formData.get("place_name") ?? "").trim() || null,
-      place_address: String(formData.get("place_address") ?? "").trim() || null,
-      place_image_url: placeImageUrl,
-      place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
-      capacity,
-    })
+    .insert(insertPayload)
     .select("id, admin_token, slug")
     .single();
+
+  // E2EE 마이그레이션 미적용 환경 폴백 — 암호문 컬럼 제외하고 재시도 (미리보기만 저장)
+  if (error?.message?.includes("place_image_enc_path")) {
+    const { place_image_enc_path: _omit, ...rest } = insertPayload;
+    void _omit;
+    ({ data, error } = await supabase
+      .from("invitation")
+      .insert(rest)
+      .select("id, admin_token, slug")
+      .single());
+  }
 
   if (error || !data) {
     redirect("/?error=create");
@@ -238,28 +260,52 @@ export async function updateInvitation(
     return { ok: false, reason: "invalid" };
   }
 
-  // 새 이미지가 있으면 교체, 없으면 기존 유지
+  // 장소 사진 — E2EE 경로 우선, File 업로드 폴백, 둘 다 없으면 기존 유지
   let placeImageUrl = invitation.place_image_url;
-  const image = formData.get("image");
-  if (image instanceof File && image.size > 0) {
-    const { url, error } = await uploadPlaceImage(supabase, image);
-    if (error) return { ok: false, reason: error };
-    placeImageUrl = url;
+  let placeImageEncPath =
+    (invitation as { place_image_enc_path?: string | null })
+      .place_image_enc_path ?? null;
+  const encPathField = String(formData.get("place_image_enc_path") ?? "").trim();
+  const previewUrlField = String(formData.get("place_image_url") ?? "").trim();
+  if (encPathField && previewUrlField) {
+    placeImageUrl = previewUrlField;
+    placeImageEncPath = encPathField;
+  } else {
+    const image = formData.get("image");
+    if (image instanceof File && image.size > 0) {
+      const { url, error } = await uploadPlaceImage(supabase, image);
+      if (error) return { ok: false, reason: error };
+      placeImageUrl = url;
+      placeImageEncPath = null; // 공개 이미지는 암호문 경로 제거
+    }
   }
 
-  const { error } = await supabase
+  const updatePayload = {
+    title,
+    description: String(formData.get("description") ?? "").trim() || null,
+    event_at: new Date(eventAt).toISOString(),
+    place_name: String(formData.get("place_name") ?? "").trim() || null,
+    place_address: String(formData.get("place_address") ?? "").trim() || null,
+    place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
+    place_image_url: placeImageUrl,
+    place_image_enc_path: placeImageEncPath,
+    capacity,
+  };
+
+  let { error } = await supabase
     .from("invitation")
-    .update({
-      title,
-      description: String(formData.get("description") ?? "").trim() || null,
-      event_at: new Date(eventAt).toISOString(),
-      place_name: String(formData.get("place_name") ?? "").trim() || null,
-      place_address: String(formData.get("place_address") ?? "").trim() || null,
-      place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
-      place_image_url: placeImageUrl,
-      capacity,
-    })
+    .update(updatePayload)
     .eq("id", invitation.id);
+
+  // E2EE 마이그레이션 미적용 환경 폴백 — 컬럼이 없으면 해당 필드 제외하고 재시도
+  if (error?.message?.includes("place_image_enc_path")) {
+    const { place_image_enc_path: _omit, ...rest } = updatePayload;
+    void _omit;
+    ({ error } = await supabase
+      .from("invitation")
+      .update(rest)
+      .eq("id", invitation.id));
+  }
 
   if (error) {
     return { ok: false, reason: "error", message: error.message };

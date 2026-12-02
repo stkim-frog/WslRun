@@ -7,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../e2ee.dart';
+import '../image_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
 
@@ -185,22 +187,49 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
     });
   }
 
-  /// 새 이미지가 있으면 place-images에 업로드 후 public URL 반환
-  Future<String?> _uploadImage() async {
+  /// 새 이미지가 있으면 E2EE 처리 후 미리보기+암호문 업로드.
+  /// 반환: {url, encPath, key} — 실패 시 null
+  Future<Map<String, String>?> _uploadImage() async {
     final bytes = _imageBytes;
     if (bytes == null) return null;
-    final ext = _imageMime == 'image/png' ? 'png' : 'jpg';
-    final path = 'app-${DateTime.now().millisecondsSinceEpoch}.$ext';
-    await Supabase.instance.client.storage
-        .from('place-images')
-        .uploadBinary(
-          path,
-          bytes,
-          fileOptions: FileOptions(contentType: _imageMime, upsert: false),
-        );
-    return Supabase.instance.client.storage
-        .from('place-images')
-        .getPublicUrl(path);
+    try {
+      final processed = await processPlaceImage(bytes);
+      final client = Supabase.instance.client;
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final prevPath = 'prev-$ts.jpg';
+      await client.storage.from(publicBucket).uploadBinary(
+        prevPath,
+        processed.previewBytes,
+        fileOptions: FileOptions(contentType: 'image/jpeg', upsert: false),
+      );
+      final url = client.storage.from(publicBucket).getPublicUrl(prevPath);
+      final encPath = 'enc-$ts.bin';
+      await client.storage.from(encBucket).uploadBinary(
+        encPath,
+        processed.encBytes,
+        fileOptions: FileOptions(
+          contentType: 'application/octet-stream',
+          upsert: false,
+        ),
+      );
+      return {'url': url, 'encPath': encPath, 'key': processed.keyB64};
+    } catch (_) {
+      // E2EE 실패 폴백 — 기존 공개 업로드 (워터마크 없음)
+      final ext = _imageMime == 'image/png' ? 'png' : 'jpg';
+      final path = 'app-${DateTime.now().millisecondsSinceEpoch}.$ext';
+      await Supabase.instance.client.storage
+          .from('place-images')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: _imageMime!, upsert: false),
+          );
+      return {
+        'url': Supabase.instance.client.storage
+            .from('place-images')
+            .getPublicUrl(path),
+      };
+    }
   }
 
   Future<void> _save() async {
@@ -215,12 +244,10 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
       _busy = true;
       _message = null;
     });
-    String? imageUrl;
-    var hasImage = false;
+    Map<String, String>? uploaded;
     if (_imageBytes != null) {
       try {
-        imageUrl = await _uploadImage();
-        hasImage = true;
+        uploaded = await _uploadImage();
       } catch (_) {
         if (mounted) {
           setState(() {
@@ -239,11 +266,19 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
       'placeAddress': _placeAddress.text.trim(),
       'placeUrl': _placeUrl.text.trim(),
       'description': _description.text.trim(),
-      if (hasImage) 'imageUrl': imageUrl,
+      if (uploaded != null) 'imageUrl': uploaded['url'],
+      if (uploaded?['encPath'] != null)
+        'imageEncPath': uploaded!['encPath'],
     });
     if (!mounted) return;
     setState(() => _busy = false);
     if (result?['ok'] == true) {
+      // E2EE 키는 이 기기에만 저장 — 공유 링크에는 #k= fragment로 전달됨
+      final key = uploaded?['key'];
+      final invId = widget.invitation['id'] as String?;
+      if (key != null && invId != null) {
+        await saveImageKey(invId, key);
+      }
       Navigator.of(context).pop(true);
     } else {
       setState(

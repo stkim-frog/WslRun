@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
@@ -6,6 +7,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../e2ee.dart';
+import '../image_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
 import 'admin_screen.dart';
@@ -32,6 +35,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   String? _responseMessage;
   String _response = '';
   int _attendeeCount = 0;
+  Uint8List? _decryptedImage;
 
   @override
   void initState() {
@@ -56,7 +60,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       // admin_token은 anon SELECT 권한이 없음 — 필수 컬럼만 명시 조회 (select * 금지)
       final columns =
           'id,slug,title,description,event_at,place_name,place_address,'
-          'place_image_url,place_url,capacity,share_count,rec_count,created_at';
+          'place_image_url,place_image_enc_path,place_url,capacity,'
+          'share_count,rec_count,created_at';
       final query = uuidRe.hasMatch(ref)
           ? client.from('invitation').select(columns).eq('id', ref)
           : client.from('invitation').select(columns).eq('slug', ref);
@@ -144,11 +149,31 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         _loading = false;
       });
       unawaited(recordRecentInvitation(ref, data['title'] as String? ?? ''));
+      unawaited(_loadDecryptedImage(data));
     } catch (_) {
       setState(() {
         _error = '초대장을 불러오지 못했습니다.';
         _loading = false;
       });
+    }
+  }
+
+  /// E2EE 장소 사진 — 이 기기에 키가 있으면 암호문을 복호화해 원본 표시.
+  /// 키가 없으면(링크 수신자가 앱으로 직접 진입 등) 공개 미리보기가 표시됨.
+  Future<void> _loadDecryptedImage(Map<String, dynamic> inv) async {
+    final encPath = inv['place_image_enc_path'] as String?;
+    if (encPath == null || encPath.isEmpty) return;
+    final key = await loadImageKey(inv['id'] as String);
+    if (key == null) return;
+    try {
+      final client = Supabase.instance.client;
+      final encBytes = await client.storage.from(encBucket).download(encPath);
+      final plain = await decryptPlaceImage(encBytes, key);
+      if (plain != null && mounted) {
+        setState(() => _decryptedImage = plain);
+      }
+    } catch (_) {
+      // 복호화/다운로드 실패 — 미리보기로 폴백
     }
   }
 
@@ -216,7 +241,10 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     final inv = _inv!;
     final ref = (inv['slug'] ?? inv['id']) as String;
     // 카카오 스크랩 호환 — 쿼리/프래그먼트 대신 /r/ 경로로 유입 추적 (next.config rewrite → ?ref=)
-    final shareUrl = '$siteUrl/i/$ref/r/$ref';
+    // E2EE 키가 이 기기에 있으면 #k= fragment로 함께 전달 (서버 미전송)
+    var shareUrl = '$siteUrl/i/$ref/r/$ref';
+    final imageKey = await loadImageKey(inv['id'] as String);
+    if (imageKey != null) shareUrl = '$shareUrl#k=$imageKey';
     // 공유 카운트 증가 (실패해도 공유는 진행)
     unawaited(
       Supabase.instance.client
@@ -386,19 +414,28 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          // 히어로 이미지
-          if (imageUrl != null)
+          // 히어로 이미지 — E2EE 복호화 성공 시 원본, 아니면 공개 미리보기
+          if (_decryptedImage != null || imageUrl != null)
             ClipRRect(
               borderRadius: BorderRadius.circular(kRadiusCard),
-              child: Image.network(
-                imageUrl,
-                height: 200,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
+              child: _decryptedImage != null
+                  ? Image.memory(
+                      _decryptedImage!,
+                      height: 200,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    )
+                  : Image.network(
+                      imageUrl!,
+                      height: 200,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
             ),
-          if (imageUrl != null) const SizedBox(height: 16),
+          if (_decryptedImage != null || imageUrl != null)
+            const SizedBox(height: 16),
           // 제목 + 상태 뱃지
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
