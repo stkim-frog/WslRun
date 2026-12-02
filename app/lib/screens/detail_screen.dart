@@ -199,11 +199,32 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
           .then((_) {}, onError: (_) {}),
     );
     try {
-      // 카카오톡 네이티브 공유 — OG 링크 카드 (웹 sendScrap과 동일 결과물)
-      await ShareClient.instance.shareScrap(url: shareUrl);
+      // 카카오톡 네이티브 공유 — 피드 템플릿으로 사진+제목+링크 직접 전송 (스크랩 지연/타임아웃 회피)
+      final description = (inv['description'] as String?)?.trim();
+      final info = [
+        formatEventAt(inv['event_at'] as String?),
+        inv['place_name'] as String? ?? '',
+      ].where((s) => s.isNotEmpty).join(' · ');
+      final descLines = [
+        if (info.isNotEmpty) info,
+        if (description != null && description.isNotEmpty) '안내: $description',
+      ].join('\n');
+      final imageUrl = inv['place_image_url'] as String?;
+      final template = FeedTemplate(
+        content: Content(
+          title: inv['title'] as String? ?? '오프라인 초대장',
+          description: descLines.isEmpty ? null : descLines,
+          imageUrl: imageUrl != null ? Uri.parse(imageUrl) : null,
+          link: Link(
+            webUrl: Uri.parse(shareUrl),
+            mobileWebUrl: Uri.parse(shareUrl),
+          ),
+        ),
+        buttonTitle: '초대장 보기',
+      );
+      await ShareClient.instance.shareDefault(template: template);
     } catch (e) {
-      // 카카오톡 미설치/SDK 실패 시 텍스트 공유 폴백 + 원인 표시 (진단용)
-      final kakaoError = e.toString();
+      // 카카오톡 미설치/SDK 실패 시 텍스트 공유 폴백
       final description = (inv['description'] as String?)?.trim();
       final info = [
         formatEventAt(inv['event_at'] as String?),
@@ -216,22 +237,6 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       }
       buffer.write('\n$shareUrl');
       await Share.share(buffer.toString());
-      // 공유 시트 복귀 후 에러 다이얼로그 표시 (진단용)
-      if (mounted) {
-        await showDialog<void>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('카카오 공유 실패'),
-            content: SingleChildScrollView(child: Text(kakaoError)),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('확인'),
-              ),
-            ],
-          ),
-        );
-      }
     }
   }
 
