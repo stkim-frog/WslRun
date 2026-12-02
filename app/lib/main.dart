@@ -3,6 +3,7 @@ import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/create_screen.dart';
+import 'screens/home_screen.dart';
 import 'screens/list_screen.dart';
 import 'theme.dart';
 
@@ -11,9 +12,7 @@ Future<void> main() async {
   const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
-    throw StateError(
-      'SUPABASE_URL / SUPABASE_ANON_KEY dart-define이 필요합니다.',
-    );
+    throw StateError('SUPABASE_URL / SUPABASE_ANON_KEY dart-define이 필요합니다.');
   }
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
   // 카카오톡 공유 SDK — 네이티브 앱 키 (카카오 콘솔 앱 1672688)
@@ -53,7 +52,7 @@ class WslRunApp extends StatelessWidget {
   }
 }
 
-/// 하단 탭 셸 — 추가하기 / 초대장 리스트 (05_App_UX_Design §3)
+/// 하단 탭 셸 — 홈 / 추가하기 / 초대장 리스트 (05_App_UX_Design §3)
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -64,6 +63,16 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _tab = 0;
   int _listTick = 0;
+  int _homeTick = 0;
+
+  void _goTab(int i) {
+    setState(() {
+      _tab = i;
+      // 탭 진입 시마다 재조회 — 생성/응답 후 최신 상태 반영
+      if (i == 1) _listTick++;
+      if (i == 0) _homeTick++;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,22 +80,26 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(
         index: _tab,
         children: [
+          HomeScreen(
+            onGoCreate: () => _goTab(1),
+            onGoList: () => _goTab(2),
+            refreshTick: _homeTick,
+          ),
           const CreateInvitationScreen(),
           InvitationListScreen(refreshTick: _listTick),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) {
-          setState(() {
-            _tab = i;
-            // 리스트 탭 진입 시마다 재조회 — 생성/응답 후 최신 상태 반영
-            if (i == 1) _listTick++;
-          });
-        },
+        onDestinationSelected: _goTab,
         backgroundColor: kCard,
         indicatorColor: kYellow.withValues(alpha: 0.4),
         destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: '홈',
+          ),
           NavigationDestination(
             icon: Icon(Icons.add_circle_outline),
             selectedIcon: Icon(Icons.add_circle),
