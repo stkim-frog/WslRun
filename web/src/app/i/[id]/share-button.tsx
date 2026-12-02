@@ -20,6 +20,9 @@ const KAKAO_SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.8.0/kakao.min.js";
 
 export function ShareButton({
   invitationId,
+  title,
+  description,
+  imageUrl,
   shareUrl,
 }: {
   invitationId: string;
@@ -55,10 +58,29 @@ export function ShareButton({
 
   function shareViaKakao() {
     const link = shareUrl || `${window.location.origin}/i/${invitationId}`;
-    // 스크랩 공유 — OG 태그 기반 링크 카드(제목/안내/사진/링크) 전송.
-    // feed 템플릿은 이미지만 표시되는 문제가 있어 스크랩 방식 사용.
+    // 피드 템플릿 직접 전송 — OG 스크랩 없이 사진/제목/설명/링크를 즉시 전송 (앱 shareDefault와 동일)
     void trackShare(invitationId);
-    window.Kakao?.Share.sendScrap({ requestUrl: link });
+    window.Kakao?.Share.sendDefault({
+      objectType: "feed",
+      content: {
+        title,
+        description: description || undefined,
+        imageUrl: imageUrl || undefined,
+        link: {
+          mobileWebUrl: link,
+          webUrl: link,
+        },
+      },
+      buttons: [
+        {
+          title: "초대장 보기",
+          link: {
+            mobileWebUrl: link,
+            webUrl: link,
+          },
+        },
+      ],
+    });
   }
 
   async function copyLink() {
