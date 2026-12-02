@@ -277,59 +277,71 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     );
   }
 
-  /// 브랜드 로고 — 화면 끝까지 전체 폭, 좌상단에 뒤로가기 버튼 오버레이
-  /// 로고 위에 이벤트 시작 카운트다운 표시
+  /// 브랜드 로고 — 화면 끝까지 전체 폭
+  /// 로고 아래 카운트다운 카드 좌우에 뒤로가기/관리자 버튼 배치
+  Widget _circleIconButton(IconData icon, VoidCallback onPressed) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.85),
+      shape: const CircleBorder(),
+      child: IconButton(
+        icon: Icon(icon, size: 20, color: kInk),
+        onPressed: onPressed,
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      ),
+    );
+  }
+
   Widget _brandHeader({String? eventAt}) {
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          Stack(
-            children: [
-              Image.asset(
-                'assets/slowrun_logo.png',
-                width: double.infinity,
-                fit: BoxFit.fitWidth,
-              ),
-              Positioned(
-                top: 8,
-                left: 8,
-                child: Material(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    icon: const Icon(Icons.arrow_back, size: 20, color: kInk),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Material(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    icon: const Icon(Icons.more_horiz, size: 20, color: kInk),
-                    onPressed: _openAdmin,
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          Image.asset(
+            'assets/slowrun_logo.png',
+            width: double.infinity,
+            fit: BoxFit.fitWidth,
           ),
-          if (eventAt != null) EventCountdown(eventAt: eventAt),
+          if (eventAt != null)
+            Stack(
+              children: [
+                EventCountdown(eventAt: eventAt),
+                Positioned(
+                  left: 8,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: _circleIconButton(
+                      Icons.arrow_back,
+                      () => Navigator.of(context).maybePop(),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 8,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: _circleIconButton(Icons.more_horiz, _openAdmin),
+                  ),
+                ),
+              ],
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  _circleIconButton(
+                    Icons.arrow_back,
+                    () => Navigator.of(context).maybePop(),
+                  ),
+                  const Spacer(),
+                  _circleIconButton(Icons.more_horiz, _openAdmin),
+                ],
+              ),
+            ),
         ],
       ),
     );
