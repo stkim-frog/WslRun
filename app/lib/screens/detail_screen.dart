@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -278,8 +281,10 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                     onPressed: () => Navigator.of(context).maybePop(),
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 36, minHeight: 36),
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
                   ),
                 ),
               ),
@@ -594,6 +599,14 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             label: const Text('공유하기'),
             style: secondaryButtonStyle(),
           ),
+          const SizedBox(height: 14),
+          // 관리자 — 초대장별 토큰 인증 후 일시 재설정/정원 추가
+          _AdminSection(
+            invitationRef: (inv['slug'] ?? inv['id']) as String,
+            eventAt: inv['event_at'] as String? ?? '',
+            isFull: isFull,
+            onChanged: _load,
+          ),
           // 관련 모임 추천
           if (_related.isNotEmpty) ...[
             const SizedBox(height: 20),
@@ -694,6 +707,296 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   }
 }
 
+/// 관리자 섹션 — 초대장별 admin_token 인증 후 일시 재설정/정원 추가
+/// (웹 /i/[id]?t= 관리자 패널과 동일 기능, /api/admin 경유)
+class _AdminSection extends StatefulWidget {
+  const _AdminSection({
+    required this.invitationRef,
+    required this.eventAt,
+    required this.isFull,
+    required this.onChanged,
+  });
+
+  final String invitationRef;
+  final String eventAt;
+  final bool isFull;
+  final VoidCallback onChanged;
+
+  @override
+  State<_AdminSection> createState() => _AdminSectionState();
+}
+
+class _AdminSectionState extends State<_AdminSection> {
+  final _tokenController = TextEditingController();
+  final _countController = TextEditingController(text: '2');
+  bool _verified = false;
+  bool _busy = false;
+  String? _message;
+
+  String get _prefKey => 'wslrun_admin_app:${widget.invitationRef}';
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreToken();
+  }
+
+  @override
+  void dispose() {
+    _tokenController.dispose();
+    _countController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _restoreToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_prefKey);
+    if (saved == null || saved.isEmpty || !mounted) return;
+    _tokenController.text = saved;
+    await _call('verify');
+  }
+
+  /// /api/admin 호출 — {ok:true} 또는 {ok:false,reason} 반환
+  Future<Map<String, dynamic>?> _api(
+    String action, [
+    Map<String, dynamic>? extra,
+  ]) async {
+    try {
+      final client = HttpClient();
+      final req = await client.postUrl(Uri.parse('$siteUrl/api/admin'));
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode({
+          'ref': widget.invitationRef,
+          'token': _tokenController.text.trim(),
+          'action': action,
+          ...?extra,
+        }),
+      );
+      final res = await req.close().timeout(const Duration(seconds: 15));
+      final body = await utf8.decoder.bind(res).join();
+      client.close();
+      return jsonDecode(body) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _call(String action, [Map<String, dynamic>? extra]) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final result = await _api(action, extra);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (result?['ok'] == true) {
+      if (action == 'verify') {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_prefKey, _tokenController.text.trim());
+        setState(() {
+          _verified = true;
+          _message = '관리자 인증되었습니다.';
+        });
+      } else {
+        setState(() => _message = '처리되었습니다.');
+        widget.onChanged();
+      }
+    } else {
+      final reason = result?['reason'];
+      setState(() {
+        _verified = action == 'verify' ? false : _verified;
+        _message = reason == 'unauthorized'
+            ? '관리자 토큰이 올바르지 않습니다.'
+            : '처리에 실패했습니다.';
+      });
+    }
+  }
+
+  Future<void> _reschedule() async {
+    final current =
+        DateTime.tryParse(widget.eventAt)?.toLocal() ?? DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(current),
+    );
+    if (time == null || !mounted) return;
+    final dt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    await _call('reschedule', {'eventAt': dt.toIso8601String()});
+  }
+
+  Future<void> _addCapacity() async {
+    final n = int.tryParse(_countController.text.trim()) ?? 0;
+    if (n <= 0 || n > 100) {
+      setState(() => _message = '1~100 사이의 숫자를 입력하세요.');
+      return;
+    }
+    await _call('add_capacity', {'increment': n});
+  }
+
+  bool get _isPast {
+    final event = DateTime.tryParse(widget.eventAt);
+    return event != null && event.isBefore(DateTime.now());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            '관리자',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            '초대장 생성 링크의 ?t= 값(관리자 토큰)을 입력하세요.',
+            style: TextStyle(fontSize: 12, color: kSubText),
+          ),
+          const SizedBox(height: 10),
+          if (!_verified) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _tokenController,
+                    obscureText: true,
+                    decoration: fieldDecoration('관리자 토큰'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: _busy ? null : () => _call('verify'),
+                  child: Text(_busy ? '...' : '인증'),
+                ),
+              ],
+            ),
+          ] else ...[
+            Row(
+              children: [
+                const Icon(Icons.verified, size: 16, color: Colors.green),
+                const SizedBox(width: 4),
+                const Expanded(
+                  child: Text(
+                    '인증됨',
+                    style: TextStyle(fontSize: 13, color: Colors.green),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.remove(_prefKey);
+                    _tokenController.clear();
+                    setState(() => _verified = false);
+                  },
+                  child: const Text(
+                    '해제',
+                    style: TextStyle(fontSize: 12, color: kSubText),
+                  ),
+                ),
+              ],
+            ),
+            if (_isPast) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.amber.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      '예약 시간이 지났습니다',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.amber,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: _busy ? null : _reschedule,
+                      child: const Text('일시 다시 설정'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (widget.isFull) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: kDanger.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: kDanger.withValues(alpha: 0.3)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      '정원이 마감되었습니다',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: kDanger,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _countController,
+                            keyboardType: TextInputType.number,
+                            decoration: fieldDecoration('추가 인원'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: _busy ? null : _addCapacity,
+                          child: const Text('정원 추가'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+          if (_message != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _message!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: kSubText, fontSize: 13),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 이벤트 시작까지 남은 시간을 1초 단위로 갱신하는 카운트다운 (오픈런)
 class EventCountdown extends StatefulWidget {
   const EventCountdown({super.key, required this.eventAt});
@@ -747,10 +1050,7 @@ class _EventCountdownState extends State<EventCountdown> {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 11, color: kSubText),
-          ),
+          Text(label, style: const TextStyle(fontSize: 11, color: kSubText)),
           Text(
             digits,
             style: const TextStyle(

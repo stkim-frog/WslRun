@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase";
+import { isAdminToken } from "@/lib/admin-auth";
 import { createUniqueSlug, findInvitationByRef } from "@/lib/slug";
 
 export interface ActionResult {
@@ -177,15 +178,6 @@ export async function resetResponses(
   return { ok: true };
 }
 
-// 마스터 관리자 키(ADMIN_TOKEN env) 또는 초대장별 admin_token — 둘 중 하나면 관리자
-function isAdminToken(token: string, invitationToken: string): boolean {
-  const master = process.env.ADMIN_TOKEN;
-  return (
-    (master != null && master !== "" && token === master) ||
-    token === invitationToken
-  );
-}
-
 // /list 관리자 모드 잠금해제용 — 마스터 키 일치 여부만 확인
 export async function verifyAdminToken(token: string): Promise<ActionResult> {
   const master = process.env.ADMIN_TOKEN;
@@ -320,6 +312,30 @@ export async function deleteInvitation(
     .from("invitation")
     .delete()
     .eq("id", invitation.id);
+
+  if (error) {
+    return { ok: false, reason: "error", message: error.message };
+  }
+
+  revalidatePath("/list");
+  return { ok: true };
+}
+
+// 관리자: 전체 초대장 삭제 — 마스터 키(ADMIN_TOKEN) 전용, 초대장별 토큰 불가
+// response는 FK on delete cascade로 함께 삭제됨
+export async function deleteAllInvitations(
+  adminToken: string,
+): Promise<ActionResult> {
+  const master = process.env.ADMIN_TOKEN;
+  if (master == null || master === "" || adminToken !== master) {
+    return { ok: false, reason: "unauthorized" };
+  }
+
+  const supabase = createServiceClient();
+  const { error } = await supabase
+    .from("invitation")
+    .delete()
+    .neq("id", "00000000-0000-0000-0000-000000000000");
 
   if (error) {
     return { ok: false, reason: "error", message: error.message };

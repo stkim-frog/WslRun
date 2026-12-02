@@ -2,7 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { deleteInvitation, updateInvitation, verifyAdminToken } from "../actions";
+import {
+  deleteAllInvitations,
+  deleteInvitation,
+  updateInvitation,
+  verifyAdminToken,
+} from "../actions";
 
 export interface ListItem {
   ref: string;
@@ -33,6 +38,7 @@ export function ListClient({ items }: { items: ListItem[] }) {
   const [masterToken, setMasterToken] = useState<string | null>(null);
   const [masterInput, setMasterInput] = useState("");
   const [masterPending, startMasterTransition] = useTransition();
+  const [deleteAllPending, startDeleteAllTransition] = useTransition();
   const [masterMessage, setMasterMessage] = useState<string | null>(null);
 
   // 저장된 마스터 키 복원 (SSR 하이드레이션 불일치를 피해 effect에서 읽음)
@@ -64,20 +70,53 @@ export function ListClient({ items }: { items: ListItem[] }) {
     setMasterToken(null);
   }
 
+  function deleteAll() {
+    if (
+      !window.confirm(
+        `모든 초대장(${items.length}개)과 모든 응답을 삭제합니다. 되돌릴 수 없습니다. 계속할까요?`,
+      )
+    ) {
+      return;
+    }
+    if (masterToken == null) return;
+    startDeleteAllTransition(async () => {
+      const result = await deleteAllInvitations(masterToken);
+      if (result.ok) {
+        setMasterMessage("모든 초대장이 삭제되었습니다.");
+      } else {
+        setMasterMessage("전체 삭제에 실패했습니다.");
+      }
+    });
+  }
+
   return (
     <div>
       {/* 마스터 관리자 모드 — 한 번 입력하면 모든 초대장 수정/삭제 가능 */}
       {masterToken ? (
-        <div className="mb-3 flex items-center justify-between rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 dark:border-yellow-800 dark:bg-yellow-950/40">
+        <div>
+        <div className="mb-1 flex items-center justify-between rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 dark:border-yellow-800 dark:bg-yellow-950/40">
           <span className="text-xs font-bold text-yellow-700 dark:text-yellow-400">
             관리자 모드
           </span>
-          <button
-            onClick={lock}
-            className="text-xs text-neutral-400 underline"
-          >
-            해제
-          </button>
+          <span className="flex items-center gap-3">
+            <button
+              onClick={deleteAll}
+              disabled={deleteAllPending}
+              className="text-xs font-bold text-red-600 disabled:opacity-40 dark:text-red-400"
+            >
+              {deleteAllPending ? "삭제 중..." : "전체 삭제"}
+            </button>
+            <button
+              onClick={lock}
+              className="text-xs text-neutral-400 underline"
+            >
+              해제
+            </button>
+          </span>
+        </div>
+        {masterMessage && (
+          <p className="mb-3 text-xs text-neutral-500">{masterMessage}</p>
+        )}
         </div>
       ) : (
         <div className="mb-3 rounded-lg border border-neutral-200 p-2.5 dark:border-neutral-700">
