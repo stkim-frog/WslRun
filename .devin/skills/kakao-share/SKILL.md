@@ -69,8 +69,8 @@ Vercel 환경변수는 Production에만 등록되어 있음. Preview 배포에�
 
 - `https://wslrun.duckdns.org/i/<slug>` → 정상 스크랩 (제목+og:image 확인)
 - `https://www.wslrun.duckdns.org/i/<slug>` → **실패** (제품 링크 apex 등록이 www 서브도메인을 커버하지 않음 — 등록 폼도 www 거부)
-- `?query` 포함 URL → 스크랩 실패 가능성 높음 → 유입 추적은 `#ref=` 프래그먼트 사용 (서버에 전송되지 않아 스크랩 경로가 깨끗)
-- 스크랩 실패 시 카카오는 제품 링크 루트(`https://wslrun.duckdns.org` = 만들기 페이지)를 미리보기로 폴백 → "초대장 만들기" 카드로 보이는 원인
+- `?query`/`#fragment` 포함 URL → **모두 스크랩 실패** (#ref=도 실패 확인) → 유입 추적은 **`/r/` 경로** 사용: `/i/<slug>/r/<ref>` + next.config rewrite로 `/i/:id?ref=:ref` 내부 변환
+- 스크랩 실패 시 카카오는 제품 링크 루트(`https://wslrun.duckdns.org` = 만들기 페이지)로 링크 자체가 폴백 → "초대장 만들기" 카드/링크로 보이는 원인
 - 진단: `POST https://kapi.kakao.com/v2/api/kakaolink/talk/template/scrap` (KA 헤더 + KakaoAK JS키 + link_ver=4.0)로 template_args의 ${SCRAP_TITLE}/${IMAGE_COUNT} 확인 가능 — 단 호출 빈도 제한 있음
 
 ## 공유 API 에러 코드
