@@ -42,39 +42,39 @@ PATH=$HOME/Android/Sdk/platform-tools:$PATH flutter run ...
 - Gradle은 JDK 24 필요: `JAVA_HOME=/home/rocky/jdk24 PATH=/home/rocky/jdk24/bin:$PATH`
 - Supabase 값이 없으면 앱 시작 시 StateError — 반드시 dart-define 전달
 
-## Release APK 빌드/배포 (GitHub Release — 2026-12-02~)
+## Release APK 빌드/배포 (Supabase Storage — 2026-12-02~)
 
 ```bash
 cd app
 URL=$(grep NEXT_PUBLIC_SUPABASE_URL ../web/.env.local | cut -d= -f2-)
 KEY=$(grep NEXT_PUBLIC_SUPABASE_ANON_KEY ../web/.env.local | cut -d= -f2-)
+SKEY=$(grep SUPABASE_SERVICE_ROLE_KEY ../web/.env.local | cut -d= -f2-)
 # env 값이 비어있으면 release APK는 시작 즉시 StateError로 크래시 — 빌드 전 반드시 확인
 [ -n "$URL" ] && [ -n "$KEY" ] || { echo "env 누락"; exit 1; }
-JAVA_HOME=/home/rocky/jdk24 flutter build apk --release \
+JAVA_HOME=/home/rocky/jdk24 flutter build apk --release --split-per-abi \
   --dart-define=SUPABASE_URL=$URL --dart-define=SUPABASE_ANON_KEY=$KEY
-# → build/app/outputs/flutter-apk/app-release.apk (~54MB — 이보다 작으면 env 누락 의심)
+# → app-{arm64-v8a,armeabi-v7a,x86_64}-release.apk (각 ~17-21MB — fat APK ~55MB는 Storage 50MB 제한 초과)
 ```
 
-배포: **GitHub Release 에셋** (git에 APK 커밋 금지 — 50MB 초과로 GH001 경고).
+배포: **Supabase Storage public bucket `apk`** (git에 APK 커밋 금지 — 50MB 초과로 GH001 경고).
 
 ```bash
-# 1) 릴리스 생성 (tag: apk-v<N>)
-TOKEN=$(printf "protocol=https\nhost=github.com\n\n" | git credential fill | awk -F= '/^password=/{print $2}')
-REL=$(curl -s -X POST "https://api.github.com/repos/stkim-frog/WslRun/releases" \
-  -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
-  -d '{"tag_name":"apk-v33","name":"WslRun v33 (Android APK)","body":"Android release APK."}')
-RID=$(echo "$REL" | python3 -c "import json,sys;print(json.load(sys.stdin)['id'])")
-UP=$(echo "$REL" | python3 -c "import json,sys;print(json.load(sys.stdin)['upload_url'])")
-
-# 2) APK 업로드
-curl -s -X POST "${UP%%\{*}?name=WslRun-v33.apk" \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/vnd.android.package-archive" \
-  --data-binary @app/build/app/outputs/flutter-apk/app-release.apk
-
-# 다운로드: https://github.com/stkim-frog/WslRun/releases/download/apk-v33/WslRun-v33.apk
+for f in app-arm64-v8a-release.apk app-armeabi-v7a-release.apk; do
+  n="WslRun-v<N>-${f#app-}"
+  curl -s -X POST "$URL/storage/v1/object/apk/$n" \
+    -H "apikey: $SKEY" -H "Authorization: Bearer $SKEY" \
+    -H "Content-Type: application/vnd.android.package-archive" \
+    --data-binary "@build/app/outputs/flutter-apk/$f"
+done
+# 다운로드(공개): $URL/storage/v1/object/public/apk/WslRun-v<N>-arm64-v8a-release.apk
+# x86_64는 에뮬레이터 전용 — 필요 시 동일 방법으로 업로드
 ```
 
-- 구버전은 git 히스토리에 남아있으나 HEAD에서는 제거됨 — 신규 APK는 Release로만 배포
+- 대부분의 실기기는 arm64-v8a — armeabi-v7a는 구형 폴백. x86_64는 생략 가능
+- bucket `apk`는 public — 생성: `POST /storage/v1/bucket {"id":"apk","public":true}`
+- 무료 플랜 파일당 50MB 제한 → fat APK(~55MB) 불가, split-per-abi 필수
+- 구버전 파일은 Storage에서 DELETE `/storage/v1/object/apk/<name>`로 정리 (용량 관리)
+- GitHub Release(`apk-v<N>` 태그)에도 fat APK를 백업으로 올려둠 — 단 private repo라 다운로드에 GitHub 로그인 필요
 - TASK-007(스토어) 완료 시 이 임시 방식 폐기 예정
 
 ## 알려진 함정 (실제 발생 사례)
