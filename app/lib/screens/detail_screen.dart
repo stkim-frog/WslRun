@@ -203,11 +203,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       await ShareClient.instance.shareScrap(url: shareUrl);
     } catch (e) {
       // 카카오톡 미설치/SDK 실패 시 텍스트 공유 폴백 + 원인 표시 (진단용)
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('카카오 공유 실패: $e'), duration: const Duration(seconds: 4)),
-        );
-      }
+      final kakaoError = e.toString();
       final description = (inv['description'] as String?)?.trim();
       final info = [
         formatEventAt(inv['event_at'] as String?),
@@ -220,6 +216,22 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       }
       buffer.write('\n$shareUrl');
       await Share.share(buffer.toString());
+      // 공유 시트 복귀 후 에러 다이얼로그 표시 (진단용)
+      if (mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('카카오 공유 실패'),
+            content: SingleChildScrollView(child: Text(kakaoError)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('확인'),
+              ),
+            ],
+          ),
+        );
+      }
     }
   }
 
