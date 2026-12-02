@@ -390,7 +390,15 @@ export default async function InvitationPage({
       )}
 
       {isAdmin && (
-        <AdminPanel invitationId={publicId} adminToken={invitation.admin_token} />
+        <AdminPanel
+          invitationId={publicId}
+          adminToken={invitation.admin_token}
+          eventAt={invitation.event_at}
+          capacity={invitation.capacity}
+          isFull={isFull}
+          // eslint-disable-next-line react-hooks/purity -- 서버 컴포넌트에서 현재 시각 비교
+          isPast={new Date(invitation.event_at).getTime() < Date.now()}
+        />
       )}
     </main>
   );

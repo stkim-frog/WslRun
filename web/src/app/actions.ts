@@ -246,6 +246,65 @@ export async function updateInvitation(
   return { ok: true };
 }
 
+// 관리자: 모임 일시만 변경 (마감된 초대장 재설정용)
+export async function rescheduleInvitation(
+  invitationRef: string,
+  adminToken: string,
+  eventAtIso: string,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || !isAdminToken(adminToken, invitation.admin_token)) {
+    return { ok: false, reason: "unauthorized" };
+  }
+  const eventAt = new Date(eventAtIso);
+  if (Number.isNaN(eventAt.getTime())) {
+    return { ok: false, reason: "invalid" };
+  }
+
+  const { error } = await supabase
+    .from("invitation")
+    .update({ event_at: eventAt.toISOString() })
+    .eq("id", invitation.id);
+
+  if (error) {
+    return { ok: false, reason: "error", message: error.message };
+  }
+
+  revalidatePath(`/i/${invitationRef}`);
+  revalidatePath("/list");
+  return { ok: true };
+}
+
+// 관리자: 정원 추가 (정원 마감 시) — 기존 정원에 increment만큼 증가
+export async function addInvitationCapacity(
+  invitationRef: string,
+  adminToken: string,
+  increment: number,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || !isAdminToken(adminToken, invitation.admin_token)) {
+    return { ok: false, reason: "unauthorized" };
+  }
+  if (!Number.isInteger(increment) || increment <= 0 || increment > 100) {
+    return { ok: false, reason: "invalid" };
+  }
+
+  const { error } = await supabase
+    .from("invitation")
+    .update({ capacity: invitation.capacity + increment })
+    .eq("id", invitation.id);
+
+  if (error) {
+    return { ok: false, reason: "error", message: error.message };
+  }
+
+  revalidatePath(`/i/${invitationRef}`);
+  revalidatePath("/list");
+  return { ok: true };
+}
+
 // 관리자: 초대장 삭제 — 응답은 FK on delete cascade로 함께 삭제됨
 export async function deleteInvitation(
   invitationRef: string,
