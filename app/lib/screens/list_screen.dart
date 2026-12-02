@@ -147,47 +147,49 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // "초대장 목록" 작은 탭 — 화면 최상단 고정, 상단 여백 있음
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: kCard,
-              border: Border.all(color: const Color(0xFFE5E0D8)),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: kYellow.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    '초대장 목록',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: kInk,
+        // "초대장 목록" 작은 탭 — 화면 최상단 고정 (상태바 아래, 목록과 여백 없이 밀착)
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: kCard,
+                border: Border.all(color: const Color(0xFFE5E0D8)),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: kYellow.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      '초대장 목록',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: kInk,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${_invitations.length}',
-                  style: const TextStyle(fontSize: 12, color: kSubText),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Text(
+                    '${_invitations.length}',
+                    style: const TextStyle(fontSize: 12, color: kSubText),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 10),
         Expanded(
           child: RefreshIndicator(
             color: kYellow,
@@ -195,62 +197,62 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_invitations.isEmpty)
-            AppCard(
-              child: const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(
-                  child: Text(
-                    '등록된 초대장이 없습니다.',
-                    style: TextStyle(color: kSubText),
-                  ),
-                ),
-              ),
-            )
-          else
-            for (final inv in _invitations)
-              _InvitationCard(
-                invitation: inv,
-                attendeeCount: _attendeeCounts[inv['id']] ?? 0,
-                onTap: () => _open((inv['slug'] ?? inv['id']) as String),
-              ),
-          // 추천 모임 — 함께한 멤버가 있는 초대장 (최대 5건)
-          if (_recommended.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  const Text('🍞', style: TextStyle(fontSize: 18)),
-                  const SizedBox(width: 6),
-                  const Text(
-                    '추천 모임',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: kText,
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_invitations.isEmpty)
+                  AppCard(
+                    child: const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: Text(
+                          '등록된 초대장이 없습니다.',
+                          style: TextStyle(color: kSubText),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  for (final inv in _invitations)
+                    _InvitationCard(
+                      invitation: inv,
+                      attendeeCount: _attendeeCounts[inv['id']] ?? 0,
+                      onTap: () => _open((inv['slug'] ?? inv['id']) as String),
+                    ),
+                // 추천 모임 — 함께한 멤버가 있는 초대장 (최대 5건)
+                if (_recommended.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(
+                      children: [
+                        const Text('🍞', style: TextStyle(fontSize: 18)),
+                        const SizedBox(width: 6),
+                        const Text(
+                          '추천 모임',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: kText,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '내가 응답한 이름과 함께한 멤버 기준',
+                          style: TextStyle(fontSize: 11, color: kSubText),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '내가 응답한 이름과 함께한 멤버 기준',
-                    style: TextStyle(fontSize: 11, color: kSubText),
-                  ),
+                  const SizedBox(height: 10),
+                  for (final r in _recommended)
+                    _RecommendedCard(
+                      invitation: r,
+                      onTap: () => _open((r['slug'] ?? r['id']) as String),
+                    ),
                 ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            for (final r in _recommended)
-              _RecommendedCard(
-                invitation: r,
-                onTap: () => _open((r['slug'] ?? r['id']) as String),
-              ),
-          ],
               ],
             ),
           ),
