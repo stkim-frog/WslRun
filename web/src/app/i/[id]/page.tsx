@@ -404,6 +404,7 @@ export default async function InvitationPage({
         <AdminPanel
           invitationId={publicId}
           adminToken={invitation.admin_token}
+          title={invitation.title}
           eventAt={invitation.event_at}
           capacity={invitation.capacity}
           isFull={isFull}

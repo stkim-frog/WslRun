@@ -478,7 +478,10 @@ function AdminControls({
           </div>
           <div>
             <label className={label}>장소 사진 (변경 시에만 선택)</label>
-            <ImageField className="w-full text-sm" />
+            <ImageField
+              keyStorageRef={item.ref}
+              className="w-full text-sm"
+            />
           </div>
           <div>
             <label className={label}>안내 메시지</label>

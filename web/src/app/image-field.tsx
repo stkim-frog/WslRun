@@ -6,6 +6,7 @@ import {
   ENC_BUCKET,
   IMGKEY_PENDING,
   PUBLIC_BUCKET,
+  imgKeyStorageKey,
   processPlaceImage,
 } from "@/lib/e2ee";
 
@@ -20,7 +21,19 @@ const TITLE_REPROCESS_DEBOUNCE_MS = 600;
 // 모임 이름 변경 시 디바운스 후 재처리(이전 업로드 객체는 삭제).
 // 처리 실패 시 기존 경로(리사이즈 File → 서버 워터마크 업로드)로 폴백.
 // 압축 후에도 MAX_SUBMIT_BYTES 초과 시 팝업 경고 + 폼 제출 차단.
-export function ImageField({ className }: { className?: string }) {
+export function ImageField({
+  className,
+  id = "image",
+  keyStorageRef,
+  title,
+}: {
+  className?: string;
+  id?: string;
+  // 수정/관리자 화면처럼 초대장 ref를 아는 경우 — 키를 pending 대신 해당 ref에 바로 저장
+  keyStorageRef?: string;
+  // 폼에 title 필드가 없는 경우(관리자 사진 단독 변경) 워터마크용 모임 이름
+  title?: string;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const urlRef = useRef<HTMLInputElement>(null);
   const encRef = useRef<HTMLInputElement>(null);
@@ -63,9 +76,10 @@ export function ImageField({ className }: { className?: string }) {
   }, []);
 
   const getTitle = useCallback((): string => {
+    if (title != null) return title;
     const el = inputRef.current?.form?.elements.namedItem("title");
     return el instanceof HTMLInputElement ? el.value : "";
-  }, []);
+  }, [title]);
 
   // 이전 E2EE 업로드 객체 정리 (재처리/재선택 시 고아 파일 방지)
   const removeUploaded = useCallback(async () => {
@@ -117,14 +131,21 @@ export function ImageField({ className }: { className?: string }) {
         uploadedPathsRef.current = { preview: previewPath, enc: encPath };
         if (urlRef.current) urlRef.current.value = previewUrl;
         if (encRef.current) encRef.current.value = encPath;
-        window.localStorage.setItem(IMGKEY_PENDING, processed.keyB64);
+        if (keyStorageRef) {
+          window.localStorage.setItem(
+            imgKeyStorageKey(keyStorageRef),
+            processed.keyB64,
+          );
+        } else {
+          window.localStorage.setItem(IMGKEY_PENDING, processed.keyB64);
+        }
         return true;
       } catch {
         clearHidden();
         return false;
       }
     },
-    [clearHidden, getTitle, removeUploaded],
+    [clearHidden, getTitle, keyStorageRef, removeUploaded],
   );
 
   // 모임 이름 변경 → 워터마크가 제목을 포함하므로 선택된 사진 재처리
@@ -228,7 +249,7 @@ export function ImageField({ className }: { className?: string }) {
     <div>
       <input
         ref={inputRef}
-        id="image"
+        id={id}
         name="image"
         type="file"
         accept="image/*"

@@ -18,7 +18,10 @@ export function PlacePhoto({
   alt: string;
   className?: string;
 }) {
-  const [src, setSrc] = useState<string | null>(null);
+  // 복호화 결과는 encUrl에 귀속 — 이미지 교체/공개 폴백 전환 시 자동으로 미리보기로 돌아감
+  const [decrypted, setDecrypted] = useState<{ encUrl: string; url: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!encUrl) return;
@@ -37,9 +40,14 @@ export function PlacePhoto({
           type: "image/jpeg",
         });
         objectUrl = URL.createObjectURL(blob);
-        if (!cancelled) setSrc(objectUrl);
+        if (cancelled) {
+          URL.revokeObjectURL(objectUrl);
+          objectUrl = null;
+          return;
+        }
+        setDecrypted({ encUrl, url: objectUrl });
       } catch {
-        // 복호화 실패 — 미리보기로 폴백 (src가 null이므로 자동)
+        // 복호화 실패 — 미리보기로 폴백 (decrypted가 null이므로 자동)
       }
     })();
 
@@ -49,8 +57,9 @@ export function PlacePhoto({
     };
   }, [encUrl, storageKey]);
 
-  // 복호화 성공 시 원본, 그 외(키 없음/실패/암호문 없음) 미리보기
-  const showUrl = src ?? previewUrl;
+  // 복호화 성공 시 원본, 그 외(키 없음/실패/암호문 없음/이미지 교체) 미리보기
+  const showUrl =
+    decrypted && decrypted.encUrl === encUrl ? decrypted.url : previewUrl;
   if (!showUrl) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -59,7 +68,7 @@ export function PlacePhoto({
       alt={alt}
       className={className}
       onError={() => {
-        if (src) setSrc(null);
+        if (decrypted) setDecrypted(null);
       }}
     />
   );

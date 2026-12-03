@@ -317,6 +317,80 @@ export async function updateInvitation(
   return { ok: true };
 }
 
+// 관리자: 장소 사진만 변경 — 상세 페이지 관리자 패널용.
+// E2EE hidden 필드(미리보기 URL + 암호문 경로)가 오면 그대로 반영하고,
+// File 업로드 폴백이면 서버에서 워터마크 후 공개 이미지로 저장한다.
+export async function updateInvitationImage(
+  invitationRef: string,
+  adminToken: string,
+  formData: FormData,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || !isAdminToken(adminToken, invitation.admin_token)) {
+    return { ok: false, reason: "unauthorized" };
+  }
+
+  let placeImageUrl = invitation.place_image_url;
+  let placeImageEncPath =
+    (invitation as { place_image_enc_path?: string | null })
+      .place_image_enc_path ?? null;
+  const encPathField = String(formData.get("place_image_enc_path") ?? "").trim();
+  const previewUrlField = String(formData.get("place_image_url") ?? "").trim();
+  let imageUpdated = false;
+
+  if (encPathField && previewUrlField) {
+    placeImageUrl = previewUrlField;
+    placeImageEncPath = encPathField;
+    imageUpdated = true;
+  } else {
+    const image = formData.get("image");
+    if (image instanceof File && image.size > 0) {
+      const { url, error } = await uploadPlaceImage(
+        supabase,
+        image,
+        invitation.title,
+      );
+      if (error) return { ok: false, reason: error };
+      placeImageUrl = url;
+      placeImageEncPath = null; // 공개 이미지 폴백은 암호문 경로 제거
+      imageUpdated = true;
+    }
+  }
+
+  if (!imageUpdated) {
+    return { ok: false, reason: "no_image" };
+  }
+
+  const updatePayload = {
+    place_image_url: placeImageUrl,
+    place_image_enc_path: placeImageEncPath,
+  };
+  let { error } = await supabase
+    .from("invitation")
+    .update(updatePayload)
+    .eq("id", invitation.id);
+
+  // E2EE 마이그레이션 미적용 환경 폴백 — 암호문 컬럼이 없으면 미리보기만 갱신
+  if (error?.message?.includes("place_image_enc_path")) {
+    const { place_image_enc_path: _omit, ...rest } = updatePayload;
+    void _omit;
+    ({ error } = await supabase
+      .from("invitation")
+      .update(rest)
+      .eq("id", invitation.id));
+  }
+
+  if (error) {
+    return { ok: false, reason: "error", message: error.message };
+  }
+
+  revalidatePath(`/i/${invitationRef}`);
+  revalidatePath("/list");
+  revalidatePath("/");
+  return { ok: true };
+}
+
 // 관리자: 모임 일시만 변경 (마감된 초대장 재설정용)
 export async function rescheduleInvitation(
   invitationRef: string,
