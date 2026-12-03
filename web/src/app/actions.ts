@@ -104,7 +104,7 @@ export async function createInvitation(formData: FormData): Promise<void> {
   const eventAt = String(formData.get("event_at") ?? "");
   const capacity = Number(formData.get("capacity") ?? 0);
   if (!title || !eventAt || !Number.isInteger(capacity) || capacity <= 0) {
-    redirect("/?error=invalid");
+    redirect("/create?error=invalid");
   }
 
   // 장소 사진 — E2EE 경로(클라이언트 암호화 완료)가 우선, 없으면 File 업로드 폴백
@@ -119,7 +119,7 @@ export async function createInvitation(formData: FormData): Promise<void> {
     const image = formData.get("image");
     if (image instanceof File && image.size > 0) {
       const { url, error } = await uploadPlaceImage(supabase, image, title);
-      if (error) redirect(`/?error=${error}`);
+      if (error) redirect(`/create?error=${error}`);
       placeImageUrl = url;
     }
   }
@@ -157,7 +157,7 @@ export async function createInvitation(formData: FormData): Promise<void> {
   }
 
   if (error || !data) {
-    redirect("/?error=create");
+    redirect("/create?error=create");
   }
 
   // Location 헤더에 한글이 raw로 들어가면 ERR_INVALID_CHAR — 인코딩 필요

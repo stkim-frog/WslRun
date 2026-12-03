@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
-  { href: "/", label: "만들기", match: (p: string) => p === "/" },
+  { href: "/", label: "홈", match: (p: string) => p === "/" },
+  { href: "/create", label: "만들기", match: (p: string) => p.startsWith("/create") },
   { href: "/list", label: "목록", match: (p: string) => p.startsWith("/list") },
 ];
 

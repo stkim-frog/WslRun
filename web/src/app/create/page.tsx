@@ -1,0 +1,113 @@
+import { Suspense } from "react";
+import { createInvitation } from "../actions";
+import { ImageField } from "../image-field";
+
+export const metadata = { title: "초대장 만들기" };
+
+const input =
+  "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
+const label = "block text-sm font-medium mb-1";
+
+export default function CreatePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  return (
+    <main className="mx-auto w-full max-w-md px-2 pt-6 pb-10">
+      <Suspense fallback={null}>
+        <ErrorNotice searchParams={searchParams} />
+      </Suspense>
+
+      <h1 className="mb-1 text-2xl font-bold text-neutral-900 dark:text-neutral-100">
+        초대장 만들기
+      </h1>
+      <p className="mb-4 text-sm text-neutral-500">
+        모임 정보를 입력하고 카카오톡으로 공유하세요.
+      </p>
+
+      <form action={createInvitation} className="flex flex-col gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/slowrun-logo.svg"
+          alt="SLOWRUN"
+          className="-mx-2 -mb-3 w-[calc(100%+1rem)] h-auto"
+        />
+        <div>
+          <label className={label} htmlFor="title">모임 이름 *</label>
+          <input id="title" name="title" required className={input} placeholder="토요일 저녁 BBQ" />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="event_at">일시 *</label>
+          <input id="event_at" name="event_at" type="datetime-local" required className={input} />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="capacity">정원 *</label>
+          <input id="capacity" name="capacity" type="number" min={1} required className={input} placeholder="20" />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="place_name">장소</label>
+          <input id="place_name" name="place_name" className={input} placeholder="강남역 근처 OO" />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="place_url">홈페이지 링크</label>
+          <input id="place_url" name="place_url" type="url" className={input} placeholder="https://example.com" />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="place_address">주소</label>
+          <input id="place_address" name="place_address" className={input} placeholder="서울 강남구 ..." />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="image">장소 사진</label>
+          <ImageField className="w-full text-sm" />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="description">안내 메시지</label>
+          <textarea id="description" name="description" rows={3} className={input} placeholder="준비물, 주의사항 등을 적어주세요" />
+        </div>
+
+        {/* 하단 고정 제출 버튼 — 한 화면에 항상 표시 */}
+        <div className="sticky bottom-0 -mx-2 bg-white/95 px-2 pt-2 pb-1 backdrop-blur dark:bg-neutral-950/95">
+          <button
+            type="submit"
+            className="w-full rounded-md bg-yellow-400 py-3 text-base font-bold text-neutral-900 active:bg-yellow-500"
+          >
+            초대장 만들기
+          </button>
+        </div>
+      </form>
+    </main>
+  );
+}
+
+async function ErrorNotice({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  if (!error) return null;
+  return (
+    <p className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950 dark:text-red-300">
+      {errorMessage(error)}
+    </p>
+  );
+}
+
+function errorMessage(code: string): string {
+  switch (code) {
+    case "invalid": return "필수 항목을 확인해주세요.";
+    case "image_type": return "지원하지 않는 이미지 형식입니다.";
+    case "image_size": return "이미지 파일은 15MB 이하여야 합니다.";
+    case "upload": return "이미지 업로드에 실패했습니다.";
+    case "create": return "초대장 생성에 실패했습니다.";
+    default: return "오류가 발생했습니다.";
+  }
+}
