@@ -14,7 +14,7 @@ export default function CreatePage({
   searchParams: Promise<{ error?: string }>;
 }) {
   return (
-    <main className="mx-auto w-full max-w-md px-2 pt-6 pb-10">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-2 pt-6 pb-10">
       <Suspense fallback={null}>
         <ErrorNotice searchParams={searchParams} />
       </Suspense>
@@ -73,8 +73,8 @@ export default function CreatePage({
           <textarea id="description" name="description" rows={3} className={input} placeholder="준비물, 주의사항 등을 적어주세요" />
         </div>
 
-        {/* 하단 고정 제출 버튼 — 한 화면에 항상 표시 */}
-        <div className="sticky bottom-0 -mx-2 bg-white/95 px-2 pt-2 pb-1 backdrop-blur dark:bg-neutral-950/95">
+        {/* 하단 고정 제출 버튼 — 모바일 하단 탭 바 높이만큼 띄움 */}
+        <div className="sticky bottom-[calc(2.8125rem+env(safe-area-inset-bottom))] -mx-2 bg-white/95 px-2 pt-2 pb-1 backdrop-blur dark:bg-neutral-950/95 md:bottom-0">
           <button
             type="submit"
             className="w-full rounded-md bg-yellow-400 py-3 text-base font-bold text-neutral-900 active:bg-yellow-500"

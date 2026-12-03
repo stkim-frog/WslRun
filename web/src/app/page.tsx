@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { connection } from "next/server";
 import { SampleCarousel } from "./sample-carousel";
 import { createServiceClient } from "@/lib/supabase";
@@ -9,7 +8,7 @@ export const instant = false;
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-md px-2 pt-6 pb-10">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-2 pt-6 pb-10">
       {/* 히어로 — 앱 홈 탭과 동일 카피 */}
       <header className="mb-6 text-center">
         <p className="text-[13px] font-extrabold tracking-[0.4em] text-neutral-900 dark:text-neutral-100">
@@ -33,16 +32,6 @@ export default function Home() {
       <Suspense fallback={null}>
         <UpcomingMeetings />
       </Suspense>
-
-      {/* 만들기 CTA — /create 폼으로 이동 */}
-      <div className="sticky bottom-0 -mx-2 mt-8 bg-white/95 px-2 pt-2 pb-1 backdrop-blur dark:bg-neutral-950/95">
-        <Link
-          href="/create"
-          className="block w-full rounded-md bg-yellow-400 py-3 text-center text-base font-bold text-neutral-900 active:bg-yellow-500"
-        >
-          초대장 만들기
-        </Link>
-      </div>
     </main>
   );
 }

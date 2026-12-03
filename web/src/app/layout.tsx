@@ -34,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh flex flex-col">
         <SiteTabs />
         {children}
+        <SiteTabs mobile />
       </body>
     </html>
   );
