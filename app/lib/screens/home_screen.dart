@@ -88,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
               // ── 히어로 — Apple Invites 스타일 중앙 정렬 ──
               const SizedBox(height: 24),
               const Text(
-                'SLOWRUN',
+                'ThinkThenRun',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,

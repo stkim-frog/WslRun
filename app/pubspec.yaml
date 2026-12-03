@@ -68,7 +68,7 @@ flutter:
 
   assets:
     - assets/logo.png
-    - assets/slowrun_logo.png
+    - assets/thinkthenrun_logo.png
     - assets/samples/
     - assets/fonts/GreatVibes.ttf
     - assets/fonts/NanumPenScript.ttf

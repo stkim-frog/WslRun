@@ -12,7 +12,7 @@ export default function Home() {
       {/* 히어로 — 앱 홈 탭과 동일 카피 */}
       <header className="mb-6 text-center">
         <p className="text-[13px] font-extrabold tracking-[0.4em] text-neutral-900 dark:text-neutral-100">
-          SLOWRUN
+          ThinkThenRun
         </p>
         <h1 className="mt-6 text-[26px] font-extrabold leading-snug text-neutral-900 dark:text-neutral-100">
           오프라인 모임의 첫 시작,

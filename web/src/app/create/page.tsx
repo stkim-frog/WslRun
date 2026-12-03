@@ -29,8 +29,8 @@ export default function CreatePage({
       <form action={createInvitation} className="flex flex-col gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/slowrun-logo.svg"
-          alt="SLOWRUN"
+          src="/thinkthenrun-logo.svg"
+          alt="ThinkThenRun"
           className="-mx-2 -mb-3 w-[calc(100%+1rem)] h-auto"
         />
         <div>

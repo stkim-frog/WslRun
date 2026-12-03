@@ -329,7 +329,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Image.asset(
-              'assets/slowrun_logo.png',
+              'assets/thinkthenrun_logo.png',
               width: double.infinity,
               fit: BoxFit.fitWidth,
             ),

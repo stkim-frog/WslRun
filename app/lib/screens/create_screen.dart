@@ -270,7 +270,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 // 브랜드 로고 — 모임 이름 필드와 간격 없이 배치
                 SizedBox(
                   width: double.infinity,
-                  child: Image.asset('assets/slowrun_logo.png'),
+                  child: Image.asset('assets/thinkthenrun_logo.png'),
                 ),
                 TextFormField(
                   controller: _title,

@@ -208,8 +208,8 @@ export default async function InvitationPage({
       <EventCountdown eventAt={invitation.event_at} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/slowrun-logo.svg"
-        alt="SLOWRUN"
+        src="/thinkthenrun-logo.svg"
+        alt="ThinkThenRun"
         className="-mx-2 mb-2 w-[calc(100%+1rem)] h-auto self-start"
       />
       <PlacePhoto
