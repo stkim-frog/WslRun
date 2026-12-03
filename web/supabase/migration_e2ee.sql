@@ -10,6 +10,9 @@
 alter table public.invitation
   add column if not exists place_image_enc_path text;
 
+-- 컬럼 단위 GRANT 방식 테이블 — 신규 컬럼은 자동 권한 부여 안 됨
+grant select (place_image_enc_path) on public.invitation to anon, authenticated;
+
 -- 2) 암호문 전용 private 버킷
 insert into storage.buckets (id, name, public)
 values ('place-images-enc', 'place-images-enc', false)

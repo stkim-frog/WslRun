@@ -46,7 +46,7 @@ revoke select on public.invitation from anon, authenticated;
 grant select (
   id, slug, title, description, event_at,
   place_name, place_address, place_lat, place_lng,
-  place_image_url, place_url, capacity,
+  place_image_url, place_image_enc_path, place_url, capacity,
   share_count, rec_count, created_at
 ) on public.invitation to anon, authenticated;
 
