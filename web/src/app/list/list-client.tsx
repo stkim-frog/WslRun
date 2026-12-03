@@ -5,31 +5,22 @@ import { useEffect, useState, useTransition } from "react";
 import {
   deleteAllInvitations,
   deleteInvitation,
-  getRecommendedInvitations,
+  getRegistryInvitations,
+  setInvitationLocked,
   updateInvitation,
   verifyAdminToken,
-  type RecommendedItem,
+  type RegistryListItem,
 } from "../actions";
 import { ImageField } from "../image-field";
+import { downloadKeyBackup } from "@/lib/key-backup";
+import {
+  getRegistry,
+  removeRegistryEntry,
+  type RegistryEntry,
+} from "@/lib/registry";
 
-export interface ListItem {
-  ref: string;
-  id: string;
-  title: string;
-  description: string | null;
-  eventAt: string;
-  placeName: string | null;
-  placeAddress: string | null;
-  placeUrl: string | null;
-  imageUrl: string | null;
-  capacity: number;
-  shareCount: number;
-  attendCount: number;
-}
-
-const TOKEN_PREFIX = "wslrun_admin:";
 const MASTER_KEY = "wslrun_admin_master";
-const RESPONDED_NAMES_KEY = "wslrun_responded_names";
+const TOKEN_PREFIX = "wslrun_admin:";
 const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
 const label = "block text-sm font-medium mb-1";
@@ -38,13 +29,17 @@ function tokenKey(ref: string) {
   return TOKEN_PREFIX + ref;
 }
 
-export function ListClient({ items }: { items: ListItem[] }) {
+export function ListClient() {
   const [masterToken, setMasterToken] = useState<string | null>(null);
   const [masterInput, setMasterInput] = useState("");
   const [masterPending, startMasterTransition] = useTransition();
   const [deleteAllPending, startDeleteAllTransition] = useTransition();
   const [masterMessage, setMasterMessage] = useState<string | null>(null);
-  const [recommended, setRecommended] = useState<RecommendedItem[]>([]);
+
+  // 폐쇄형 목록 — 기기 로컬 레지스트리 기반
+  const [registry, setRegistry] = useState<RegistryEntry[]>([]);
+  const [items, setItems] = useState<RegistryListItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   // 저장된 마스터 키 복원 (SSR 하이드레이션 불일치를 피해 effect에서 읽음)
   useEffect(() => {
@@ -54,25 +49,40 @@ export function ListClient({ items }: { items: ListItem[] }) {
     return () => clearTimeout(id);
   }, []);
 
-  // 추천 모임 — 이 브라우저에서 응답에 사용한 이름과 함께 참석한 멤버 기준 (앱과 동일)
+  // 레지스트리 → 서버에서 해당 ref들만 조회 → 삭제된 항목은 레지스트리에서 정리
   useEffect(() => {
     let cancelled = false;
-    try {
-      const raw = window.localStorage.getItem(RESPONDED_NAMES_KEY);
-      const names: string[] = raw ? (JSON.parse(raw) as string[]) : [];
-      if (names.length === 0) return;
-      getRecommendedInvitations(names)
-        .then((items) => {
-          if (!cancelled) setRecommended(items);
-        })
-        .catch(() => {});
-    } catch {
-      // 파싱 실패 시 추천만 생략
-    }
+    const load = async () => {
+      const entries = getRegistry();
+      setRegistry(entries);
+      if (entries.length === 0) {
+        setItems([]);
+        setLoading(false);
+        return;
+      }
+      const found = await getRegistryInvitations(entries.map((e) => e.ref));
+      if (cancelled) return;
+      const foundRefs = new Set(found.map((f) => f.ref));
+      const missing = entries.filter((e) => !foundRefs.has(e.ref));
+      if (missing.length > 0) {
+        const keep = entries.filter((e) => foundRefs.has(e.ref));
+        window.localStorage.setItem("wslrun_registry", JSON.stringify(keep));
+        setRegistry(keep);
+      }
+      setItems(found);
+      setLoading(false);
+    };
+    void load();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  function hide(ref: string) {
+    removeRegistryEntry(ref);
+    setRegistry((prev) => prev.filter((e) => e.ref !== ref));
+    setItems((prev) => prev.filter((i) => i.ref !== ref));
+  }
 
   function unlock() {
     const t = masterInput.trim();
@@ -108,40 +118,81 @@ export function ListClient({ items }: { items: ListItem[] }) {
       const result = await deleteAllInvitations(masterToken);
       if (result.ok) {
         setMasterMessage("모든 초대장이 삭제되었습니다.");
+        setItems([]);
+        setRegistry([]);
+        window.localStorage.removeItem("wslrun_registry");
       } else {
         setMasterMessage("전체 삭제에 실패했습니다.");
       }
     });
   }
 
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+
+  function exportKeys() {
+    const total = downloadKeyBackup();
+    setBackupMsg(
+      total > 0
+        ? `백업 파일을 다운로드했습니다. (${total}건)`
+        : "백업할 키가 없습니다.",
+    );
+  }
+
+  const roleOf = (ref: string) =>
+    registry.find((e) => e.ref === ref)?.role ?? "received";
+
   return (
     <div>
+      {/* 키 백업 — 이 기기의 암호화 키/토큰/목록을 파일로 내보내기 (Phase 1) */}
+      <div className="mb-3 rounded-lg border border-neutral-200 p-2.5 dark:border-neutral-700">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-neutral-700 dark:text-neutral-200">
+              🔑 키 백업
+            </p>
+            <p className="mt-0.5 text-[11px] leading-snug text-neutral-400">
+              이 기기의 암호화 키·관리 토큰·초대장 목록을 JSON으로 저장합니다.
+              기기를 바꾸기 전에 반드시 백업하세요.
+            </p>
+          </div>
+          <button
+            onClick={exportKeys}
+            className="shrink-0 rounded-md bg-neutral-800 px-3 py-1.5 text-xs font-bold text-white dark:bg-neutral-200 dark:text-neutral-900"
+          >
+            백업
+          </button>
+        </div>
+        {backupMsg && (
+          <p className="mt-1.5 text-[11px] text-neutral-500">{backupMsg}</p>
+        )}
+      </div>
+
       {/* 마스터 관리자 모드 — 한 번 입력하면 모든 초대장 수정/삭제 가능 */}
       {masterToken ? (
         <div>
-        <div className="mb-1 flex items-center justify-between rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 dark:border-yellow-800 dark:bg-yellow-950/40">
-          <span className="text-xs font-bold text-yellow-700 dark:text-yellow-400">
-            관리자 모드
-          </span>
-          <span className="flex items-center gap-3">
-            <button
-              onClick={deleteAll}
-              disabled={deleteAllPending}
-              className="text-xs font-bold text-red-600 disabled:opacity-40 dark:text-red-400"
-            >
-              {deleteAllPending ? "삭제 중..." : "전체 삭제"}
-            </button>
-            <button
-              onClick={lock}
-              className="text-xs text-neutral-400 underline"
-            >
-              해제
-            </button>
-          </span>
-        </div>
-        {masterMessage && (
-          <p className="mb-3 text-xs text-neutral-500">{masterMessage}</p>
-        )}
+          <div className="mb-1 flex items-center justify-between rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 dark:border-yellow-800 dark:bg-yellow-950/40">
+            <span className="text-xs font-bold text-yellow-700 dark:text-yellow-400">
+              관리자 모드
+            </span>
+            <span className="flex items-center gap-3">
+              <button
+                onClick={deleteAll}
+                disabled={deleteAllPending}
+                className="text-xs font-bold text-red-600 disabled:opacity-40 dark:text-red-400"
+              >
+                {deleteAllPending ? "삭제 중..." : "전체 삭제"}
+              </button>
+              <button
+                onClick={lock}
+                className="text-xs text-neutral-400 underline"
+              >
+                해제
+              </button>
+            </span>
+          </div>
+          {masterMessage && (
+            <p className="mb-3 text-xs text-neutral-500">{masterMessage}</p>
+          )}
         </div>
       ) : (
         <div className="mb-3 rounded-lg border border-neutral-200 p-2.5 dark:border-neutral-700">
@@ -168,78 +219,50 @@ export function ListClient({ items }: { items: ListItem[] }) {
         </div>
       )}
 
-      {items.length === 0 ? (
+      {loading ? (
         <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700">
-          아직 만들어진 초대장이 없습니다.
+          불러오는 중...
+        </p>
+      ) : items.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700">
+          이 기기에 저장된 초대장이 없습니다.
+          <br />
+          초대장 링크를 열면 여기에 자동으로 저장됩니다.
         </p>
       ) : (
         <ul className="space-y-3">
           {items.map((item) => (
-            <InvitationCard key={item.id} item={item} masterToken={masterToken} />
+            <InvitationCard
+              key={item.id}
+              item={item}
+              masterToken={masterToken}
+              role={roleOf(item.ref)}
+              onHide={() => hide(item.ref)}
+              onLockedChange={(locked) =>
+                setItems((prev) =>
+                  prev.map((p) => (p.id === item.id ? { ...p, locked } : p)),
+                )
+              }
+            />
           ))}
         </ul>
-      )}
-
-      {/* 추천 모임 — 내가 응답한 이름과 함께한 멤버가 있는 초대장 (최대 5건) */}
-      {recommended.length > 0 && (
-        <section className="mt-6">
-          <div className="mb-2 flex items-baseline gap-2 px-1">
-            <span className="text-lg">🍞</span>
-            <h2 className="text-[17px] font-bold text-neutral-900 dark:text-neutral-100">
-              추천 모임
-            </h2>
-            <span className="text-[11px] text-neutral-400">
-              내가 응답한 이름과 함께한 멤버 기준
-            </span>
-          </div>
-          <ul className="space-y-3">
-            {recommended.map((r) => (
-              <li key={r.id}>
-                <a
-                  href={`/i/${encodeURIComponent(r.ref)}`}
-                  className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-2.5 dark:border-neutral-700 dark:bg-neutral-900"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-yellow-400/30 text-xl">
-                    🍞
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-neutral-900 dark:text-neutral-100">
-                      {r.title}
-                    </p>
-                    <p className="truncate text-xs text-neutral-500">
-                      {formatEventAt(r.eventAt)}
-                      {r.placeName ? ` · ${r.placeName}` : ""}
-                    </p>
-                    <p className="mt-0.5 text-[11px] font-semibold text-blue-700 dark:text-blue-400">
-                      추천 {r.recCount}회
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-xs text-neutral-400">›</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
     </div>
   );
 }
 
-// '2026. 12. 6 (일) 19:00' — 앱 formatEventAt과 동일 포맷
-function formatEventAt(iso: string): string {
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return "";
-  const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${dt.getFullYear()}. ${dt.getMonth() + 1}. ${dt.getDate()} (${weekdays[dt.getDay()]}) ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
-}
-
 function InvitationCard({
   item,
   masterToken,
+  role,
+  onHide,
+  onLockedChange,
 }: {
-  item: ListItem;
+  item: RegistryListItem;
   masterToken: string | null;
+  role: "made" | "received";
+  onHide: () => void;
+  onLockedChange: (locked: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const when = new Date(item.eventAt).toLocaleString("ko-KR", {
@@ -269,26 +292,49 @@ function InvitationCard({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold">{item.title}</p>
+          <p className="truncate text-sm font-bold">
+            {item.title}
+            {item.locked && (
+              <span className="ml-1 rounded bg-neutral-200 px-1 py-0.5 text-[10px] font-bold text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
+                🔒 잠김
+              </span>
+            )}
+          </p>
           <p className="truncate text-xs text-neutral-500">
             {when}
             {item.placeName ? ` · ${item.placeName}` : ""}
           </p>
           <p className="mt-0.5 text-xs text-neutral-400">
-            참석 {item.attendCount}/{item.capacity}
+            {role === "made" ? "내가 만듦" : "받음"} · 참석 {item.attendCount}/
+            {item.capacity}
             {item.shareCount > 0 && ` · 공유 ${item.shareCount}`}
           </p>
         </div>
         <span className="shrink-0 text-xs text-neutral-400">›</span>
       </a>
       <div className="border-t border-neutral-100 px-2.5 py-1.5 dark:border-neutral-800">
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          className="text-xs font-medium text-neutral-400"
-        >
-          {expanded ? "관리 접기" : "관리 (수정/삭제)"}
-        </button>
-        {expanded && <AdminControls item={item} masterToken={masterToken} />}
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setExpanded((v) => !v)}
+            className="text-xs font-medium text-neutral-400"
+          >
+            {expanded ? "관리 접기" : "관리 (수정/삭제)"}
+          </button>
+          <button
+            onClick={onHide}
+            className="text-xs font-medium text-neutral-400"
+          >
+            목록에서 숨기기
+          </button>
+        </div>
+        {expanded && (
+          <AdminControls
+            item={item}
+            masterToken={masterToken}
+            onChanged={onLockedChange}
+            onDeleted={() => onHide()}
+          />
+        )}
       </div>
     </li>
   );
@@ -297,9 +343,13 @@ function InvitationCard({
 function AdminControls({
   item,
   masterToken,
+  onChanged,
+  onDeleted,
 }: {
-  item: ListItem;
+  item: RegistryListItem;
   masterToken: string | null;
+  onChanged: (locked: boolean) => void;
+  onDeleted: () => void;
 }) {
   const router = useRouter();
   const [token, setToken] = useState("");
@@ -351,6 +401,24 @@ function AdminControls({
     });
   }
 
+  function toggleLock() {
+    if (!authToken) {
+      setMessage("관리자 토큰을 입력해주세요.");
+      return;
+    }
+    startTransition(async () => {
+      const result = await setInvitationLocked(item.ref, authToken, !item.locked);
+      if (result.ok) {
+        onChanged(!item.locked);
+        setMessage(item.locked ? "잠금이 해제되었습니다." : "링크가 잠겼습니다.");
+      } else if (result.reason === "unauthorized") {
+        setMessage("관리자 토큰이 올바르지 않습니다.");
+      } else {
+        setMessage(result.message ?? "처리에 실패했습니다.");
+      }
+    });
+  }
+
   function remove() {
     if (
       !window.confirm(
@@ -362,8 +430,7 @@ function AdminControls({
     startTransition(async () => {
       const result = await deleteInvitation(item.ref, authToken);
       if (result.ok) {
-        setMessage("삭제되었습니다.");
-        router.refresh();
+        onDeleted();
       } else if (result.reason === "unauthorized") {
         setMessage("관리자 토큰이 올바르지 않습니다.");
       } else {
@@ -413,6 +480,13 @@ function AdminControls({
           className="flex-1 rounded-md border border-neutral-300 py-2 text-sm font-bold disabled:opacity-40 dark:border-neutral-600"
         >
           {editing ? "수정 닫기" : "수정"}
+        </button>
+        <button
+          onClick={toggleLock}
+          disabled={pending}
+          className="flex-1 rounded-md border border-neutral-300 py-2 text-sm font-bold disabled:opacity-40 dark:border-neutral-600"
+        >
+          {item.locked ? "잠금 해제" : "링크 잠금"}
         </button>
         <button
           onClick={remove}

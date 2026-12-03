@@ -26,6 +26,7 @@ export function ImageField({
   id = "image",
   keyStorageRef,
   title,
+  mode = "private",
 }: {
   className?: string;
   id?: string;
@@ -33,6 +34,8 @@ export function ImageField({
   keyStorageRef?: string;
   // 폼에 title 필드가 없는 경우(관리자 사진 단독 변경) 워터마크용 모임 이름
   title?: string;
+  // 이미지 경로 — private(기본): E2EE+픽셀화 미리보기 / public: 서버 워터마크 공개 업로드
+  mode?: "private" | "public";
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const urlRef = useRef<HTMLInputElement>(null);
@@ -44,6 +47,7 @@ export function ImageField({
     enc: null,
   });
   const titleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const modeRef = useRef(mode);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -168,81 +172,97 @@ export function ImageField({
     };
   }, [runE2ee]);
 
+  // 선택 파일 처리 — private: E2EE+픽셀화 미리보기 / public: 리사이즈 File(서버 워터마크)
+  const processFile = useCallback(
+    async (file: File) => {
+      setNotice(null);
+      clearHidden();
+      await removeUploaded();
+
+      if (!file.type.startsWith("image/")) {
+        setNotice("이미지 파일만 첨부할 수 있습니다.");
+        setBlocked(false);
+        return;
+      }
+      if (file.size > INPUT_BYTES) {
+        setBlocked(true);
+        setNotice("이미지 파일은 15MB 이하여야 합니다.");
+        window.alert("사진 파일이 너무 큽니다 (15MB 초과).\n더 작은 사진을 선택해주세요.");
+        setBlocked(false);
+        return;
+      }
+
+      // Private 경로 — 암호화+업로드 성공 시 파일 input은 비워 서버에 원본이 전송되지 않음
+      if (modeRef.current === "private") {
+        setBlocked(true);
+        setNotice("사진을 암호화하고 있습니다...");
+        if (await runE2ee(file)) {
+          const input = inputRef.current;
+          if (input) input.value = "";
+          setBlocked(false);
+          setNotice("사진이 암호화되어 안전하게 저장됩니다.");
+          return;
+        }
+      }
+
+      // Public 경로(또는 E2EE 실패 폴백) — 리사이즈 File → 서버 워터마크 공개 업로드
+      try {
+        const resized = await resize(file);
+        const dt = new DataTransfer();
+        dt.items.add(resized);
+        const input = inputRef.current;
+        if (input) input.files = dt.files;
+        const before = Math.round(file.size / 1024);
+        const after = Math.round(resized.size / 1024);
+
+        if (resized.size > MAX_SUBMIT_BYTES) {
+          setBlocked(true);
+          setNotice(`압축 후에도 ${after}KB — 너무 큽니다`);
+          window.alert(
+            "사진을 압축해도 용량이 너무 큽니다.\n더 작은 사진을 선택해주세요.",
+          );
+        } else {
+          setBlocked(false);
+          setNotice(
+            resized.size < file.size
+              ? `업로드 용량: ${before}KB → ${after}KB (자동 압축됨)`
+              : `업로드 용량: ${after}KB`,
+          );
+        }
+      } catch {
+        // 리사이즈 실패 — 원본이 작으면 서버에서 처리, 크면 차단
+        if (file.size > MAX_SUBMIT_BYTES) {
+          setBlocked(true);
+          setNotice("이미지 자동 압축에 실패했고 원본이 너무 큽니다");
+          window.alert(
+            "사진 자동 압축에 실패했고 파일이 너무 큽니다.\n다른 사진을 선택해주세요.",
+          );
+        } else {
+          setBlocked(false);
+          setNotice("이미지 자동 압축에 실패해 원본으로 업로드됩니다.");
+        }
+      }
+    },
+    [clearHidden, removeUploaded, runE2ee],
+  );
+
+  // 모드 전환 — ref 갱신 + 선택된 사진이 있으면 새 경로로 재처리
+  useEffect(() => {
+    modeRef.current = mode;
+    const file = fileRef.current;
+    if (file) void processFile(file);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mode 변경 시에만 재처리
+  }, [mode]);
+
   async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const input = e.target;
     const file = input.files?.[0];
-    setNotice(null);
-    clearHidden();
     fileRef.current = file ?? null;
-    await removeUploaded();
-
     if (!file) {
       setBlocked(false);
       return;
     }
-
-    if (!file.type.startsWith("image/")) {
-      setNotice("이미지 파일만 첨부할 수 있습니다.");
-      input.value = "";
-      fileRef.current = null;
-      setBlocked(false);
-      return;
-    }
-    if (file.size > INPUT_BYTES) {
-      setBlocked(true);
-      setNotice("이미지 파일은 15MB 이하여야 합니다.");
-      window.alert("사진 파일이 너무 큽니다 (15MB 초과).\n더 작은 사진을 선택해주세요.");
-      input.value = "";
-      fileRef.current = null;
-      return;
-    }
-
-    // E2EE 경로 — 암호화+업로드 성공 시 파일 input은 비워 서버에 원본이 전송되지 않음
-    setBlocked(true);
-    setNotice("사진을 암호화하고 있습니다...");
-    if (await runE2ee(file)) {
-      input.value = "";
-      setBlocked(false);
-      setNotice("사진이 암호화되어 안전하게 저장됩니다.");
-      return;
-    }
-
-    // 폴백 — 리사이즈 File 경로 (서버에서 워터마크 후 공개 저장)
-    try {
-      const resized = await resize(file);
-      const dt = new DataTransfer();
-      dt.items.add(resized);
-      input.files = dt.files;
-      const before = Math.round(file.size / 1024);
-      const after = Math.round(resized.size / 1024);
-
-      if (resized.size > MAX_SUBMIT_BYTES) {
-        setBlocked(true);
-        setNotice(`압축 후에도 ${after}KB — 너무 큽니다`);
-        window.alert(
-          "사진을 압축해도 용량이 너무 큽니다.\n더 작은 사진을 선택해주세요.",
-        );
-      } else {
-        setBlocked(false);
-        setNotice(
-          resized.size < file.size
-            ? `업로드 용량: ${before}KB → ${after}KB (자동 압축됨)`
-            : `업로드 용량: ${after}KB`,
-        );
-      }
-    } catch {
-      // 리사이즈 실패 — 원본이 작으면 서버에서 처리, 크면 차단
-      if (file.size > MAX_SUBMIT_BYTES) {
-        setBlocked(true);
-        setNotice("이미지 자동 압축에 실패했고 원본이 너무 큽니다");
-        window.alert(
-          "사진 자동 압축에 실패했고 파일이 너무 큽니다.\n다른 사진을 선택해주세요.",
-        );
-      } else {
-        setBlocked(false);
-        setNotice("이미지 자동 압축에 실패해 원본으로 업로드됩니다.");
-      }
-    }
+    await processFile(file);
   }
 
   return (

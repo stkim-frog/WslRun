@@ -12,19 +12,24 @@ export interface Invitation {
   place_lng: number | null;
   place_image_url: string | null;
   place_image_enc_path?: string | null;
+  response_pubkey?: string | null;
   place_url: string | null;
   capacity: number;
   admin_token: string;
   share_count: number;
   rec_count: number;
+  locked?: boolean;
   created_at: string;
 }
 
 export interface InvitationResponse {
   id: string;
   invitation_id: string;
-  guest_name: string;
-  status: "attend" | "decline" | "maybe";
+  guest_name: string | null;
+  status: "attend" | "decline" | "maybe" | null;
+  ciphertext?: string | null;
+  rsvp_status?: "attend" | "decline" | "maybe" | null;
+  respondent_key?: string | null;
   invited_via: string | null;
   created_at: string;
 }

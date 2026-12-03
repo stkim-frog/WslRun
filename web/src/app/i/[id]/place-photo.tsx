@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { decryptBytes, resolveImageKey } from "@/lib/e2ee";
 
 // 장소 사진 표시 — E2EE 암호문이 있으면 키(#k= fragment 또는 localStorage)로
-// 복호화해 원본(워터마크 포함)을 보여주고, 키가 없으면 공개 미리보기를 표시.
+// 복호화해 원본(워터마크 포함)을 보여주고, 키가 없으면 비공개 일러스트 플레이스홀더.
+// Public 이미지(암호문 없음)만 place_image_url을 그대로 표시 (REQ-035 이미지 2경로).
 export function PlacePhoto({
   encUrl,
   previewUrl,
@@ -57,9 +58,20 @@ export function PlacePhoto({
     };
   }, [encUrl, storageKey]);
 
-  // 복호화 성공 시 원본, 그 외(키 없음/실패/암호문 없음/이미지 교체) 미리보기
-  const showUrl =
-    decrypted && decrypted.encUrl === encUrl ? decrypted.url : previewUrl;
+  // E2EE 이미지 + 키 없음/실패 → 비공개 플레이스홀더 (미리보기 픽셀화본은 OG/카톡 전용)
+  const decryptedOk = decrypted != null && decrypted.encUrl === encUrl;
+  if (encUrl && !decryptedOk) {
+    return (
+      <div
+        className={`${className ?? ""} flex flex-col items-center justify-center gap-1 bg-neutral-100 text-neutral-400 dark:bg-neutral-800`}
+      >
+        <span className="text-2xl">🔒</span>
+        <span className="text-xs font-medium">비공개 사진</span>
+      </div>
+    );
+  }
+
+  const showUrl = decryptedOk ? decrypted!.url : previewUrl;
   if (!showUrl) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element

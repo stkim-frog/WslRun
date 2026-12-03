@@ -43,47 +43,104 @@ int daysUntil(String? iso) {
   return eventDay.difference(today).inDays;
 }
 
-/// 초대장 조회 성공 시 최근 목록에 저장 (ref+제목, 최신순 10개)
-Future<void> recordRecentInvitation(String ref, String title) async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('recent_invites');
-    final list = raw == null
-        ? <Map<String, String>>[]
-        : (jsonDecode(raw) as List)
-              .map((e) => Map<String, String>.from(e as Map))
-              .toList();
-    list.removeWhere((e) => e['ref'] == ref);
-    list.insert(0, {'ref': ref, 'title': title});
-    await prefs.setString('recent_invites', jsonEncode(list.take(10).toList()));
-  } catch (_) {}
-}
+/// 폐쇄형 목록 — 기기 로컬 레지스트리 (REQ-035)
+/// "내가 만든/받은" 초대장만 기록. 서버에는 아무것도 안 올라감.
+/// - received: 링크 열람 즉시 자동 저장 (개별 숨기기 가능)
+/// - made: 초대장 생성 시 기록
+class InviteRegistryEntry {
+  InviteRegistryEntry({
+    required this.ref,
+    required this.title,
+    required this.role,
+    required this.at,
+  });
 
-/// 응답에 사용한 이름 저장 (추천 기능용, 최신순 20개)
-Future<void> recordRespondedName(String name) async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('responded_names');
-    final list = raw == null
-        ? <String>[]
-        : List<String>.from(jsonDecode(raw) as List);
-    list.remove(name);
-    list.insert(0, name);
-    await prefs.setString(
-      'responded_names',
-      jsonEncode(list.take(20).toList()),
+  final String ref;
+  final String title;
+  final String role; // 'made' | 'received'
+  final int at; // epoch ms
+
+  Map<String, dynamic> toJson() => {
+    'ref': ref,
+    'title': title,
+    'role': role,
+    'at': at,
+  };
+
+  static InviteRegistryEntry? fromJson(Map<String, dynamic> j) {
+    final ref = j['ref'] as String?;
+    if (ref == null || ref.isEmpty) return null;
+    return InviteRegistryEntry(
+      ref: ref,
+      title: j['title'] as String? ?? '',
+      role: j['role'] as String? ?? 'received',
+      at: (j['at'] as num?)?.toInt() ?? 0,
     );
-  } catch (_) {}
+  }
 }
 
-/// 응답에 사용한 이름 목록 조회
-Future<List<String>> getRespondedNames() async {
+const _registryKey = 'invite_registry';
+const _registryMax = 100;
+
+Future<List<InviteRegistryEntry>> getRegistry() async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('responded_names');
+    final raw = prefs.getString(_registryKey);
     if (raw == null) return const [];
-    return List<String>.from(jsonDecode(raw) as List);
+    return (jsonDecode(raw) as List)
+        .map((e) => InviteRegistryEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+        .whereType<InviteRegistryEntry>()
+        .toList();
   } catch (_) {
     return const [];
   }
+}
+
+Future<void> _saveRegistry(List<InviteRegistryEntry> entries) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(
+    _registryKey,
+    jsonEncode(entries.map((e) => e.toJson()).toList()),
+  );
+}
+
+/// 링크 열람/생성 시 기록 — 같은 ref는 role 승격(made>received) + 최신순
+Future<void> recordRegistryVisit(
+  String ref,
+  String title, {
+  String role = 'received',
+}) async {
+  if (ref.isEmpty) return;
+  try {
+    final list = await getRegistry();
+    String? prevRole;
+    for (final e in list) {
+      if (e.ref == ref) {
+        prevRole = e.role;
+        break;
+      }
+    }
+    final effectiveRole =
+        role == 'made' || prevRole == 'made' ? 'made' : 'received';
+    list.removeWhere((e) => e.ref == ref);
+    list.insert(
+      0,
+      InviteRegistryEntry(
+        ref: ref,
+        title: title,
+        role: effectiveRole,
+        at: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+    await _saveRegistry(list.take(_registryMax).toList());
+  } catch (_) {}
+}
+
+/// 보관함에서 개별 숨기기 — 서버 데이터는 건드리지 않음
+Future<void> removeRegistryEntry(String ref) async {
+  try {
+    final list = await getRegistry();
+    list.removeWhere((e) => e.ref == ref);
+    await _saveRegistry(list);
+  } catch (_) {}
 }

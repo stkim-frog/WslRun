@@ -1,8 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../key_backup.dart';
 import '../theme.dart';
 import '../util.dart';
 import 'detail_screen.dart';
@@ -19,8 +19,9 @@ class InvitationListScreen extends StatefulWidget {
 }
 
 class _InvitationListScreenState extends State<InvitationListScreen> {
+  // 폐쇄형 목록 — 기기 로컬 레지스트리의 "내가 만든/받은" 초대장만 표시 (REQ-035)
+  List<InviteRegistryEntry> _entries = [];
   List<Map<String, dynamic>> _invitations = [];
-  List<Map<String, dynamic>> _recommended = [];
   Map<String, int> _attendeeCounts = {};
   bool _loading = true;
 
@@ -46,89 +47,128 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   Future<void> _loadInvitations() async {
     try {
       final client = Supabase.instance.client;
-      final data = await client
-          .from('invitation')
-          .select(
-            'id,slug,title,event_at,place_name,capacity,place_image_url,share_count,created_at',
-          )
-          .order('created_at', ascending: false)
-          .limit(50);
-      // 정렬: 공유 수 많은 순 → 최신 생성순
-      final invitations = List<Map<String, dynamic>>.from(data as List)
-        ..sort((a, b) {
-          final sc = ((b['share_count'] as int?) ?? 0).compareTo(
-            (a['share_count'] as int?) ?? 0,
-          );
-          if (sc != 0) return sc;
-          return (b['created_at'] as String? ?? '').compareTo(
-            a['created_at'] as String? ?? '',
-          );
-        });
-      final responses = await client
-          .from('response')
-          .select('invitation_id,status');
-      final counts = <String, int>{};
-      for (final r in responses as List) {
-        if (r['status'] != 'attend') continue;
-        final id = r['invitation_id'] as String;
-        counts[id] = (counts[id] ?? 0) + 1;
+      final entries = await getRegistry();
+      _entries = entries;
+      if (entries.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _invitations = [];
+            _attendeeCounts = {};
+            _loading = false;
+          });
+        }
+        return;
       }
 
-      // 추천 모임 — 내가 응답한 이름과 함께 참석한 멤버가 있는 초대장
-      final names = await getRespondedNames();
-      var recommended = <Map<String, dynamic>>[];
-      if (names.isNotEmpty) {
-        final matched = await client
-            .from('response')
-            .select('invitation_id,guest_name')
-            .eq('status', 'attend')
-            .inFilter('guest_name', names);
-        final byInv = <String, Set<String>>{};
-        for (final r in matched as List) {
-          final iid = r['invitation_id'] as String;
-          (byInv[iid] ??= <String>{}).add(r['guest_name'] as String);
+      final refs = entries.map((e) => e.ref).toList();
+      final uuidRefs = refs.where(uuidRe.hasMatch).toList();
+      const cols =
+          'id,slug,title,event_at,place_name,capacity,place_image_url,'
+          'share_count,created_at,locked';
+      const colsNoLock =
+          'id,slug,title,event_at,place_name,capacity,place_image_url,'
+          'share_count,created_at';
+      Future<List<dynamic>> fetch(String selectCols) => Future.wait([
+        client.from('invitation').select(selectCols).inFilter('slug', refs),
+        if (uuidRefs.isNotEmpty)
+          client.from('invitation').select(selectCols).inFilter('id', uuidRefs),
+      ]);
+      // slug 기준 + uuid 기준 병렬 조회 후 id 기준 병합
+      // locked 컬럼 미적용 환경은 locked 제외로 재조회
+      List<dynamic> results;
+      try {
+        results = await fetch(cols);
+      } catch (_) {
+        results = await fetch(colsNoLock);
+      }
+      var rows = <Map<String, dynamic>>[];
+      for (final r in results) {
+        rows.addAll(List<Map<String, dynamic>>.from(r as List));
+      }
+
+      // 레지스트리에 있지만 서버에 없는 항목(삭제됨)은 레지스트리에서 정리
+      final foundRefs = rows
+          .map((r) => (r['slug'] ?? r['id']) as String)
+          .toSet();
+      final missing = entries.where((e) => !foundRefs.contains(e.ref));
+      if (missing.isNotEmpty) {
+        for (final m in missing) {
+          await removeRegistryEntry(m.ref);
         }
-        if (byInv.isNotEmpty) {
-          final recData = await client
-              .from('invitation')
-              .select(
-                'id,slug,title,event_at,place_name,capacity,place_image_url,rec_count,created_at',
-              )
-              .inFilter('id', byInv.keys.toList())
-              .order('created_at', ascending: false)
-              .limit(20);
-          recommended = List<Map<String, dynamic>>.from(recData as List)
-            ..sort((a, b) {
-              final ma = (byInv[a['id']] as Set?)?.length ?? 0;
-              final mb = (byInv[b['id']] as Set?)?.length ?? 0;
-              if (ma != mb) return mb.compareTo(ma);
-              return (b['created_at'] as String? ?? '').compareTo(
-                a['created_at'] as String? ?? '',
-              );
-            });
-          recommended = recommended.take(5).toList();
-          // 추천 노출 카운트 증가 (실패해도 목록 표시는 진행)
-          final ids = recommended.map((e) => e['id'] as String).toList();
-          if (ids.isNotEmpty) {
-            unawaited(
-              client
-                  .rpc('bump_rec_count', params: {'p_ids': ids})
-                  .then((_) {}, onError: (_) {}),
-            );
-          }
+        _entries = entries.where((e) => foundRefs.contains(e.ref)).toList();
+      }
+
+      // 참석자 수 — E2EE 응답은 rsvp_status, 레거시는 status
+      final ids = rows.map((r) => r['id'] as String).toList();
+      final counts = <String, int>{};
+      if (ids.isNotEmpty) {
+        final responses = await client
+            .from('response')
+            .select('invitation_id,rsvp_status,status')
+            .inFilter('invitation_id', ids);
+        for (final r in responses as List) {
+          if ((r['rsvp_status'] ?? r['status']) != 'attend') continue;
+          final id = r['invitation_id'] as String;
+          counts[id] = (counts[id] ?? 0) + 1;
         }
       }
+
+      // 레지스트리 최신순 유지 (서버 정렬 대신 저장 순서 사용)
+      final order = {for (var i = 0; i < _entries.length; i++) _entries[i].ref: i};
+      rows.sort((a, b) {
+        final ra = (a['slug'] ?? a['id']) as String;
+        final rb = (b['slug'] ?? b['id']) as String;
+        return (order[ra] ?? 9999).compareTo(order[rb] ?? 9999);
+      });
 
       if (mounted) {
         setState(() {
-          _invitations = invitations;
-          _recommended = recommended;
+          _invitations = rows;
           _attendeeCounts = counts;
           _loading = false;
         });
       }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  String _roleOf(String ref) {
+    for (final e in _entries) {
+      if (e.ref == ref) return e.role;
+    }
+    return 'received';
+  }
+
+  Future<void> _hide(String ref) async {
+    await removeRegistryEntry(ref);
+    if (mounted) _loadInvitations();
+  }
+
+  /// 키 백업 — JSON 파일 생성 후 공유 시트로 저장 위치 선택
+  Future<void> _exportKeys() async {
+    try {
+      final result = await exportKeyBackup();
+      if (!mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(result.file.path)]),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.itemCount > 0
+                ? '백업 파일이 생성되었습니다. (${result.itemCount}건)'
+                : '백업할 키가 없습니다.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('백업 파일 생성에 실패했습니다.')),
+        );
+      }
     }
   }
 
@@ -197,6 +237,52 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
+                // 키 백업 — 이 기기의 암호화 키/토큰/목록을 파일로 내보내기 (Phase 1)
+                AppCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '🔑 키 백업',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: kText,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              '암호화 키·관리 토큰·초대장 목록을 JSON으로 저장합니다. 기기를 바꾸기 전에 백업하세요.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.4,
+                                color: kSubText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton(
+                        onPressed: _exportKeys,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        child: const Text('백업', style: TextStyle(fontSize: 13)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 if (_loading)
                   const Padding(
                     padding: EdgeInsets.all(32),
@@ -208,8 +294,9 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                       padding: EdgeInsets.all(24),
                       child: Center(
                         child: Text(
-                          '등록된 초대장이 없습니다.',
-                          style: TextStyle(color: kSubText),
+                          '이 기기에 저장된 초대장이 없습니다.\n초대장 링크를 열면 여기에 자동으로 저장됩니다.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: kSubText, fontSize: 13),
                         ),
                       ),
                     ),
@@ -219,40 +306,11 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                     _InvitationCard(
                       invitation: inv,
                       attendeeCount: _attendeeCounts[inv['id']] ?? 0,
+                      role: _roleOf((inv['slug'] ?? inv['id']) as String),
+                      onHide: () =>
+                          _hide((inv['slug'] ?? inv['id']) as String),
                       onTap: () => _open((inv['slug'] ?? inv['id']) as String),
                     ),
-                // 추천 모임 — 함께한 멤버가 있는 초대장 (최대 5건)
-                if (_recommended.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      children: [
-                        const Text('🍞', style: TextStyle(fontSize: 18)),
-                        const SizedBox(width: 6),
-                        const Text(
-                          '추천 모임',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: kText,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '내가 응답한 이름과 함께한 멤버 기준',
-                          style: TextStyle(fontSize: 11, color: kSubText),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  for (final r in _recommended)
-                    _RecommendedCard(
-                      invitation: r,
-                      onTap: () => _open((r['slug'] ?? r['id']) as String),
-                    ),
-                ],
               ],
             ),
           ),
@@ -262,16 +320,20 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   }
 }
 
-/// 초대장 카드 — 썸네일 + 제목 + 부제
+/// 초대장 카드 — 썸네일 + 제목 + 부제 + 역할/잠금 표시 + 숨기기
 class _InvitationCard extends StatelessWidget {
   const _InvitationCard({
     required this.invitation,
     required this.attendeeCount,
+    required this.role,
+    required this.onHide,
     required this.onTap,
   });
 
   final Map<String, dynamic> invitation;
   final int attendeeCount;
+  final String role;
+  final VoidCallback onHide;
   final VoidCallback onTap;
 
   @override
@@ -279,6 +341,7 @@ class _InvitationCard extends StatelessWidget {
     final imageUrl = invitation['place_image_url'] as String?;
     final capacity = invitation['capacity'];
     final shareCount = invitation['share_count'] as int? ?? 0;
+    final locked = invitation['locked'] == true;
     final subtitle = [
       formatEventAt(invitation['event_at'] as String?),
       invitation['place_name'] as String? ?? '',
@@ -286,55 +349,82 @@ class _InvitationCard extends StatelessWidget {
       if (shareCount > 0) '공유 $shareCount',
     ].where((s) => s.isNotEmpty).join(' · ');
 
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(kRadiusCard),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              // 썸네일 또는 플레이스홀더
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: imageUrl != null
-                    ? Image.network(
-                        imageUrl,
-                        width: 56,
-                        height: 56,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _placeholder(),
-                      )
-                    : _placeholder(),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      invitation['title'] as String? ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: kText,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, color: kSubText),
-                    ),
-                  ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(kRadiusCard),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                // 썸네일 또는 플레이스홀더
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: imageUrl != null
+                      ? Image.network(
+                          imageUrl,
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => _placeholder(),
+                        )
+                      : _placeholder(),
                 ),
-              ),
-              const Icon(Icons.chevron_right, color: kSubText),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              invitation['title'] as String? ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: kText,
+                              ),
+                            ),
+                          ),
+                          if (locked)
+                            const Padding(
+                              padding: EdgeInsets.only(left: 4),
+                              child: Text('🔒', style: TextStyle(fontSize: 12)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, color: kSubText),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${role == 'made' ? '내가 만듦' : '받음'}'
+                        '${locked ? ' · 잠김' : ''}',
+                        style: const TextStyle(fontSize: 11, color: kSubText),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.visibility_off_outlined,
+                      size: 18, color: kSubText),
+                  tooltip: '목록에서 숨기기',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onHide,
+                ),
+                const Icon(Icons.chevron_right, color: kSubText),
+              ],
+            ),
           ),
         ),
       ),
@@ -347,85 +437,6 @@ class _InvitationCard extends StatelessWidget {
       height: 56,
       color: kLine,
       child: const Icon(Icons.event_outlined, color: kSubText),
-    );
-  }
-}
-
-/// 추천 모임 카드 — 빵 아이콘 + 추천 회수 표시
-class _RecommendedCard extends StatelessWidget {
-  const _RecommendedCard({required this.invitation, required this.onTap});
-
-  final Map<String, dynamic> invitation;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final recCount = invitation['rec_count'] as int? ?? 0;
-    final subtitle = [
-      formatEventAt(invitation['event_at'] as String?),
-      invitation['place_name'] as String? ?? '',
-    ].where((s) => s.isNotEmpty).join(' · ');
-
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(kRadiusCard),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              // 빵 아이콘 (추천 표시)
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: kYellow.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Center(
-                  child: Text('🍞', style: TextStyle(fontSize: 20)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      invitation['title'] as String? ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: kText,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: kSubText),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '추천 $recCount회',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.blue.shade700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: kSubText),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

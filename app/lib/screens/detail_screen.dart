@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../e2ee.dart';
 import '../image_crypto.dart';
+import '../resp_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
 import 'admin_screen.dart';
@@ -27,7 +28,6 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   final _nameController = TextEditingController();
   Map<String, dynamic>? _inv;
   List<dynamic> _responses = [];
-  List<dynamic> _related = [];
   final Map<String, int> _repeatCounts = {};
   bool _loading = true;
   bool _submitting = false;
@@ -36,6 +36,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   String _response = '';
   int _attendeeCount = 0;
   Uint8List? _decryptedImage;
+  // E2EE 응답 복호화 결과 — index → {a: 별명, s: status} (개인키 있는 기기만)
+  final Map<int, Map<String, String>> _decryptedResp = {};
 
   @override
   void initState() {
@@ -58,14 +60,22 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       final client = Supabase.instance.client;
       final ref = widget.invitationId;
       // admin_token은 anon SELECT 권한이 없음 — 필수 컬럼만 명시 조회 (select * 금지)
-      final columns =
+      // locked 컬럼은 폐쇄형 마이그레이션 이후 존재 — 미적용 환경은 재조회로 폴백
+      var columns =
           'id,slug,title,description,event_at,place_name,place_address,'
-          'place_image_url,place_image_enc_path,place_url,capacity,'
-          'share_count,rec_count,created_at';
-      final query = uuidRe.hasMatch(ref)
+          'place_image_url,place_image_enc_path,response_pubkey,place_url,'
+          'capacity,share_count,rec_count,locked,created_at';
+      var query = uuidRe.hasMatch(ref)
           ? client.from('invitation').select(columns).eq('id', ref)
           : client.from('invitation').select(columns).eq('slug', ref);
-      final data = await query.maybeSingle();
+      var data = await query.maybeSingle();
+      if (data == null && columns.contains('locked')) {
+        columns = columns.replaceAll(',locked', '');
+        query = uuidRe.hasMatch(ref)
+            ? client.from('invitation').select(columns).eq('id', ref)
+            : client.from('invitation').select(columns).eq('slug', ref);
+        data = await query.maybeSingle();
+      }
       if (data == null) {
         setState(() {
           _error = '초대장을 찾을 수 없습니다.';
@@ -75,44 +85,27 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       }
       final responses = await client
           .from('response')
-          .select('guest_name,status')
+          .select('guest_name,status,ciphertext,rsvp_status,created_at')
           .eq('invitation_id', data['id']);
+      // 정원 집계 — E2EE 응답은 rsvp_status, 레거시 평문 응답은 status
       final att = (responses as List)
-          .where((r) => r['status'] == 'attend')
+          .where((r) => (r['rsvp_status'] ?? r['status']) == 'attend')
           .length;
 
-      // 관련 모임 추천 — 같은 장소 우선, 이후 일시 가까운 순 최대 3건
-      final since = DateTime.now()
-          .subtract(const Duration(days: 7))
-          .toIso8601String();
-      final candidates = await client
-          .from('invitation')
-          .select('id,slug,title,event_at,place_name,place_image_url')
-          .neq('id', data['id'])
-          .gte('event_at', since)
-          .order('event_at')
-          .limit(50);
-      final invEventAt =
-          DateTime.tryParse(data['event_at'] as String? ?? '') ??
-          DateTime.now();
-      final scored =
-          (candidates as List).map((c) {
-            final samePlace =
-                (data['place_name'] as String?)?.trim().toLowerCase() ==
-                    (c['place_name'] as String?)?.trim().toLowerCase() &&
-                (data['place_name'] as String?)?.trim().isNotEmpty == true;
-            final cEventAt =
-                DateTime.tryParse(c['event_at'] as String? ?? '') ??
-                DateTime.now();
-            final diffDays = cEventAt.difference(invEventAt).inHours.abs() / 24;
-            return {'row': c, 'score': (samePlace ? 1000 : 0) - diffDays};
-          }).toList()..sort(
-            (a, b) => (b['score'] as num).compareTo(a['score'] as num),
-          );
-      final related = scored
-          .take(3)
-          .map((e) => e['row'] as Map<String, dynamic>)
-          .toList();
+      // E2EE 응답 복호화 — 이 기기에 개인키가 있을 때만 (생성자 기기)
+      final decryptedResp = <int, Map<String, String>>{};
+      final respPub = data['response_pubkey'] as String?;
+      if (respPub != null && respPub.isNotEmpty) {
+        final priv = await loadResponseKey(data['id'] as String);
+        if (priv != null) {
+          for (var i = 0; i < responses.length; i++) {
+            final ct = responses[i]['ciphertext'] as String?;
+            if (ct == null) continue;
+            final d = await decryptResponse(priv, ct);
+            if (d != null) decryptedResp[i] = d;
+          }
+        }
+      }
 
       // 재참여 멤버 — 이 초대장 응답자 중 다른 모임에도 참석한 사람
       final names = (responses as List)
@@ -139,16 +132,24 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       }
 
       setState(() {
-        _inv = Map<String, dynamic>.from(data);
+        _inv = Map<String, dynamic>.from(data as Map);
         _responses = responses;
-        _related = related;
         _repeatCounts
           ..clear()
           ..addAll(repeat);
+        _decryptedResp
+          ..clear()
+          ..addAll(decryptedResp);
         _attendeeCount = att;
         _loading = false;
       });
-      unawaited(recordRecentInvitation(ref, data['title'] as String? ?? ''));
+      unawaited(
+        recordRegistryVisit(
+          ref,
+          data['title'] as String? ?? '',
+          role: 'received',
+        ),
+      );
       unawaited(_loadDecryptedImage(data));
     } catch (_) {
       setState(() {
@@ -181,7 +182,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     if (_inv == null || _submitting) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _responseMessage = '이름을 입력하세요.');
+      setState(() => _responseMessage = '별명을 입력하세요.');
       return;
     }
     setState(() {
@@ -190,17 +191,39 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     });
     try {
       final client = Supabase.instance.client;
-      final result = await client.rpc(
-        'respond_to_invitation_v2',
-        params: {
-          'p_invitation': _inv!['id'],
-          'p_name': name,
-          'p_status': response,
-          'p_invited_via': 'app',
-        },
-      );
+      final respPub = _inv!['response_pubkey'] as String?;
+      Map? result;
+      if (respPub != null && respPub.isNotEmpty) {
+        // E2EE 응답 — {별명,status}를 초대자 공개키로 암호화, 공개 플래그만 평문
+        final ciphertext = await encryptResponse(respPub, {
+          'a': name,
+          's': response,
+        });
+        result = await client.rpc(
+          'respond_to_invitation_v3',
+          params: {
+            'p_invitation': _inv!['id'],
+            'p_ciphertext': ciphertext,
+            'p_rsvp_status': response,
+            'p_respondent_key': await getOrCreateRespondentKey(
+              _inv!['id'] as String,
+            ),
+            'p_invited_via': 'app',
+          },
+        );
+      } else {
+        // 레거시 초대장(공개키 미등록) — 평문 응답 폴백
+        result = await client.rpc(
+          'respond_to_invitation_v2',
+          params: {
+            'p_invitation': _inv!['id'],
+            'p_name': name,
+            'p_status': response,
+            'p_invited_via': 'app',
+          },
+        );
+      }
       if (result is Map && result['ok'] == true) {
-        unawaited(recordRespondedName(name));
         setState(() {
           _responseMessage = '응답이 등록되었습니다.';
           _nameController.clear();
@@ -215,6 +238,17 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  /// 응답 표시용 {a: 별명, s: status} — E2EE는 복호화 결과, 레거시는 평문.
+  /// 복호화 불가한 암호문 행은 null (비공개 원칙 — 목록 미노출).
+  Map<String, String>? _displayResponse(int i) {
+    final d = _decryptedResp[i];
+    if (d != null) return d;
+    final r = _responses[i] as Map;
+    final name = r['guest_name'] as String?;
+    if (name == null || name.trim().isEmpty) return null;
+    return {'a': name, 's': (r['status'] ?? 'maybe') as String};
   }
 
   /// 우상단 "..." → 관리자 화면 (수정/삭제). 저장/삭제 후 돌아오면 목록 갱신
@@ -236,6 +270,59 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       _load();
     }
   }
+
+  /// Private(E2EE) 이미지가 있으면 카톡 미리보기 포함 여부를 묻는다 (REQ-035 2단계).
+  /// true=픽셀화+워터마크 미리보기 사용, false/취소=일러스트(og-default) 사용.
+  Future<Uri?> _kakaoImageUri(Map<String, dynamic> inv) async {
+    final encPath = inv['place_image_enc_path'] as String?;
+    final isPrivate = encPath != null && encPath.isNotEmpty;
+    if (!isPrivate) {
+      final u = inv['place_image_url'] as String?;
+      return u != null ? Uri.tryParse(u) : null;
+    }
+    if (!mounted) return null;
+    final include = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('비공개 사진 미리보기'),
+        content: const Text(
+          '이 초대장에는 비공개 사진이 있습니다.\n'
+          '카톡에 픽셀화+워터마크 미리보기를 포함할까요?\n\n'
+          '포함하지 않으면 일러스트 이미지가 표시됩니다.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('포함 안 함'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('미리보기 포함'),
+          ),
+        ],
+      ),
+    );
+    if (include == true) {
+      final u = inv['place_image_url'] as String?;
+      if (u != null) return Uri.tryParse(u);
+    }
+    // 안전 모드 — 일러스트 플레이스홀더 (웹 OG 기본 이미지와 동일)
+    final client = Supabase.instance.client;
+    return Uri.tryParse(
+      client.storage.from(publicBucket).getPublicUrl('og-default.png'),
+    );
+  }
+
+  /// 히어로 이미지 표시 여부 — Public이거나 복호화 성공 시에만 실제 이미지
+  bool get _showHeroImage =>
+      _decryptedImage != null ||
+      (_inv?['place_image_url'] != null &&
+          ((_inv?['place_image_enc_path'] as String?)?.isEmpty ?? true));
+
+  /// Private 이미지 + 키 없음 → 비공개 플레이스홀더 표시
+  bool get _showPrivatePlaceholder =>
+      _decryptedImage == null &&
+      (_inv?['place_image_enc_path'] as String?)?.isNotEmpty == true;
 
   Future<void> _share() async {
     final inv = _inv!;
@@ -262,12 +349,12 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         if (info.isNotEmpty) info,
         if (description != null && description.isNotEmpty) '안내: $description',
       ].join('\n');
-      final imageUrl = inv['place_image_url'] as String?;
+      final imageUrl = await _kakaoImageUri(inv);
       final template = FeedTemplate(
         content: Content(
           title: inv['title'] as String? ?? '오프라인 초대장',
           description: descLines.isEmpty ? null : descLines,
-          imageUrl: imageUrl != null ? Uri.parse(imageUrl) : null,
+          imageUrl: imageUrl,
           link: Link(
             webUrl: Uri.parse(shareUrl),
             mobileWebUrl: Uri.parse(shareUrl),
@@ -328,10 +415,15 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Image.asset(
-              'assets/thinkthenrun_logo.png',
-              width: double.infinity,
-              fit: BoxFit.fitWidth,
+            child: const Text(
+              '안심 모바일 초대장',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
+                color: kInk,
+              ),
             ),
           ),
           if (eventAt != null)
@@ -414,8 +506,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          // 히어로 이미지 — E2EE 복호화 성공 시 원본, 아니면 공개 미리보기
-          if (_decryptedImage != null || imageUrl != null)
+          // 히어로 이미지 — Private(E2EE)은 키 보유 시에만 원본,
+          // 키 없으면 비공개 플레이스홀더. Public 이미지만 미리보기 URL 표시.
+          if (_showHeroImage || _showPrivatePlaceholder) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(kRadiusCard),
               child: _decryptedImage != null
@@ -426,16 +519,33 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     )
-                  : Image.network(
-                      imageUrl!,
-                      height: 200,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
+                  : _showHeroImage
+                      ? Image.network(
+                          imageUrl!,
+                          height: 200,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        )
+                      : Container(
+                          height: 200,
+                          width: double.infinity,
+                          color: kLine,
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.lock_outline, size: 36, color: kSubText),
+                              SizedBox(height: 8),
+                              Text(
+                                '비공개 사진',
+                                style: TextStyle(color: kSubText, fontSize: 14),
+                              ),
+                            ],
+                          ),
+                        ),
             ),
-          if (_decryptedImage != null || imageUrl != null)
             const SizedBox(height: 16),
+          ],
           // 제목 + 상태 뱃지
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -560,57 +670,86 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                 ),
                 if (_responses.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  for (final r in _responses)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.person_outline,
-                            size: 16,
-                            color: kSubText,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              r['guest_name'] as String? ?? '',
-                              style: const TextStyle(fontSize: 14),
+                  // E2EE 응답은 개인키 보유 기기에서만 복호화 표시 —
+                  // 그 외(암호문만 있는 행)는 목록에 노출하지 않음
+                  for (var i = 0; i < _responses.length; i++)
+                    if (_displayResponse(i) case final d?)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.person_outline,
+                              size: 16,
+                              color: kSubText,
                             ),
-                          ),
-                          if ((_repeatCounts[r['guest_name'] as String?] ?? 0) >
-                              1)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
+                            const SizedBox(width: 6),
+                            Expanded(
                               child: Text(
-                                '${_repeatCounts[r['guest_name'] as String?]}회',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.blue.shade700,
-                                ),
+                                d['a']!,
+                                style: const TextStyle(fontSize: 14),
                               ),
                             ),
-                          Text(
-                            switch (r['status']) {
-                              'attend' => '참석',
-                              'maybe' => '미정',
-                              _ => '불참',
-                            },
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: r['status'] == 'attend'
-                                  ? Colors.green.shade700
-                                  : kSubText,
-                              fontWeight: FontWeight.w600,
+                            if ((_repeatCounts[d['a']!] ?? 0) > 1)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: Text(
+                                  '${_repeatCounts[d['a']!]}회',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.blue.shade700,
+                                  ),
+                                ),
+                              ),
+                            Text(
+                              switch (d['s']) {
+                                'attend' => '참석',
+                                'maybe' => '미정',
+                                _ => '불참',
+                              },
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: d['s'] == 'attend'
+                                    ? Colors.green.shade700
+                                    : kSubText,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
                 ],
               ],
             ),
           ),
           const SizedBox(height: 14),
+          // 링크 잠금 — 응답/공유 숨기고 안내만 표시 (관리자는 "..."에서 해제)
+          if (inv['locked'] == true)
+            const AppCard(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Text('🔒', style: TextStyle(fontSize: 28)),
+                    SizedBox(height: 8),
+                    Text(
+                      '이 초대장은 잠겨 있습니다',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      '주최자가 링크를 일시 중지했습니다.\n다시 열리면 이 링크로 확인할 수 있습니다.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: kSubText),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else ...[
           // 응답 카드
           AppCard(
             child: Column(
@@ -620,10 +759,23 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                   '참석 응답',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
+                if ((_inv?['response_pubkey'] as String?)?.isNotEmpty ??
+                    false) ...[
+                  const SizedBox(height: 6),
+                  const Text(
+                    '🔒 별명과 참석 여부는 암호화되어 초대자에게만 공개됩니다.',
+                    style: TextStyle(fontSize: 12, color: kSubText),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 TextField(
                   controller: _nameController,
-                  decoration: fieldDecoration('이름'),
+                  decoration: fieldDecoration(
+                    ((_inv?['response_pubkey'] as String?)?.isNotEmpty ??
+                            false)
+                        ? '별명'
+                        : '이름',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 SegmentedButton<String>(
@@ -694,99 +846,6 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             label: const Text('공유하기'),
             style: secondaryButtonStyle(),
           ),
-          // 관련 모임 추천
-          if (_related.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            const Text(
-              '이런 모임도 있어요',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: kSubText,
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final r in _related)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppCard(
-                  padding: EdgeInsets.zero,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(kRadiusCard),
-                    onTap: () {
-                      final rid = (r['slug'] ?? r['id']) as String;
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              InvitationDetailScreen(invitationId: rid),
-                        ),
-                      );
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          if (r['place_image_url'] != null)
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.network(
-                                r['place_image_url'] as String,
-                                width: 48,
-                                height: 48,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
-                                    const SizedBox(width: 48, height: 48),
-                              ),
-                            )
-                          else
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: kYellow.withValues(alpha: 0.3),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(
-                                Icons.directions_run,
-                                color: kText,
-                              ),
-                            ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  r['title'] as String? ?? '',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                Text(
-                                  [
-                                    formatEventAt(r['event_at'] as String?),
-                                    r['place_name'] as String? ?? '',
-                                  ].where((s) => s.isNotEmpty).join(' · '),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: kSubText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right, color: kSubText),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
           ],
         ],
       ),

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase";
 import { findInvitationByRef } from "@/lib/slug";
@@ -7,6 +8,7 @@ import { ShareButton } from "./share-button";
 import { AdminPanel } from "./admin-panel";
 import { EventCountdown } from "./countdown";
 import { PlacePhoto } from "./place-photo";
+import { VisitRecorder } from "./visit-recorder";
 
 // 초대장 데이터는 요청 시점에 DB에서 읽는 동적 라우트 — 블로킹 렌더 허용
 export const instant = false;
@@ -43,19 +45,29 @@ export async function generateMetadata({
     "://www.",
     "://",
   );
-  const image = inv.place_image_url
+  // Private(E2EE) 이미지는 OG/카톡에 일러스트만 — 픽셀화 미리보기는
+  // "미리보기 허용" 공유 시에만 사용 (REQ-035 카톡 2단계)
+  const isPrivateImage = !!inv.place_image_enc_path;
+  const image = isPrivateImage
     ? {
-        // 카카오 OG 실험: Supabase 직접 URL (프록시 경유 시 이미지 fetch 실패 의심)
-        url: inv.place_image_url,
-        alt: inv.title,
-      }
-    : {
-        // 기본 이미지는 Supabase Storage 직접 URL — www 도메인은 카카오 이미지 fetch 실패
         url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/place-images/og-default.png`,
         width: 1200,
         height: 630,
-        alt: inv.title,
-      };
+        alt: "비공개 사진이 포함된 초대장",
+      }
+    : inv.place_image_url
+      ? {
+          // 카카오 OG 실험: Supabase 직접 URL (프록시 경유 시 이미지 fetch 실패 의심)
+          url: inv.place_image_url,
+          alt: inv.title,
+        }
+      : {
+          // 기본 이미지는 Supabase Storage 직접 URL — www 도메인은 카카오 이미지 fetch 실패
+          url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/place-images/og-default.png`,
+          width: 1200,
+          height: 630,
+          alt: inv.title,
+        };
 
   return {
     title,
@@ -97,73 +109,19 @@ export default async function InvitationPage({
     }
   }
 
-  const [{ data: responses }, { data: candidates }] = await Promise.all([
-    supabase
-      .from("response")
-      .select("guest_name,status")
-      .eq("invitation_id", invitation.id),
-    supabase
-      .from("invitation")
-      .select("id,slug,title,event_at,place_name,place_image_url")
-      .neq("id", invitation.id)
-      .gte(
-        "event_at",
-        // eslint-disable-next-line react-hooks/purity -- 서버 컴포넌트 데이터 조회용 현재 시각
-        new Date(Date.now() - 7 * 86400000).toISOString(),
-      )
-      .order("event_at", { ascending: true })
-      .limit(50),
-  ]);
+  const { data: responses } = await supabase
+    .from("response")
+    .select("guest_name,status,ciphertext,rsvp_status,created_at")
+    .eq("invitation_id", invitation.id);
   const counts = { attend: 0, decline: 0, maybe: 0 };
   for (const r of responses ?? []) {
-    counts[r.status as keyof typeof counts] += 1;
+    // 신규 E2EE 응답은 rsvp_status, 레거시 평문 응답은 status
+    const st = (r.rsvp_status ?? r.status) as keyof typeof counts | null;
+    if (st && st in counts) counts[st] += 1;
   }
   const remaining = Math.max(0, invitation.capacity - counts.attend);
   const isFull = counts.attend >= invitation.capacity;
   const isAdmin = typeof t === "string" && t === invitation.admin_token;
-
-  // 관련 모임 추천 — 같은 장소 우선, 이후 일시 가까운 순 최대 3건
-  const related = (candidates ?? [])
-    .map((c) => {
-      const samePlace =
-        invitation.place_name &&
-        c.place_name &&
-        c.place_name.trim().toLowerCase() ===
-          invitation.place_name.trim().toLowerCase();
-      const diffDays = Math.abs(
-        new Date(c.event_at).getTime() - new Date(invitation.event_at).getTime(),
-      ) / 86400000;
-      return { ...c, score: (samePlace ? 1000 : 0) - diffDays };
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3);
-
-  // 재참여 멤버 — 이 초대장 응답자 중 다른 모임에도 참석한 사람
-  const guestNames = [
-    ...new Set(
-      (responses ?? [])
-        .map((r) => r.guest_name as string | null)
-        .filter((n): n is string => !!n && n.trim() !== ""),
-    ),
-  ];
-  const repeatCounts = new Map<string, number>();
-  if (guestNames.length > 0) {
-    const { data: allMine } = await supabase
-      .from("response")
-      .select("guest_name,invitation_id")
-      .eq("status", "attend")
-      .in("guest_name", guestNames);
-    const seen = new Map<string, Set<string>>();
-    for (const r of allMine ?? []) {
-      const name = r.guest_name as string;
-      const set = seen.get(name) ?? new Set<string>();
-      set.add(r.invitation_id as string);
-      seen.set(name, set);
-    }
-    for (const [name, set] of seen) {
-      if (set.size > 1) repeatCounts.set(name, set.size);
-    }
-  }
 
   const when = new Date(
     new Date(invitation.event_at).toLocaleString("en-US", {
@@ -183,6 +141,29 @@ export default async function InvitationPage({
         : null;
 
   const publicId = invitation.slug ?? invitation.id;
+  const isLocked = invitation.locked === true;
+
+  // 링크 잠금 — 비관리자는 잠금 안내만 표시 (데이터는 보존, 관리자만 해제 가능)
+  if (isLocked && !isAdmin) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-6 text-center">
+        <VisitRecorder refId={publicId} title={invitation.title} isAdmin={false} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand-logo.svg"
+          alt="안심 모바일 초대장"
+          className="mb-8 w-40"
+        />
+        <p className="text-4xl mb-4">🔒</p>
+        <h1 className="text-xl font-bold">이 초대장은 잠겨 있습니다</h1>
+        <p className="mt-2 text-sm text-neutral-500">
+          주최자가 링크를 일시 중지했습니다.
+          <br />
+          다시 열리면 이 링크로 확인할 수 있습니다.
+        </p>
+      </main>
+    );
+  }
   // 카카오 스크랩 호환 — www/쿼리/프래그먼트는 OG 스크랩 실패 → apex + /r/ 경로로 유입 추적
   const shareBase = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(
     "://www.",
@@ -204,12 +185,17 @@ export default async function InvitationPage({
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-2 pt-3 pb-6">
+      <VisitRecorder
+        refId={publicId}
+        title={invitation.title}
+        isAdmin={isAdmin}
+      />
       {/* 오픈런 카운트다운 — 로고 위 */}
       <EventCountdown eventAt={invitation.event_at} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/thinkthenrun-logo.svg"
-        alt="ThinkThenRun"
+        src="/brand-logo.svg"
+        alt="안심 모바일 초대장"
         className="-mx-2 mb-2 w-[calc(100%+1rem)] h-auto self-start"
       />
       <PlacePhoto
@@ -318,24 +304,18 @@ export default async function InvitationPage({
         <p className="mt-1 text-xs text-neutral-500">
           참석 {counts.attend} · 미정 {counts.maybe} · 불참 {counts.decline}
         </p>
-        {repeatCounts.size > 0 && (
-          <p className="mt-1 text-xs text-neutral-500">
-            재참여 멤버:{" "}
-            {[...repeatCounts.entries()]
-              .sort((a, b) => b[1] - a[1])
-              .map(([name, n]) => `${name}(${n}회)`)
-              .join(", ")}
-          </p>
-        )}
       </section>
 
-      {/* 참석 응답 */}
-      <RespondForm
-        invitationId={publicId}
-        disabled={isFull}
-        defaultName=""
-        invitedVia={invitedVia}
-      />
+      {/* 참석 응답 — 링크 잠금 시 숨김 (관리자는 하단 패널에서 해제) */}
+      {!isLocked && (
+        <RespondForm
+          invitationId={publicId}
+          disabled={isFull}
+          defaultName=""
+          invitedVia={invitedVia}
+          responsePubkey={invitation.response_pubkey ?? null}
+        />
+      )}
 
       {/* 카카오 공유 */}
       <div className="mt-3">
@@ -353,65 +333,40 @@ export default async function InvitationPage({
         />
       </div>
 
-      {/* 관련 모임 추천 */}
-      {related.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-sm font-bold text-neutral-500">이런 모임도 있어요</h2>
-          <ul className="mt-2 space-y-2">
-            {related.map((r) => {
-              const rId = r.slug ?? r.id;
-              const rWhen = new Date(r.event_at).toLocaleString("ko-KR", {
-                month: "long",
-                day: "numeric",
-                weekday: "short",
-                hour: "numeric",
-                minute: "2-digit",
-              });
-              return (
-                <li key={r.id}>
-                  <a
-                    href={`/i/${encodeURI(rId)}/r/${encodeURIComponent(publicId)}`}
-                    className="flex items-center gap-3 rounded-lg border border-neutral-200 p-2.5 active:bg-neutral-50 dark:border-neutral-700 dark:active:bg-neutral-800"
-                  >
-                    {r.place_image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={r.place_image_url}
-                        alt=""
-                        className="h-12 w-12 shrink-0 rounded-md object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-yellow-100 text-lg dark:bg-yellow-900/40">
-                        🏃
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold">{r.title}</p>
-                      <p className="truncate text-xs text-neutral-500">
-                        {rWhen}
-                        {r.place_name ? ` · ${r.place_name}` : ""}
-                      </p>
-                    </div>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
       {isAdmin && (
         <AdminPanel
           invitationId={publicId}
           adminToken={invitation.admin_token}
+          shareUrl={shareUrl}
           title={invitation.title}
           eventAt={invitation.event_at}
           capacity={invitation.capacity}
           isFull={isFull}
+          responsePubkey={invitation.response_pubkey ?? null}
+          locked={isLocked}
+          placeName={invitation.place_name}
+          description={invitation.description}
+          responses={(responses ?? []).map((r) => ({
+            guest_name: r.guest_name,
+            status: r.status,
+            ciphertext: r.ciphertext ?? null,
+            rsvp_status: r.rsvp_status ?? null,
+            created_at: r.created_at,
+          }))}
           // eslint-disable-next-line react-hooks/purity -- 서버 컴포넌트에서 현재 시각 비교
           isPast={new Date(invitation.event_at).getTime() < Date.now()}
         />
       )}
+
+      {/* 개인정보/저작권 안내 — REQ-035 ⑧ */}
+      <p className="mt-8 text-center">
+        <Link
+          href="/privacy"
+          className="text-xs text-neutral-400 underline underline-offset-2"
+        >
+          개인정보 및 저작권 안내
+        </Link>
+      </p>
     </main>
   );
 }

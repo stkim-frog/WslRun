@@ -1,98 +1,37 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../theme.dart';
-import '../util.dart';
-import 'detail_screen.dart';
+import 'privacy_screen.dart';
+
+// Warm Wood & Beige 팔레트 (v46)
+const _kBgWarm = Color(0xFFF5EFE2);
+const _kSubWarm = Color(0xFF8C7B66);
+const _kDotOffWarm = Color(0xFFD8C9B2);
 
 /// 홈 탭 — Apple Invites 스타일 다크 메인 화면 (05_Reference/초대장 메인화면)
-/// 히어로(브랜드+태그라인) + 샘플 초대장 이미지 캐러셀 + 다가오는 모임 카드
-class HomeScreen extends StatefulWidget {
+/// 폐쇄형 전환 — 공개 "다가오는 모임" 섹션 삭제, 히어로+캐러셀만 표시 (REQ-035)
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, this.refreshTick = 0});
 
   /// 값이 바뀌면 다가오는 모임을 다시 로드
   final int refreshTick;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-// Warm Wood & Beige 팔레트 (v46)
-const _kBgWarm = Color(0xFFF5EFE2);
-const _kSubWarm = Color(0xFF8C7B66);
-const _kCardBorderWarm = Color(0xFFE8DCC8);
-const _kDotOffWarm = Color(0xFFD8C9B2);
-
-class _HomeScreenState extends State<HomeScreen> {
-  static const _bg = _kBgWarm;
-
-  List<Map<String, dynamic>> _upcoming = [];
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadUpcoming();
-  }
-
-  @override
-  void didUpdateWidget(HomeScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.refreshTick != oldWidget.refreshTick) {
-      _loadUpcoming();
-    }
-  }
-
-  Future<void> _loadUpcoming() async {
-    try {
-      final data = await Supabase.instance.client
-          .from('invitation')
-          .select(
-            'id,slug,title,event_at,place_name,capacity,place_image_url,share_count',
-          )
-          .gte('event_at', DateTime.now().toUtc().toIso8601String())
-          .order('event_at', ascending: true)
-          .limit(5);
-      if (mounted) {
-        setState(() {
-          _upcoming = List<Map<String, dynamic>>.from(data as List);
-          _loading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _open(String ref) async {
-    if (ref.isEmpty) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => InvitationDetailScreen(invitationId: ref),
-      ),
-    );
-    _loadUpcoming();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: _kBgWarm,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: kInk,
-          onRefresh: _loadUpcoming,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
-            children: [
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+          children: [
               // ── 히어로 — Apple Invites 스타일 중앙 정렬 ──
               const SizedBox(height: 24),
               const Text(
-                'ThinkThenRun',
+                '안심 모바일 초대장',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 6,
+                  letterSpacing: 2,
                   color: kInk,
                 ),
               ),
@@ -116,159 +55,25 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 36),
               // ── 샘플 초대장 이미지 캐러셀 — 좌우 스와이프로 전환 ──
               const _SampleCarousel(),
-              // ── 다가오는 모임 ──
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator(color: kInk)),
-                )
-              else if (_upcoming.isNotEmpty) ...[
-                const SizedBox(height: 40),
-                Row(
-                  children: [
-                    Text(
-                      '다가오는 모임',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: kInk,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${_upcoming.length}',
-                      style: TextStyle(fontSize: 12, color: _kSubWarm),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                for (final inv in _upcoming)
-                  _UpcomingCard(
-                    invitation: inv,
-                    onTap: () => _open((inv['slug'] ?? inv['id']) as String),
-                  ),
-              ],
               const SizedBox(height: 24),
+              // 개인정보/저작권 안내 진입 — REQ-035 ⑧
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PrivacyScreen(),
+                    ),
+                  ),
+                  child: const Text(
+                    '개인정보 및 저작권 안내',
+                    style: TextStyle(fontSize: 12, color: _kSubWarm),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// 다가오는 모임 카드 — 다크 카드 + D-day 표시
-class _UpcomingCard extends StatelessWidget {
-  const _UpcomingCard({required this.invitation, required this.onTap});
-
-  final Map<String, dynamic> invitation;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final imageUrl = invitation['place_image_url'] as String?;
-    final days = daysUntil(invitation['event_at'] as String?);
-    final capacity = invitation['capacity'];
-    final subtitle = [
-      formatEventAt(invitation['event_at'] as String?),
-      invitation['place_name'] as String? ?? '',
-      if (capacity != null) '정원 $capacity석',
-    ].where((s) => s.isNotEmpty).join(' · ');
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _kCardBorderWarm),
-            ),
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: imageUrl != null
-                      ? Image.network(
-                          imageUrl,
-                          width: 64,
-                          height: 64,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _placeholder(),
-                        )
-                      : _placeholder(),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              invitation['title'] as String? ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: kInk,
-                              ),
-                            ),
-                          ),
-                          if (days >= 0)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: kYellow,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                days == 0 ? 'D-day' : 'D-$days',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: kInk,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: _kSubWarm),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, color: _kSubWarm),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _placeholder() {
-    return Container(
-      width: 64,
-      height: 64,
-      color: const Color(0xFFEFE6D6),
-      child: const Icon(Icons.event_outlined, color: _kSubWarm),
     );
   }
 }

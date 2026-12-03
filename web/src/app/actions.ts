@@ -126,6 +126,9 @@ export async function createInvitation(formData: FormData): Promise<void> {
 
   const slug = await createUniqueSlug(supabase);
 
+  // 응답 E2EE 공개키 — 클라이언트(resp-key-field)에서 생성, private는 기기 로컬만
+  const responsePubkey = String(formData.get("response_pubkey") ?? "").trim();
+
   const insertPayload = {
     slug,
     title,
@@ -135,6 +138,7 @@ export async function createInvitation(formData: FormData): Promise<void> {
     place_address: String(formData.get("place_address") ?? "").trim() || null,
     place_image_url: placeImageUrl,
     ...(placeImageEncPath ? { place_image_enc_path: placeImageEncPath } : {}),
+    ...(responsePubkey ? { response_pubkey: responsePubkey } : {}),
     place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
     capacity,
   };
@@ -149,6 +153,17 @@ export async function createInvitation(formData: FormData): Promise<void> {
   if (error?.message?.includes("place_image_enc_path")) {
     const { place_image_enc_path: _omit, ...rest } = insertPayload;
     void _omit;
+    ({ data, error } = await supabase
+      .from("invitation")
+      .insert(rest)
+      .select("id, admin_token, slug")
+      .single());
+  }
+
+  // 응답 E2EE 마이그레이션 미적용 환경 폴백 — response_pubkey 제외 재시도
+  if (error?.message?.includes("response_pubkey")) {
+    const { response_pubkey: _omit2, ...rest } = insertPayload;
+    void _omit2;
     ({ data, error } = await supabase
       .from("invitation")
       .insert(rest)
@@ -175,6 +190,9 @@ export async function submitResponse(
   if (!invitation) {
     return { ok: false, reason: "not_found" };
   }
+  if (invitation.locked === true) {
+    return { ok: false, reason: "locked" };
+  }
 
   const via =
     typeof invitedVia === "string" && invitedVia.length <= 80
@@ -198,6 +216,78 @@ export async function submitResponse(
     return { ok: true };
   }
   return { ok: false, reason: result.reason ?? "error" };
+}
+
+// E2EE 응답 제출 — ciphertext(별명+status 암호문) + rsvp_status 공개 플래그만 전송.
+// 정원 체크는 RPC가 rsvp_status='attend' 카운트로 원자 처리.
+export async function submitEncryptedResponse(
+  invitationRef: string,
+  ciphertext: string,
+  rsvpStatus: "attend" | "decline" | "maybe",
+  respondentKey: string,
+  invitedVia?: string | null,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation) {
+    return { ok: false, reason: "not_found" };
+  }
+  if (invitation.locked === true) {
+    return { ok: false, reason: "locked" };
+  }
+
+  const via =
+    typeof invitedVia === "string" && invitedVia.length <= 80
+      ? invitedVia
+      : null;
+
+  const { data, error } = await supabase.rpc("respond_to_invitation_v3", {
+    p_invitation: invitation.id,
+    p_ciphertext: ciphertext,
+    p_rsvp_status: rsvpStatus,
+    p_respondent_key: respondentKey,
+    p_invited_via: via,
+  });
+
+  if (error) {
+    return { ok: false, reason: "error", message: error.message };
+  }
+
+  const result = data as { ok: boolean; reason?: string };
+  if (result.ok) {
+    revalidatePath(`/i/${invitationRef}`);
+    return { ok: true };
+  }
+  return { ok: false, reason: result.reason ?? "error" };
+}
+
+// 관리자: 응답 암호화 공개키 등록 — 레거시 초대장(키 없는 기존 초대장)용.
+// private key는 호출부(클라이언트)가 이미 localStorage에 저장한 상태여야 함.
+export async function setResponsePubkey(
+  invitationRef: string,
+  adminToken: string,
+  publicKeyB64: string,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || !isAdminToken(adminToken, invitation.admin_token)) {
+    return { ok: false, reason: "unauthorized" };
+  }
+  if (!/^[A-Za-z0-9_-]{80,100}$/.test(publicKeyB64)) {
+    return { ok: false, reason: "invalid" };
+  }
+
+  const { error } = await supabase
+    .from("invitation")
+    .update({ response_pubkey: publicKeyB64 })
+    .eq("id", invitation.id);
+
+  if (error) {
+    return { ok: false, reason: "error", message: error.message };
+  }
+
+  revalidatePath(`/i/${invitationRef}`);
+  return { ok: true };
 }
 
 // 공유/링크 복사 클릭 기록 — 리스트 정렬(공유 수 우선)용 카운터
@@ -450,74 +540,117 @@ export async function addInvitationCapacity(
   return { ok: true };
 }
 
-export interface RecommendedItem {
+export interface RegistryListItem {
   ref: string;
   id: string;
   title: string;
+  description: string | null;
   eventAt: string;
   placeName: string | null;
+  placeAddress: string | null;
+  placeUrl: string | null;
   imageUrl: string | null;
-  recCount: number;
+  capacity: number;
+  shareCount: number;
+  attendCount: number;
+  locked: boolean;
 }
 
-// 추천 모임 — 내가 응답한 이름(브라우저 localStorage)과 함께 참석한 멤버가 있는 초대장.
-// 앱 list_screen._loadInvitations의 추천 로직과 동일 (최대 5건, 노출 시 rec_count 증가)
-export async function getRecommendedInvitations(
-  names: string[],
-): Promise<RecommendedItem[]> {
-  const clean = names.map((n) => n.trim()).filter((n) => n.length > 0).slice(0, 20);
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// 폐쇄형 목록 — 기기 로컬 레지스트리의 ref들만 조회 (공개 목록 API 대체, REQ-035)
+// 삭제된 초대장은 결과에서 빠지며 호출부에서 레지스트리를 정리한다.
+export async function getRegistryInvitations(
+  refs: string[],
+): Promise<RegistryListItem[]> {
+  const clean = [...new Set(refs.map((r) => r.trim()).filter(Boolean))].slice(
+    0,
+    100,
+  );
   if (clean.length === 0) return [];
 
   const supabase = createServiceClient();
-  const { data: matched } = await supabase
-    .from("response")
-    .select("invitation_id,guest_name")
-    .eq("status", "attend")
-    .in("guest_name", clean);
-  if (!matched || matched.length === 0) return [];
+  const cols =
+    "id,slug,title,description,event_at,place_name,place_address,place_url,place_image_url,capacity,share_count,locked";
+  const uuidRefs = clean.filter((r) => UUID_RE.test(r));
 
-  const byInv = new Map<string, Set<string>>();
-  for (const r of matched) {
+  const queries = [
+    supabase.from("invitation").select(cols).in("slug", clean),
+  ];
+  if (uuidRefs.length > 0) {
+    queries.push(
+      supabase.from("invitation").select(cols).in("id", uuidRefs),
+    );
+  }
+  const results = await Promise.all(queries);
+
+  const rows = new Map<string, Record<string, unknown>>();
+  for (const { data } of results) {
+    for (const r of (data ?? []) as Record<string, unknown>[]) {
+      rows.set(r.id as string, r);
+    }
+  }
+  if (rows.size === 0) return [];
+
+  const ids = [...rows.keys()];
+  const attendByInv = new Map<string, number>();
+  const { data: responses } = await supabase
+    .from("response")
+    .select("invitation_id,rsvp_status,status")
+    .in("invitation_id", ids);
+  for (const r of responses ?? []) {
+    const st = (r.rsvp_status ?? r.status) as string | null;
+    if (st !== "attend") continue;
     const iid = r.invitation_id as string;
-    const set = byInv.get(iid) ?? new Set<string>();
-    set.add(r.guest_name as string);
-    byInv.set(iid, set);
+    attendByInv.set(iid, (attendByInv.get(iid) ?? 0) + 1);
   }
 
-  const { data: recs } = await supabase
+  return ids.map((id) => {
+    const r = rows.get(id)!;
+    return {
+      ref: (r.slug ?? r.id) as string,
+      id,
+      title: r.title as string,
+      description: (r.description as string | null) ?? null,
+      eventAt: r.event_at as string,
+      placeName: (r.place_name as string | null) ?? null,
+      placeAddress: (r.place_address as string | null) ?? null,
+      placeUrl: (r.place_url as string | null) ?? null,
+      imageUrl: (r.place_image_url as string | null) ?? null,
+      capacity: r.capacity as number,
+      shareCount: (r.share_count as number) ?? 0,
+      attendCount: attendByInv.get(id) ?? 0,
+      locked: r.locked === true,
+    };
+  });
+}
+
+// 관리자: 링크 잠금/해제 — 일시 비활성화(데이터 보존). 영구 삭제와 분리 (REQ-034)
+export async function setInvitationLocked(
+  invitationRef: string,
+  adminToken: string,
+  locked: boolean,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || !isAdminToken(adminToken, invitation.admin_token)) {
+    return { ok: false, reason: "unauthorized" };
+  }
+
+  const { error } = await supabase
     .from("invitation")
-    .select("id,slug,title,event_at,place_name,place_image_url,rec_count,created_at")
-    .in("id", [...byInv.keys()])
-    .order("created_at", { ascending: false })
-    .limit(20);
-  if (!recs || recs.length === 0) return [];
+    .update({ locked })
+    .eq("id", invitation.id);
 
-  const sorted = recs
-    .map((r) => ({
-      row: r,
-      matched: byInv.get(r.id as string)?.size ?? 0,
-    }))
-    .sort((a, b) => {
-      if (a.matched !== b.matched) return b.matched - a.matched;
-      return String(b.row.created_at).localeCompare(String(a.row.created_at));
-    })
-    .slice(0, 5);
+  if (error) {
+    // locked 컬럼 미적용 환경 — 마이그레이션 필요
+    return { ok: false, reason: "error", message: error.message };
+  }
 
-  // 추천 노출 카운트 증가 — 실패해도 목록 표시는 진행
-  const ids = sorted.map((s) => s.row.id as string);
-  void supabase
-    .rpc("bump_rec_count", { p_ids: ids })
-    .then(() => {}, () => {});
-
-  return sorted.map(({ row }) => ({
-    ref: (row.slug ?? row.id) as string,
-    id: row.id as string,
-    title: row.title as string,
-    eventAt: row.event_at as string,
-    placeName: row.place_name as string | null,
-    imageUrl: row.place_image_url as string | null,
-    recCount: (row.rec_count as number) ?? 0,
-  }));
+  revalidatePath(`/i/${invitationRef}`);
+  revalidatePath("/list");
+  return { ok: true };
 }
 
 // 관리자: 초대장 삭제 — 응답은 FK on delete cascade로 함께 삭제됨

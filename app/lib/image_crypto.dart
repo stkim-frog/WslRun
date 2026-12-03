@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
@@ -8,16 +9,20 @@ import 'e2ee.dart';
 
 /// 장소 사진 E2EE 처리 — 웹(processPlaceImage)과 동일 결과물
 /// 워터마크("PHOTOGRAPH" + 모임 이름) burn-in → 풀사이즈(1600) JPEG +
-/// 미리보기(800) JPEG → AES-GCM 암호화
+/// 픽셀화(장변 64px 모자이크)+대각선 반복 워터마크 미리보기(800) JPEG → AES-GCM 암호화
 class ProcessedPlaceImage {
   const ProcessedPlaceImage({
     required this.previewBytes,
     required this.encBytes,
     required this.keyB64,
+    required this.fullBytes,
   });
 
-  /// ~800px 워터마크 JPEG — 공개 버킷 업로드용 (OG/카톡/목록)
+  /// ~800px 픽셀화+대각선워터마크 JPEG — OG/카톡 미리보기 허용 시 업로드용
   final Uint8List previewBytes;
+
+  /// 워터마크된 풀사이즈(1600) JPEG — Public 경로 업로드용 (암호화 없음)
+  final Uint8List fullBytes;
 
   /// AES-GCM 암호문 (nonce||ct||tag) — private 버킷 업로드용
   final Uint8List encBytes;
@@ -167,6 +172,108 @@ Future<img.Image> _renderOverlay(String title) async {
   return decoded;
 }
 
+// Private 미리보기 — 웹(e2ee.ts drawPixelatedPreview)과 동일 규격
+const _previewPixelDim = 64;
+const _previewWatermarkFallback = 'PRIVATE';
+const _diagonalAngle = -36.0 * 3.141592653589793 / 180.0;
+const _diagonalFontSize = 30.0;
+const _diagonalStepY = 150.0;
+
+// 대각선 워터마크 텍스트를 한 장의 타일 이미지로 렌더링
+Future<ui.Image> _renderWatermarkTile(String text) async {
+  await _ensureFonts();
+  final tp = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: const TextStyle(
+        fontFamily: _penFamily,
+        fontSize: _diagonalFontSize,
+        fontWeight: FontWeight.w600,
+        height: 1.0,
+        color: Color(0xFFFFFFFF),
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  final w = (tp.width + 80).ceil();
+  final h = (_diagonalFontSize * 1.6).ceil();
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  tp.paint(canvas, Offset(40, (h - tp.height) / 2));
+  tp.dispose();
+  final picture = recorder.endRecording();
+  final imgOut = await picture.toImage(w, h);
+  picture.dispose();
+  return imgOut;
+}
+
+/// 픽셀화된 미리보기 위에 대각선 반복 워터마크를 합성 — 웹과 동일한 시각 결과
+Future<img.Image> _pixelatedPreview(img.Image src, String title) async {
+  final scale = _previewPixelDim /
+      (src.width > src.height ? src.width : src.height).clamp(1, 1 << 30);
+  final pw = (src.width * scale).round().clamp(1, 1 << 20);
+  final ph = (src.height * scale).round().clamp(1, 1 << 20);
+  final small = img.copyResize(
+    src,
+    width: pw,
+    height: ph,
+    interpolation: img.Interpolation.linear,
+  );
+  final base = img.copyResize(
+    small,
+    width: 800,
+    height: (800 * ph / pw).round().clamp(1, 1 << 20),
+    interpolation: img.Interpolation.nearest,
+  );
+
+  final text = _sanitizeTitle(title).isEmpty
+      ? _previewWatermarkFallback
+      : _sanitizeTitle(title);
+  final tile = await _renderWatermarkTile(text);
+
+  // 회전된 좌표계에서 타일을 반복 배치 — 캔버스 크기는 타일 격자 영역
+  final tileW = tile.width.toDouble();
+  final tileH = tile.height.toDouble();
+  // 회전 후 필요 영역 추정 — 이미지 대각선 길이 기준으로 여유있게
+  final diag = math.sqrt(
+    base.width * base.width + base.height * base.height,
+  );
+
+  final gridW = (diag * 1.6).ceil();
+  final gridH = gridW;
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.save();
+  canvas.translate(base.width / 2, base.height / 2);
+  canvas.rotate(_diagonalAngle);
+  final stepX = tileW + 80;
+  canvas.saveLayer(
+    Rect.fromLTWH(-gridW / 2, -gridH / 2, gridW.toDouble(), gridH.toDouble()),
+    Paint()..color = const Color(0xFFFFFFFF),
+  );
+  for (var y = -gridH / 2; y < gridH / 2; y += _diagonalStepY) {
+    for (var x = -gridW / 2; x < gridW / 2; x += stepX) {
+      canvas.drawImageRect(
+        tile,
+        Rect.fromLTWH(0, 0, tileW, tileH),
+        Rect.fromLTWH(x.toDouble(), y.toDouble(), tileW, tileH),
+        Paint()..color = const Color(0x4DFFFFFF), // ~30% 알파
+      );
+    }
+  }
+  canvas.restore();
+  canvas.restore();
+  final picture = recorder.endRecording();
+  final rendered = await picture.toImage(base.width, base.height);
+  picture.dispose();
+  final png = await rendered.toByteData(format: ui.ImageByteFormat.png);
+  rendered.dispose();
+  tile.dispose();
+  final overlay = img.decodePng(png!.buffer.asUint8List());
+  if (overlay == null) return base;
+  return img.compositeImage(base, overlay);
+}
+
 img.Image _resize(img.Image src, int maxDim) {
   final scale =
       (maxDim / (src.width > src.height ? src.width : src.height))
@@ -210,16 +317,17 @@ Future<ProcessedPlaceImage> processPlaceImage(
   final overlay = await _renderOverlay(title);
 
   final full = _watermark(_resize(decoded, 1600), overlay);
-  final preview = _watermark(_resize(decoded, 800), overlay);
+  final preview = await _pixelatedPreview(decoded, title);
 
   final fullJpeg = Uint8List.fromList(img.encodeJpg(full, quality: 85));
-  final previewJpeg = Uint8List.fromList(img.encodeJpg(preview, quality: 80));
+  final previewJpeg = Uint8List.fromList(img.encodeJpg(preview, quality: 82));
 
   final keyB64 = await generateImageKey();
   final encBytes = await encryptBytes(fullJpeg, keyB64);
 
   return ProcessedPlaceImage(
     previewBytes: previewJpeg,
+    fullBytes: fullJpeg,
     encBytes: encBytes,
     keyB64: keyB64,
   );

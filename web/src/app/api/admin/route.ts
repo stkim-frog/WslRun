@@ -19,6 +19,8 @@ export async function POST(req: NextRequest) {
     description?: string;
     imageUrl?: string | null;
     imageEncPath?: string | null;
+    respPubkey?: string;
+    locked?: boolean;
   } | null;
 
   const ref = typeof body?.ref === "string" ? body.ref : "";
@@ -116,6 +118,35 @@ export async function POST(req: NextRequest) {
       .from("response")
       .delete()
       .eq("invitation_id", invitation.id);
+    if (error) {
+      return NextResponse.json({ ok: false, reason: "error" });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  // 응답 E2EE 공개키 등록 — 레거시 초대장(키 없는 기존 초대장)용
+  if (action === "set_resp_pubkey") {
+    const pub = String(body?.respPubkey ?? "").trim();
+    if (!/^[A-Za-z0-9_-]{80,100}$/.test(pub)) {
+      return NextResponse.json({ ok: false, reason: "invalid" });
+    }
+    const { error } = await supabase
+      .from("invitation")
+      .update({ response_pubkey: pub })
+      .eq("id", invitation.id);
+    if (error) {
+      return NextResponse.json({ ok: false, reason: "error" });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  // 링크 잠금/해제 — 일시 비활성화(데이터 보존), 영구 삭제와 분리 (REQ-034)
+  if (action === "set_locked") {
+    const locked = body?.locked === true;
+    const { error } = await supabase
+      .from("invitation")
+      .update({ locked })
+      .eq("id", invitation.id);
     if (error) {
       return NextResponse.json({ ok: false, reason: "error" });
     }

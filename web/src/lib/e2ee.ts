@@ -179,11 +179,66 @@ function drawResized(
   return canvas;
 }
 
+// Private 미리보기 — 픽셀화(장변 64px 모자이크) + 대각선 반복 워터마크.
+// "장소/분위기 힌트는 남기되 세부 식별 불가" 수준 (REQ-035 이미지 2경로).
+const PREVIEW_PIXEL_DIM = 64;
+const PREVIEW_WATERMARK_TEXT_FALLBACK = "PRIVATE";
+
+function drawPixelatedPreview(
+  bitmap: ImageBitmap,
+  title: string,
+): HTMLCanvasElement {
+  // 1) 픽셀화 — 장변 PREVIEW_PIXEL_DIM으로 축소 후 부드럽게 업스케일,
+  //    다시 미세 블록 느낌을 위해 두 단계 리샘플
+  const scale = Math.min(
+    1,
+    PREVIEW_PIXEL_DIM / Math.max(bitmap.width, bitmap.height),
+  );
+  const pw = Math.max(1, Math.round(bitmap.width * scale));
+  const ph = Math.max(1, Math.round(bitmap.height * scale));
+  const small = document.createElement("canvas");
+  small.width = pw;
+  small.height = ph;
+  const sctx = small.getContext("2d");
+  if (!sctx) throw new Error("canvas 2d context unavailable");
+  sctx.imageSmoothingEnabled = true;
+  sctx.drawImage(bitmap, 0, 0, pw, ph);
+
+  // 2) 800px 폭으로 업스케일 (픽셀 블록 유지)
+  const w = 800;
+  const h = Math.max(1, Math.round((ph / pw) * w));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("canvas 2d context unavailable");
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(small, 0, 0, w, h);
+
+  // 3) 대각선 반복 워터마크 — 모임 이름(없으면 PRIVATE) 반투명 타일
+  const text = sanitizeWatermarkTitle(title) || PREVIEW_WATERMARK_TEXT_FALLBACK;
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-Math.PI / 5); // 약 -36°
+  ctx.font = '600 30px "Nanum Pen Script", sans-serif';
+  ctx.fillStyle = "rgba(255,255,255,0.30)";
+  ctx.textBaseline = "middle";
+  const stepX = ctx.measureText(text).width + 80;
+  const stepY = 150;
+  for (let y = -1200; y <= 1200; y += stepY) {
+    for (let x = -1600; x <= 1600; x += stepX) {
+      ctx.fillText(text, x, y);
+    }
+  }
+  ctx.restore();
+  return canvas;
+}
+
 async function blobToBytes(blob: Blob): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-// 원본 → 워터마크(모임 이름) 풀사이즈(1600) + 미리보기(800) + 암호화
+// 원본 → 워터마크(모임 이름) 풀사이즈(1600) 암호화 + 픽셀화/대각선워터마크 미리보기(800)
 export async function processPlaceImage(
   file: File,
   title: string,
@@ -194,10 +249,10 @@ export async function processPlaceImage(
   try {
     await ensureWatermarkFonts();
     const fullCanvas = drawResized(bitmap, 1600, title);
-    const previewCanvas = drawResized(bitmap, 800, title);
+    const previewCanvas = drawPixelatedPreview(bitmap, title);
     const [fullBlob, previewBlob, { key, keyB64 }] = await Promise.all([
       canvasToJpeg(fullCanvas, 0.85),
-      canvasToJpeg(previewCanvas, 0.8),
+      canvasToJpeg(previewCanvas, 0.82),
       generateImageKey(),
     ]);
     const encBytes = await encryptBytes(await blobToBytes(fullBlob), key);

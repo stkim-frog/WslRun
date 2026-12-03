@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../e2ee.dart';
 import '../image_crypto.dart';
+import '../resp_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
 import 'detail_screen.dart';
@@ -31,6 +33,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   bool _dateError = false;
   XFile? _image;
   Uint8List? _imageBytes;
+  // 사진 공개 범위 — Private(기본): E2EE+픽셀화 미리보기 / Public: 워터마크 공개 업로드
+  bool _imagePrivate = true;
   bool _submitting = false;
   String? _message;
 
@@ -123,32 +127,47 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       String? imageKey;
       if (_image != null && _imageBytes != null) {
         try {
-          // E2EE — 워터마크 합성 → AES-GCM 암호화 → 미리보기+암호문 업로드
+          // 워터마크 합성 → 풀사이즈(암호화 대상) + 픽셀화 미리보기 생성
           final processed = await processPlaceImage(
             _imageBytes!,
             _title.text.trim(),
           );
-          final prevPath =
-              'prev-${DateTime.now().millisecondsSinceEpoch}.jpg';
-          await client.storage.from(publicBucket).uploadBinary(
-            prevPath,
-            processed.previewBytes,
-            fileOptions: FileOptions(contentType: 'image/jpeg', upsert: false),
-          );
-          imageUrl =
-              client.storage.from(publicBucket).getPublicUrl(prevPath);
-          final encPath =
-              'enc-${DateTime.now().millisecondsSinceEpoch}.bin';
-          await client.storage.from(encBucket).uploadBinary(
-            encPath,
-            processed.encBytes,
-            fileOptions: FileOptions(
-              contentType: 'application/octet-stream',
-              upsert: false,
-            ),
-          );
-          imageEncPath = encPath;
-          imageKey = processed.keyB64;
+          if (_imagePrivate) {
+            // Private — 미리보기(공개) + 암호문(private) 업로드, 키는 이 기기에만 저장
+            final prevPath =
+                'prev-${DateTime.now().millisecondsSinceEpoch}.jpg';
+            await client.storage.from(publicBucket).uploadBinary(
+              prevPath,
+              processed.previewBytes,
+              fileOptions:
+                  FileOptions(contentType: 'image/jpeg', upsert: false),
+            );
+            imageUrl =
+                client.storage.from(publicBucket).getPublicUrl(prevPath);
+            final encPath =
+                'enc-${DateTime.now().millisecondsSinceEpoch}.bin';
+            await client.storage.from(encBucket).uploadBinary(
+              encPath,
+              processed.encBytes,
+              fileOptions: FileOptions(
+                contentType: 'application/octet-stream',
+                upsert: false,
+              ),
+            );
+            imageEncPath = encPath;
+            imageKey = processed.keyB64;
+          } else {
+            // Public — 워터마크된 풀사이즈 JPEG를 공개 버킷에 업로드
+            final path = 'pub-${DateTime.now().millisecondsSinceEpoch}.jpg';
+            await client.storage.from(publicBucket).uploadBinary(
+              path,
+              processed.fullBytes,
+              fileOptions:
+                  FileOptions(contentType: 'image/jpeg', upsert: false),
+            );
+            imageUrl =
+                client.storage.from(publicBucket).getPublicUrl(path);
+          }
         } catch (_) {
           // E2EE 처리 실패 시 기존 직접 업로드 폴백
           final bytes = _imageBytes!;
@@ -174,8 +193,16 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         }
       }
 
+      // 응답 E2EE 키쌍 — 공개키만 서버에 등록, 개인키는 이 기기에만 저장
+      ResponseKeyPair? respKeyPair;
+      try {
+        respKeyPair = await generateResponseKeyPair();
+      } catch (_) {
+        respKeyPair = null;
+      }
+
       final result = await client.rpc(
-        'create_invitation_v3',
+        'create_invitation_v4',
         params: {
           'p_title': _title.text.trim(),
           'p_event_at': _eventAt!.toUtc().toIso8601String(),
@@ -194,6 +221,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           'p_place_image_url': imageUrl,
           'p_place_url': _normalizeUrl(_placeUrl.text.trim()),
           'p_place_image_enc_path': imageEncPath,
+          'p_response_pubkey': respKeyPair?.publicB64,
         },
       );
 
@@ -203,10 +231,18 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         return;
       }
       final slug = result['slug'] as String;
+      final invId = result['id'] as String;
       // E2EE 키는 생성자 기기에만 저장 — 공유 링크에는 #k= fragment로 전달됨
       if (imageKey != null) {
-        await saveImageKey(result['id'] as String, imageKey);
+        await saveImageKey(invId, imageKey);
       }
+      if (respKeyPair != null) {
+        await saveResponseKey(invId, respKeyPair);
+      }
+      // 폐쇄형 목록 — 만든 초대장을 기기 레지스트리에 'made'로 기록
+      unawaited(
+        recordRegistryVisit(slug, _title.text.trim(), role: 'made'),
+      );
       if (!mounted) return;
       // 생성 성공 시 폼 초기화 — 탭 복귀 시 이전 입력값이 남지 않도록
       _title.clear();
@@ -219,6 +255,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         _eventAt = null;
         _image = null;
         _imageBytes = null;
+        _imagePrivate = true;
         _dateError = false;
       });
       ScaffoldMessenger.of(context)
@@ -267,10 +304,19 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 브랜드 로고 — 모임 이름 필드와 간격 없이 배치
-                SizedBox(
+                // 브랜드 워드마크 — 모임 이름 필드와 간격 없이 배치
+                const SizedBox(
                   width: double.infinity,
-                  child: Image.asset('assets/thinkthenrun_logo.png'),
+                  child: Text(
+                    '안심 모바일 초대장',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.5,
+                      color: kInk,
+                    ),
+                  ),
                 ),
                 TextFormField(
                   controller: _title,
@@ -347,6 +393,37 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   keyboardType: TextInputType.url,
                 ),
                 const SizedBox(height: 14),
+                // 사진 공개 범위 — Private(기본) / Public 토글
+                if (_image != null) ...[
+                  const SizedBox(height: 14),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(
+                        value: true,
+                        label: Text('🔒 비공개'),
+                        icon: Icon(Icons.lock_outline, size: 18),
+                      ),
+                      ButtonSegment(
+                        value: false,
+                        label: Text('공개'),
+                        icon: Icon(Icons.public, size: 18),
+                      ),
+                    ],
+                    selected: {_imagePrivate},
+                    onSelectionChanged: (s) =>
+                        setState(() => _imagePrivate = s.first),
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _imagePrivate
+                        ? '사진이 암호화되어 초대장 안에서만 보입니다. 카톡 미리보기는 픽셀화+워터마크 이미지입니다.'
+                        : '사진이 공개 이미지로 업로드됩니다. 누구나 볼 수 있습니다.',
+                    style: const TextStyle(color: kSubText, fontSize: 12),
+                  ),
+                ],
                 // 사진 — 썸네일 프리뷰 포함
                 OutlinedButton.icon(
                   onPressed: _pickImage,

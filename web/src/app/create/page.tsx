@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { createInvitation } from "../actions";
-import { ImageField } from "../image-field";
+import { RespKeyField } from "./resp-key-field";
+import { PrivacyImageField } from "./privacy-image-field";
 
 export const metadata = { title: "초대장 만들기" };
 
@@ -27,10 +28,11 @@ export default function CreatePage({
       </p>
 
       <form action={createInvitation} className="flex flex-col gap-3">
+        <RespKeyField />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/thinkthenrun-logo.svg"
-          alt="ThinkThenRun"
+          src="/brand-logo.svg"
+          alt="안심 모바일 초대장"
           className="-mx-2 -mb-3 w-[calc(100%+1rem)] h-auto"
         />
         <div>
@@ -65,7 +67,7 @@ export default function CreatePage({
 
         <div>
           <label className={label} htmlFor="image">장소 사진</label>
-          <ImageField className="w-full text-sm" />
+          <PrivacyImageField className="w-full text-sm" />
         </div>
 
         <div>
