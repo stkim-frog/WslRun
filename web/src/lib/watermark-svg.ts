@@ -3,7 +3,8 @@
 // GSUB/BiDi shaping은 opentype.js 미지원 lookup에서 크래시 → charToGlyphIndex(cmap) 직접 매핑.
 // 한글 완성형·라틴 텍스트에는 glyph 단위 배치로 충분.
 // 클라이언트 캔버스(e2ee.ts)·앱(TextPainter)과 동일한 WM_LAYOUT 규격 사용.
-import opentype from "opentype.js";
+import { parse } from "opentype.js";
+import type { Font } from "opentype.js";
 import {
   WATERMARK_REF_HEIGHT,
   WATERMARK_REF_WIDTH,
@@ -15,32 +16,32 @@ import {
   NANUM_PEN_TTF_BASE64,
 } from "./watermark-fonts";
 
-let fontsPromise: Promise<{ script: opentype.Font; pen: opentype.Font }> | null = null;
+let fontsPromise: Promise<{ script: Font; pen: Font }> | null = null;
 
 function loadFonts() {
   fontsPromise ??= (async () => {
-    const parse = (b64: string) => {
+    const b64ToFont = (b64: string) => {
       const bin = atob(b64);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return opentype.parse(bytes.buffer as ArrayBuffer);
+      return parse(bytes.buffer as ArrayBuffer);
     };
     return {
-      script: parse(GREAT_VIBES_TTF_BASE64),
-      pen: parse(NANUM_PEN_TTF_BASE64),
+      script: b64ToFont(GREAT_VIBES_TTF_BASE64),
+      pen: b64ToFont(NANUM_PEN_TTF_BASE64),
     };
   })();
   return fontsPromise;
 }
 
 // cmap 직접 매핑 — shaping 없이 글자→glyph index 배열
-function glyphIndices(font: opentype.Font, text: string): number[] {
+function glyphIndices(font: Font, text: string): number[] {
   const out: number[] = [];
   for (const ch of text) out.push(font.charToGlyphIndex(ch));
   return out;
 }
 
-function advanceWidth(font: opentype.Font, text: string, size: number): number {
+function advanceWidth(font: Font, text: string, size: number): number {
   const scale = size / font.unitsPerEm;
   let w = 0;
   for (const gi of glyphIndices(font, text)) {
@@ -51,7 +52,7 @@ function advanceWidth(font: opentype.Font, text: string, size: number): number {
 
 // anchor 위치에 맞춰 x 계산 후 glyph path 결합
 function anchoredPath(
-  font: opentype.Font,
+  font: Font,
   text: string,
   size: number,
   anchorX: number,
@@ -70,7 +71,7 @@ function anchoredPath(
   return d;
 }
 
-function penSize(font: opentype.Font, title: string): number {
+function penSize(font: Font, title: string): number {
   const L = WM_LAYOUT;
   const wAtMax = advanceWidth(font, title, L.penMaxSize);
   if (wAtMax <= L.penMaxWidth) return L.penMaxSize;

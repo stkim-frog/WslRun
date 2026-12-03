@@ -36,6 +36,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
   final _placeUrl = TextEditingController();
   final _description = TextEditingController();
   DateTime? _eventAt;
+  DateTime? _quickEventAt;
   Uint8List? _imageBytes;
   String? _imageMime;
   bool _verified = false;
@@ -111,6 +112,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
     _placeUrl.text = inv['place_url'] as String? ?? '';
     _description.text = inv['description'] as String? ?? '';
     _eventAt = DateTime.tryParse(inv['event_at'] as String? ?? '')?.toLocal();
+    _quickEventAt = _eventAt;
     _formReady = true;
   }
 
@@ -289,6 +291,101 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
     }
   }
 
+  /// 참석 인원 전체 초기화 — 웹 관리자 패널의 reset과 동일
+  Future<void> _reset() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('참석 인원 초기화'),
+        content: const Text('모든 참석/불참/미정 응답을 삭제하고 정원을 초기화합니다. 계속할까요?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('초기화', style: TextStyle(color: kDanger)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || _busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final result = await _api('reset');
+    if (!mounted) return;
+    setState(() => _busy = false);
+    setState(() => _message = result?['ok'] == true
+        ? '응답이 초기화되었습니다.'
+        : '초기화에 실패했습니다.');
+    if (result?['ok'] == true) Navigator.of(context).pop(true);
+  }
+
+  /// 정원 추가 — 웹 관리자 패널의 add_capacity와 동일
+  Future<void> _addCapacity(int increment) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final result = await _api('add_capacity', {'increment': increment});
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _message = result?['ok'] == true
+          ? '정원이 $increment석 추가되었습니다.'
+          : '정원 추가에 실패했습니다.';
+    });
+    if (result?['ok'] == true) Navigator.of(context).pop(true);
+  }
+
+  /// 일시 재설정 — 웹 관리자 패널의 reschedule과 동일
+  Future<void> _pickQuickDateTime() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _quickEventAt ?? now.add(const Duration(days: 1)),
+      firstDate: now.subtract(const Duration(days: 365)),
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_quickEventAt ?? now),
+    );
+    if (time == null) return;
+    setState(() {
+      _quickEventAt = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
+    });
+  }
+
+  Future<void> _reschedule() async {
+    final at = _quickEventAt;
+    if (at == null || _busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final result = await _api('reschedule', {
+      'eventAt': at.toUtc().toIso8601String(),
+    });
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _message = result?['ok'] == true ? '일시가 변경되었습니다.' : '일시 변경에 실패했습니다.';
+    });
+    if (result?['ok'] == true) Navigator.of(context).pop(true);
+  }
+
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -362,6 +459,8 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
             ),
           ] else ...[
             _buildEditForm(),
+            const SizedBox(height: 14),
+            _buildQuickActions(),
             const SizedBox(height: 14),
             OutlinedButton.icon(
               onPressed: _busy ? null : _delete,
@@ -449,6 +548,93 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
             style: primaryButtonStyle(),
             onPressed: _busy ? null : _save,
             child: Text(_busy ? '저장 중...' : '저장'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 빠른 작업 — 웹 상세 관리자 패널과 동일 기능 (초기화/정원 추가/일시 재설정)
+  Widget _buildQuickActions() {
+    final capacity = widget.invitation['capacity'] as int? ?? 0;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            '빠른 작업',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
+          const SizedBox(height: 12),
+          // 참석 인원 초기화
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _reset,
+            icon: const Icon(Icons.restart_alt, size: 18),
+            label: const Text('참석 인원 전체 초기화'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: kDanger,
+              side: BorderSide(color: kDanger.withValues(alpha: 0.4)),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // 정원 추가
+          Row(
+            children: [
+              const Expanded(
+                child: Text('정원 추가', style: TextStyle(fontSize: 14)),
+              ),
+              Text('현재 $capacity석', style: const TextStyle(fontSize: 12, color: kSubText)),
+              const SizedBox(width: 8),
+              for (final n in [2, 5])
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: OutlinedButton(
+                    onPressed: _busy ? null : () => _addCapacity(n),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: Text('+$n'),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          // 일시 재설정
+          Row(
+            children: [
+              const Expanded(
+                child: Text('일시 재설정', style: TextStyle(fontSize: 14)),
+              ),
+              Flexible(
+                child: Text(
+                  _quickEventAt == null
+                      ? '-'
+                      : formatEventAt(_quickEventAt!.toUtc().toIso8601String()),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: kSubText),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: _busy ? null : _pickQuickDateTime,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                child: const Text('변경'),
+              ),
+              const SizedBox(width: 6),
+              FilledButton(
+                onPressed: _busy || _quickEventAt == null ? null : _reschedule,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                child: const Text('적용'),
+              ),
+            ],
           ),
         ],
       ),

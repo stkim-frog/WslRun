@@ -3,6 +3,20 @@
 import { useState, useTransition } from "react";
 import { submitResponse } from "../../actions";
 
+// 응답에 사용한 이름 저장 (추천 모임 기능용, 최신순 20개) — 앱 responded_names와 동일 규칙
+const RESPONDED_NAMES_KEY = "wslrun_responded_names";
+
+function recordRespondedName(name: string) {
+  try {
+    const raw = window.localStorage.getItem(RESPONDED_NAMES_KEY);
+    const list: string[] = raw ? (JSON.parse(raw) as string[]) : [];
+    const next = [name, ...list.filter((n) => n !== name)].slice(0, 20);
+    window.localStorage.setItem(RESPONDED_NAMES_KEY, JSON.stringify(next));
+  } catch {
+    // 저장 실패는 추천 기능에만 영향 — 무시
+  }
+}
+
 export function RespondForm({
   invitationId,
   disabled,
@@ -32,6 +46,7 @@ export function RespondForm({
         invitedVia,
       );
       if (result.ok) {
+        recordRespondedName(name.trim());
         setMessage("응답이 기록되었습니다.");
       } else if (result.reason === "full") {
         setMessage("정원이 마감되었습니다.");

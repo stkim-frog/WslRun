@@ -376,6 +376,76 @@ export async function addInvitationCapacity(
   return { ok: true };
 }
 
+export interface RecommendedItem {
+  ref: string;
+  id: string;
+  title: string;
+  eventAt: string;
+  placeName: string | null;
+  imageUrl: string | null;
+  recCount: number;
+}
+
+// 추천 모임 — 내가 응답한 이름(브라우저 localStorage)과 함께 참석한 멤버가 있는 초대장.
+// 앱 list_screen._loadInvitations의 추천 로직과 동일 (최대 5건, 노출 시 rec_count 증가)
+export async function getRecommendedInvitations(
+  names: string[],
+): Promise<RecommendedItem[]> {
+  const clean = names.map((n) => n.trim()).filter((n) => n.length > 0).slice(0, 20);
+  if (clean.length === 0) return [];
+
+  const supabase = createServiceClient();
+  const { data: matched } = await supabase
+    .from("response")
+    .select("invitation_id,guest_name")
+    .eq("status", "attend")
+    .in("guest_name", clean);
+  if (!matched || matched.length === 0) return [];
+
+  const byInv = new Map<string, Set<string>>();
+  for (const r of matched) {
+    const iid = r.invitation_id as string;
+    const set = byInv.get(iid) ?? new Set<string>();
+    set.add(r.guest_name as string);
+    byInv.set(iid, set);
+  }
+
+  const { data: recs } = await supabase
+    .from("invitation")
+    .select("id,slug,title,event_at,place_name,place_image_url,rec_count,created_at")
+    .in("id", [...byInv.keys()])
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (!recs || recs.length === 0) return [];
+
+  const sorted = recs
+    .map((r) => ({
+      row: r,
+      matched: byInv.get(r.id as string)?.size ?? 0,
+    }))
+    .sort((a, b) => {
+      if (a.matched !== b.matched) return b.matched - a.matched;
+      return String(b.row.created_at).localeCompare(String(a.row.created_at));
+    })
+    .slice(0, 5);
+
+  // 추천 노출 카운트 증가 — 실패해도 목록 표시는 진행
+  const ids = sorted.map((s) => s.row.id as string);
+  void supabase
+    .rpc("bump_rec_count", { p_ids: ids })
+    .then(() => {}, () => {});
+
+  return sorted.map(({ row }) => ({
+    ref: (row.slug ?? row.id) as string,
+    id: row.id as string,
+    title: row.title as string,
+    eventAt: row.event_at as string,
+    placeName: row.place_name as string | null,
+    imageUrl: row.place_image_url as string | null,
+    recCount: (row.rec_count as number) ?? 0,
+  }));
+}
+
 // 관리자: 초대장 삭제 — 응답은 FK on delete cascade로 함께 삭제됨
 export async function deleteInvitation(
   invitationRef: string,

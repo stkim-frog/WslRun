@@ -5,8 +5,10 @@ import { useEffect, useState, useTransition } from "react";
 import {
   deleteAllInvitations,
   deleteInvitation,
+  getRecommendedInvitations,
   updateInvitation,
   verifyAdminToken,
+  type RecommendedItem,
 } from "../actions";
 import { ImageField } from "../image-field";
 
@@ -27,6 +29,7 @@ export interface ListItem {
 
 const TOKEN_PREFIX = "wslrun_admin:";
 const MASTER_KEY = "wslrun_admin_master";
+const RESPONDED_NAMES_KEY = "wslrun_responded_names";
 const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
 const label = "block text-sm font-medium mb-1";
@@ -41,6 +44,7 @@ export function ListClient({ items }: { items: ListItem[] }) {
   const [masterPending, startMasterTransition] = useTransition();
   const [deleteAllPending, startDeleteAllTransition] = useTransition();
   const [masterMessage, setMasterMessage] = useState<string | null>(null);
+  const [recommended, setRecommended] = useState<RecommendedItem[]>([]);
 
   // 저장된 마스터 키 복원 (SSR 하이드레이션 불일치를 피해 effect에서 읽음)
   useEffect(() => {
@@ -48,6 +52,26 @@ export function ListClient({ items }: { items: ListItem[] }) {
     if (!saved) return;
     const id = setTimeout(() => setMasterToken(saved), 0);
     return () => clearTimeout(id);
+  }, []);
+
+  // 추천 모임 — 이 브라우저에서 응답에 사용한 이름과 함께 참석한 멤버 기준 (앱과 동일)
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      const raw = window.localStorage.getItem(RESPONDED_NAMES_KEY);
+      const names: string[] = raw ? (JSON.parse(raw) as string[]) : [];
+      if (names.length === 0) return;
+      getRecommendedInvitations(names)
+        .then((items) => {
+          if (!cancelled) setRecommended(items);
+        })
+        .catch(() => {});
+    } catch {
+      // 파싱 실패 시 추천만 생략
+    }
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   function unlock() {
@@ -155,8 +179,59 @@ export function ListClient({ items }: { items: ListItem[] }) {
           ))}
         </ul>
       )}
+
+      {/* 추천 모임 — 내가 응답한 이름과 함께한 멤버가 있는 초대장 (최대 5건) */}
+      {recommended.length > 0 && (
+        <section className="mt-6">
+          <div className="mb-2 flex items-baseline gap-2 px-1">
+            <span className="text-lg">🍞</span>
+            <h2 className="text-[17px] font-bold text-neutral-900 dark:text-neutral-100">
+              추천 모임
+            </h2>
+            <span className="text-[11px] text-neutral-400">
+              내가 응답한 이름과 함께한 멤버 기준
+            </span>
+          </div>
+          <ul className="space-y-3">
+            {recommended.map((r) => (
+              <li key={r.id}>
+                <a
+                  href={`/i/${encodeURIComponent(r.ref)}`}
+                  className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-2.5 dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-yellow-400/30 text-xl">
+                    🍞
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                      {r.title}
+                    </p>
+                    <p className="truncate text-xs text-neutral-500">
+                      {formatEventAt(r.eventAt)}
+                      {r.placeName ? ` · ${r.placeName}` : ""}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+                      추천 {r.recCount}회
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs text-neutral-400">›</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
+}
+
+// '2026. 12. 6 (일) 19:00' — 앱 formatEventAt과 동일 포맷
+function formatEventAt(iso: string): string {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return "";
+  const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${dt.getFullYear()}. ${dt.getMonth() + 1}. ${dt.getDate()} (${weekdays[dt.getDay()]}) ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
 
 function InvitationCard({

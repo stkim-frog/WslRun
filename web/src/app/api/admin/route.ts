@@ -3,7 +3,7 @@ import { createServiceClient } from "@/lib/supabase";
 import { isAdminToken } from "@/lib/admin-auth";
 import { findInvitationByRef } from "@/lib/slug";
 
-// 앱 관리자 API — 토큰 검증 후 제한된 작업만 허용 (verify/reschedule/add_capacity)
+// 앱 관리자 API — 토큰 검증 후 제한된 작업만 허용 (verify/update/delete/reset/reschedule/add_capacity)
 export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as {
     ref?: string;
@@ -105,6 +105,17 @@ export async function POST(req: NextRequest) {
       .from("invitation")
       .delete()
       .eq("id", invitation.id);
+    if (error) {
+      return NextResponse.json({ ok: false, reason: "error" });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "reset") {
+    const { error } = await supabase
+      .from("response")
+      .delete()
+      .eq("invitation_id", invitation.id);
     if (error) {
       return NextResponse.json({ ok: false, reason: "error" });
     }
