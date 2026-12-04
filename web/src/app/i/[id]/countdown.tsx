@@ -33,7 +33,7 @@ export function EventCountdown({ eventAt }: { eventAt: string }) {
     const s = Math.floor(diff / 1000) % 60;
     const hhmmss = `${pad(h)}:${pad(m)}:${pad(s)}`;
     digits = days > 0 ? `D-${days}  ${hhmmss}` : hhmmss;
-    label = days > 0 ? "시작까지" : "곧 시작!";
+    label = days > 0 ? "시작까지" : "";
     pulse = diff < 3600000;
   }
 
@@ -42,12 +42,14 @@ export function EventCountdown({ eventAt }: { eventAt: string }) {
 
   return (
     <div className="my-1 w-full rounded-[10px] bg-[#E8E8EC] px-3.5 py-2.5 text-center">
-      <p
-        className="text-[10px] font-bold tracking-[0.15em]"
-        style={{ color: "rgba(138,138,142,0.8)" }}
-      >
-        {label}
-      </p>
+      {label && (
+        <p
+          className="text-[10px] font-bold tracking-[0.15em]"
+          style={{ color: "rgba(138,138,142,0.8)" }}
+        >
+          {label}
+        </p>
+      )}
       <p
         className="mt-0.5 text-[26px] font-black leading-tight tracking-[0.08em] tabular-nums transition-opacity duration-500"
         style={{ color: "#8A8A8E", opacity: dimmed ? 0.45 : 1 }}
