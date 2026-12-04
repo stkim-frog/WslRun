@@ -313,6 +313,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
+            // TextButton 기본 글자색이 primary(노랑) — 가독성을 위해 검정 지정
+            style: TextButton.styleFrom(foregroundColor: kInk),
             child: const Text('포함 안 함'),
           ),
           FilledButton(
@@ -327,9 +329,11 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       if (u != null) return Uri.tryParse(u);
     }
     // 안전 모드 — 일러스트 플레이스홀더 (웹 OG 기본 이미지와 동일)
+    // ?v=3 — 카카오 썸네일 캐시(이미지 URL 키, 최대 100일) 무력화.
+    // 웹 og:image의 버전과 동일하게 유지할 것
     final client = Supabase.instance.client;
     return Uri.tryParse(
-      client.storage.from(publicBucket).getPublicUrl('og-default.png'),
+      '${client.storage.from(publicBucket).getPublicUrl('og-default.png')}?v=3',
     );
   }
 
