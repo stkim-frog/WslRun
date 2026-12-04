@@ -82,8 +82,8 @@ export default function CreatePage({
           />
         </div>
 
-        {/* 제출 버튼 — 일반 흐름 배치. sticky 시 안내 입력창과 겹치는 문제로 제거 (REQ-042) */}
-        <div className="pt-1">
+        {/* 제출 버튼 — 일반 흐름 배치 + 안내 입력창과 충분한 간격 (REQ-042 후속) */}
+        <div className="mt-8">
           <button
             type="submit"
             className="w-full rounded-md bg-yellow-400 py-3 text-base font-bold text-neutral-900 active:bg-yellow-500"
