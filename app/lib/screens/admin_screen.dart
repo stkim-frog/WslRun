@@ -564,6 +564,36 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
     if (result?['ok'] == true) Navigator.of(context).pop(true);
   }
 
+  /// 목록에서 숨기기 — 이 기기 레지스트리의 hidden 플래그만 설정.
+  /// 서버 데이터는 유지되며 목록의 '숨긴 초대장' 섹션에서 복원 가능 (웹과 동일).
+  Future<void> _hideFromList() async {
+    if (_busy) return;
+    try {
+      final entries = await getRegistry();
+      final slug = widget.invitation['slug'] as String?;
+      String? target;
+      for (final e in entries) {
+        if (e.ref == widget.invitationRef ||
+            (slug != null && e.ref == slug)) {
+          target = e.ref;
+          break;
+        }
+      }
+      if (target != null) {
+        await setRegistryHidden(target, true);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            '목록에서 숨겼습니다. 목록의 "숨긴 초대장"에서 복원할 수 있습니다.',
+          ),
+        ),
+      );
+      Navigator.of(context).pop(true);
+    } catch (_) {}
+  }
+
   /// 일시 재설정 — 웹 관리자 패널의 reschedule과 동일
   Future<void> _pickQuickDateTime() async {
     final now = DateTime.now();
@@ -885,6 +915,13 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
                   ? '링크 잠금 해제'
                   : '링크 잠금 (일시 중지)',
             ),
+          ),
+          const SizedBox(height: 14),
+          // 목록에서 숨기기 — 서버 데이터는 유지, 이 기기 목록에서만 숨김 (복원 가능)
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _hideFromList,
+            icon: const Icon(Icons.visibility_off_outlined, size: 18),
+            label: const Text('목록에서 숨기기'),
           ),
           const SizedBox(height: 14),
           // 일시 재설정
