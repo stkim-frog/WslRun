@@ -300,11 +300,15 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     final include = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('비공개 사진 미리보기'),
+        title: const Text(
+          '비공개 사진 미리보기',
+          style: TextStyle(color: kInk),
+        ),
         content: const Text(
           '이 초대장에는 비공개 사진이 있습니다.\n'
           '카톡에 픽셀화+워터마크 미리보기를 포함할까요?\n\n'
           '포함하지 않으면 일러스트 이미지가 표시됩니다.',
+          style: TextStyle(color: kInk),
         ),
         actions: [
           TextButton(
