@@ -484,7 +484,11 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                       role: _roleOf((inv['slug'] ?? inv['id']) as String),
                       onHide: () =>
                           _hide((inv['slug'] ?? inv['id']) as String),
-                      onManage: () => _openAdmin(inv),
+                      // 관리(수정/삭제)는 만든 사람에게만 — 받은 초대장에는 미노출
+                      onManage: _roleOf((inv['slug'] ?? inv['id']) as String) ==
+                              'made'
+                          ? () => _openAdmin(inv)
+                          : null,
                       onTap: () => _open((inv['slug'] ?? inv['id']) as String),
                     ),
                 // 숨긴 초대장 — 펼치면 복원 가능 (현재 탭 역할만 표시)
@@ -648,36 +652,40 @@ class _InvitationCard extends StatelessWidget {
                   ],
                 ),
                 // 하단 관리 버튼 — 웹 목록과 동일 (수정/삭제 + 목록 숨기기)
-                if (onManage != null)
+                // 관리는 만든 사람에게만, 숨기기는 모두에게 노출
+                if (onManage != null || onHide != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Row(
                       children: [
-                        TextButton(
-                          onPressed: onManage,
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        if (onManage != null)
+                          TextButton(
+                            onPressed: onManage,
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: const Text(
+                              '관리(수정/삭제)',
+                              style: TextStyle(fontSize: 12, color: kSubText),
+                            ),
                           ),
-                          child: const Text(
-                            '관리(수정/삭제)',
-                            style: TextStyle(fontSize: 12, color: kSubText),
+                        if (onManage != null && onHide != null)
+                          const SizedBox(width: 16),
+                        if (onHide != null)
+                          TextButton(
+                            onPressed: onHide,
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: const Text(
+                              '목록에서 숨기기',
+                              style: TextStyle(fontSize: 12, color: kSubText),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 16),
-                        TextButton(
-                          onPressed: onHide,
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text(
-                            '목록에서 숨기기',
-                            style: TextStyle(fontSize: 12, color: kSubText),
-                          ),
-                        ),
                       ],
                     ),
                   ),

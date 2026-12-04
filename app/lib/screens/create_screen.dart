@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../e2ee.dart';
@@ -238,6 +239,13 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       // 폐쇄형 목록 — 만든 초대장을 기기 레지스트리에 'made'로 기록
       // (상세 화면의 인사말 복사 카드/목록 표시가 즉시 동작하도록 await)
       await recordRegistryVisit(slug, _title.text.trim(), role: 'made');
+      // 관리자 토큰 자동 인증용 — RPC가 반환한 토큰을 기기에 저장
+      // (관리자 화면의 prefKey 'wslrun_admin_app:{ref}' 규칙과 동일)
+      final adminToken = result['admin_token'] as String?;
+      if (adminToken != null && adminToken.isNotEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('wslrun_admin_app:$slug', adminToken);
+      }
       if (!mounted) return;
       // 생성 성공 시 폼 초기화 — 탭 복귀 시 이전 입력값이 남지 않도록
       _title.clear();

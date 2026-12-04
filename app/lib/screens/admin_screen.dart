@@ -98,12 +98,14 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
     super.dispose();
   }
 
+  /// 저장된 토큰이 있으면 자동 인증 — 만든 사람 기기에서는 토큰 입력 없이
+  /// 수정/삭제 화면이 바로 열림 (실패 시 수동 입력 폼 표시)
   Future<void> _restoreToken() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_prefKey);
     if (saved == null || saved.isEmpty || !mounted) return;
     _tokenController.text = saved;
-    await _api('verify');
+    await _verify();
   }
 
   /// /api/admin 호출
