@@ -42,6 +42,8 @@ export function ListClient() {
   const [items, setItems] = useState<RegistryListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showHidden, setShowHidden] = useState(false);
+  // 역할 탭 — 'made'=초대한 초대장, 'received'=초대받은 초대장
+  const [listTab, setListTab] = useState<"made" | "received">("made");
 
   // 저장된 마스터 키 복원 (SSR 하이드레이션 불일치를 피해 effect에서 읽음)
   useEffect(() => {
@@ -166,13 +168,43 @@ export function ListClient() {
 
   const isHidden = (ref: string) =>
     registry.find((e) => e.ref === ref)?.hidden === true;
-  const visibleItems = items.filter((i) => !isHidden(i.ref));
-  const hiddenItems = items.filter((i) => isHidden(i.ref));
+
+  // 역할 탭 필터링 — 초대한/초대받은 분리
+  const madeCount = registry.filter((e) => e.role === "made").length;
+  const receivedCount = registry.length - madeCount;
+  const wantMade = listTab === "made";
+  const tabItems = items.filter(
+    (i) => (roleOf(i.ref) === "made") === wantMade,
+  );
+  const visibleItems = tabItems.filter((i) => !isHidden(i.ref));
+  const hiddenItems = tabItems.filter((i) => isHidden(i.ref));
 
   return (
     <div>
-      {/* 키 백업 — 만든 사람 기기에서만 노출 (암호화 키는 생성자 기기에만 존재) */}
-      {isMakerDevice && (
+      {/* 역할 탭 — 초대한/초대받은 초대장 분리 */}
+      <div className="mb-3 flex gap-2">
+        {(
+          [
+            ["made", "초대한 초대장", madeCount],
+            ["received", "초대받은 초대장", receivedCount],
+          ] as const
+        ).map(([tab, label, count]) => (
+          <button
+            key={tab}
+            onClick={() => setListTab(tab)}
+            className={`flex-1 rounded-lg border px-2 py-2 text-xs font-bold ${
+              listTab === tab
+                ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
+                : "border-neutral-200 bg-white text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400"
+            }`}
+          >
+            {label} {count}
+          </button>
+        ))}
+      </div>
+
+      {/* 키 백업 — 초대한 초대장이 있는 탭 + 만든 사람 기기에서만 노출 */}
+      {listTab === "made" && isMakerDevice && (
       <div className="mb-3 rounded-lg border border-neutral-200 p-2.5 dark:border-neutral-700">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -257,9 +289,9 @@ export function ListClient() {
         <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700">
           {hiddenItems.length > 0
             ? "표시 중인 초대장이 없습니다. 아래 '숨긴 초대장'에서 복원하세요."
-            : "이 기기에 저장된 초대장이 없습니다."}
-          <br />
-          초대장 링크를 열면 여기에 자동으로 저장됩니다.
+            : listTab === "made"
+              ? "초대한 초대장이 없습니다. 초대장을 만들면 여기에 표시됩니다."
+              : "초대받은 초대장이 없습니다. 초대장 링크를 열면 여기에 자동으로 저장됩니다."}
         </p>
       ) : (
         <ul className="space-y-3">

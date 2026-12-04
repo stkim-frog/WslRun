@@ -26,6 +26,8 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   Map<String, int> _attendeeCounts = {};
   bool _loading = true;
   bool _loadFailed = false;
+  // 역할 탭 — 'made'=초대한 초대장, 'received'=초대받은 초대장
+  String _listTab = 'made';
 
   @override
   void initState() {
@@ -254,8 +256,47 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
     _loadInvitations();
   }
 
+  /// 역할 탭 칩 — 선택 시 진한 배경, 비선택 시 흐린 배경
+  Widget _roleTab(String label, int count, String tab) {
+    final selected = _listTab == tab;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => setState(() => _listTab = tab),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? kInk : kCard,
+          border: Border.all(color: selected ? kInk : const Color(0xFFE5E0D8)),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          '$label $count',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+            color: selected ? Colors.white : kSubText,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // 역할별 필터링 — 탭에 따라 표시 목록 분리
+    final madeCount = _entries.where((e) => e.role == 'made').length;
+    final receivedCount = _entries.length - madeCount;
+    bool rowIsMade(Map<String, dynamic> r) =>
+        _roleOf((r['slug'] ?? r['id']) as String) == 'made';
+    final wantMade = _listTab == 'made';
+    final tabInvitations = _invitations
+        .where((r) => rowIsMade(r) == wantMade)
+        .toList();
+    final tabHidden = _hiddenInvitations
+        .where((r) => rowIsMade(r) == wantMade)
+        .toList();
+
     return Column(
       children: [
         // "초대장 목록" 작은 탭 — 화면 최상단 고정 (상태바 아래, 목록과 여백 없이 밀착)
@@ -308,9 +349,25 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
-                // 키 백업 — 이 기기에서 초대장을 만든 사람(role='made')에게만 노출
+                // 역할 탭 — 초대한/초대받은 초대장 분리
+                Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _roleTab('초대한 초대장', madeCount, 'made'),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _roleTab('초대받은 초대장', receivedCount, 'received'),
+                      ),
+                    ],
+                  ),
+                ),
+                // 키 백업 — 초대한 초대장이 있는 탭에서만, 만든 사람에게만 노출
                 // (암호화 키는 생성자 기기에만 존재하므로 받은 사람에게는 불필요)
-                if (_entries.any((e) => e.role == 'made')) ...[
+                if (_listTab == 'made' &&
+                    _entries.any((e) => e.role == 'made')) ...[
                 AppCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -385,15 +442,17 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                       ),
                     ),
                   )
-                else if (_invitations.isEmpty)
+                else if (tabInvitations.isEmpty)
                   AppCard(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Center(
                         child: Text(
-                          _hiddenInvitations.isNotEmpty
+                          tabHidden.isNotEmpty
                               ? '표시 중인 초대장이 없습니다.\n아래 \'숨긴 초대장\'에서 복원하세요.'
-                              : '이 기기에 저장된 초대장이 없습니다.\n초대장 링크를 열면 여기에 자동으로 저장됩니다.',
+                              : _listTab == 'made'
+                                  ? '초대한 초대장이 없습니다.\n초대장을 만들면 여기에 표시됩니다.'
+                                  : '초대받은 초대장이 없습니다.\n초대장 링크를 열면 여기에 자동으로 저장됩니다.',
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: kSubText, fontSize: 13),
                         ),
@@ -401,7 +460,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                     ),
                   )
                 else
-                  for (final inv in _invitations)
+                  for (final inv in tabInvitations)
                     _InvitationCard(
                       invitation: inv,
                       attendeeCount: _attendeeCounts[inv['id']] ?? 0,
@@ -410,8 +469,8 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                           _hide((inv['slug'] ?? inv['id']) as String),
                       onTap: () => _open((inv['slug'] ?? inv['id']) as String),
                     ),
-                // 숨긴 초대장 — 펼치면 복원 가능
-                if (_hiddenInvitations.isNotEmpty) ...[
+                // 숨긴 초대장 — 펼치면 복원 가능 (현재 탭 역할만 표시)
+                if (tabHidden.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   AppCard(
                     padding: const EdgeInsets.symmetric(
@@ -422,7 +481,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                       tilePadding: EdgeInsets.zero,
                       childrenPadding: EdgeInsets.zero,
                       title: Text(
-                        '숨긴 초대장 ${_hiddenInvitations.length}개',
+                        '숨긴 초대장 ${tabHidden.length}개',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
@@ -430,7 +489,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                         ),
                       ),
                       children: [
-                        for (final inv in _hiddenInvitations)
+                        for (final inv in tabHidden)
                           _InvitationCard(
                             invitation: inv,
                             attendeeCount: _attendeeCounts[inv['id']] ?? 0,
