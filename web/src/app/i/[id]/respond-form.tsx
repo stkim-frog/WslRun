@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { submitEncryptedResponse, submitResponse } from "../../actions";
 import {
   encryptResponse,
   getOrCreateRespondentKey,
 } from "@/lib/resp-crypto";
+import { getRegistry } from "@/lib/registry";
 
 export function RespondForm({
   invitationId,
@@ -23,8 +24,19 @@ export function RespondForm({
   const [name, setName] = useState(defaultName);
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
+  // 만든 사람(role='made')에게는 응답 폼 숨김 — 본인 초대에 응답 불필요
+  const [isMaker, setIsMaker] = useState(false);
 
   const encrypted = !!responsePubkey;
+
+  useEffect(() => {
+    // SSR 하이드레이션 불일치 방지 — effect 내 지연 setState (list-client와 동일 패턴)
+    const entry = getRegistry().find(
+      (e) => e.ref === invitationId && e.role === "made",
+    );
+    const id = setTimeout(() => setIsMaker(!!entry), 0);
+    return () => clearTimeout(id);
+  }, [invitationId]);
 
   function respond(status: "attend" | "decline" | "maybe") {
     if (!name.trim()) {
@@ -67,6 +79,8 @@ export function RespondForm({
       }
     });
   }
+
+  if (isMaker) return null;
 
   return (
     <section className="mt-4">

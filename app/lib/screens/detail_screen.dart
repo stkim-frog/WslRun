@@ -772,7 +772,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
               ),
             )
           else ...[
-          // 응답 카드
+          // 응답 카드 — 만든 사람에게는 숨김 (본인 초대에 응답할 필요 없음)
+          if (!_isMaker) ...[
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -861,6 +862,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             ),
           ),
           const SizedBox(height: 14),
+          ],
           // 공유 버튼
           OutlinedButton.icon(
             onPressed: _share,
