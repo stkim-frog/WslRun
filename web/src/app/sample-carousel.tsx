@@ -8,6 +8,7 @@ const IMAGES = [
   "/samples/sample_3.png",
   "/samples/sample_4.png",
   "/samples/sample_5.png",
+  "/samples/sample_6.png",
 ];
 
 // 샘플 초대장 캐러셀 — 앱 홈 탭과 동일 이미지, 가로 스크롤 스냅
