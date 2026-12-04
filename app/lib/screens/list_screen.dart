@@ -25,6 +25,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   List<Map<String, dynamic>> _hiddenInvitations = [];
   Map<String, int> _attendeeCounts = {};
   bool _loading = true;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -61,6 +62,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
             _hiddenInvitations = [];
             _attendeeCounts = {};
             _loading = false;
+            _loadFailed = false;
           });
         }
         return;
@@ -105,19 +107,22 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
       }
 
       // 참석자 수 — E2EE 응답은 rsvp_status, 레거시는 status
+      // 이 조회가 실패해도 목록 자체는 표시 (카운트만 0으로)
       final ids = rows.map((r) => r['id'] as String).toList();
       final counts = <String, int>{};
-      if (ids.isNotEmpty) {
-        final responses = await client
-            .from('response')
-            .select('invitation_id,rsvp_status,status')
-            .inFilter('invitation_id', ids);
-        for (final r in responses as List) {
-          if ((r['rsvp_status'] ?? r['status']) != 'attend') continue;
-          final id = r['invitation_id'] as String;
-          counts[id] = (counts[id] ?? 0) + 1;
+      try {
+        if (ids.isNotEmpty) {
+          final responses = await client
+              .from('response')
+              .select('invitation_id,rsvp_status,status')
+              .inFilter('invitation_id', ids);
+          for (final r in responses as List) {
+            if ((r['rsvp_status'] ?? r['status']) != 'attend') continue;
+            final id = r['invitation_id'] as String;
+            counts[id] = (counts[id] ?? 0) + 1;
+          }
         }
-      }
+      } catch (_) {}
 
       // 레지스트리 최신순 유지 (서버 정렬 대신 저장 순서 사용)
       final order = {for (var i = 0; i < _entries.length; i++) _entries[i].ref: i};
@@ -141,10 +146,17 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
           _hiddenInvitations = hidden;
           _attendeeCounts = counts;
           _loading = false;
+          _loadFailed = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      // 조회 실패 — "저장된 초대장 없음"과 구분해 오류+재시도 표시
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadFailed = true;
+        });
+      }
     }
   }
 
@@ -349,6 +361,29 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                   const Padding(
                     padding: EdgeInsets.all(32),
                     child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_loadFailed)
+                  AppCard(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          const Text(
+                            '초대장 목록을 불러오지 못했습니다.\n네트워크 연결을 확인 후 다시 시도하세요.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: kSubText, fontSize: 13),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                            onPressed: () {
+                              setState(() => _loading = true);
+                              _loadInvitations();
+                            },
+                            child: const Text('다시 시도'),
+                          ),
+                        ],
+                      ),
+                    ),
                   )
                 else if (_invitations.isEmpty)
                   AppCard(
