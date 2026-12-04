@@ -459,14 +459,16 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                       ),
                     ),
                   ),
-                  Positioned(
-                    right: 6,
-                    top: 0,
-                    bottom: 0,
-                    child: Center(
-                      child: _circleIconButton(Icons.more_horiz, _openAdmin),
+                  // "..." 관리자 버튼 — 만든 사람에게만 표시 (받은 사람에게는 숨김)
+                  if (_isMaker)
+                    Positioned(
+                      right: 6,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: _circleIconButton(Icons.more_horiz, _openAdmin),
+                      ),
                     ),
-                  ),
                 ],
               ),
             )
@@ -480,7 +482,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                     () => Navigator.of(context).maybePop(),
                   ),
                   const Spacer(),
-                  _circleIconButton(Icons.more_horiz, _openAdmin),
+                  // "..." 관리자 버튼 — 만든 사람에게만 표시
+                  if (_isMaker)
+                    _circleIconButton(Icons.more_horiz, _openAdmin),
                 ],
               ),
             ),
