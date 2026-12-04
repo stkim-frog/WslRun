@@ -21,9 +21,9 @@ allowed-tools:
 - 네이티브 앱 키: `41c3720895e745c69a83577661ff5a9c` → Flutter 앱(`app/`) `kakao_flutter_sdk_share` 연동 완료
 - 네이티브 앱 키 Android 플랫폼 등록 필수 (앱 > 플랫폼 키 > 네이티브 앱 키 > 키 설정): 패키지명 `com.wslrun.wslrun_app` + 키 해시 `sJDuDpRz4QzPOnteve5+gjxkE4M=` (release가 debug 키로 서명 — `keytool -exportcert -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android -keypass android | openssl sha1 -binary | openssl base64`). 미등록 시 `-401 android keyhash mismatched` (2026-12-02 해결)
 - 등록된 플랫폼 도메인:
-  - JavaScript SDK: `http://localhost:3000`, `https://wsl-run.vercel.app`, `https://wslrun.duckdns.org`, `https://www.wslrun.duckdns.org`
-  - 대표 도메인: `https://wslrun.duckdns.org` (duckdns)
-- **제품 링크 관리**(앱 설정 > 제품 링크 관리): `https://wslrun.duckdns.org` 등록됨(기본) — 공유 링크 도메인 검증용. `www.` 서브도메인은 등록 폼에서 "유효하지 않은 URL"로 거부됨 (앱 feed 템플릿의 www 링크는 실기기 검증으로 정상 동작 확인)
+  - JavaScript SDK: `http://localhost:3000`, `https://wsl-run.vercel.app`, `https://thinkthenrun.com`, `https://www.wslrun.duckdns.org`(구, 유지)
+  - 대표 도메인: `https://thinkthenrun.com` (2026-12-04 전환 — Cloudflare DNS + Vercel)
+- **제품 링크 관리**(앱 설정 > 제품 링크 관리): `https://thinkthenrun.com` 등록됨(기본, 2026-12-04 전환) + `https://wslrun.duckdns.org`(구, 유지) — 공유 링크 도메인 검증용. `www.` 서브도메인은 등록 폼에서 "유효하지 않은 URL"로 거부됨 (앱 feed 템플릿의 www 링크는 실기기 검증으로 정상 동작 확인)
 
 ## 환경변수 (web/.env.local)
 
@@ -70,10 +70,10 @@ Vercel 환경변수는 Production에만 등록되어 있음. Preview 배포에�
 
 공유/스크랩 URL은 **apex 도메인 + 쿼리스트링 없는 경로**여야 OG 스크랩이 성공한다:
 
-- `https://wslrun.duckdns.org/i/<slug>` → 정상 스크랩 (제목+og:image 확인)
+- `https://thinkthenrun.com/i/<slug>` → 정상 스크랩 (제목+og:image 확인, 2026-12-04 신규 기본 도메인)
 - `https://www.wslrun.duckdns.org/i/<slug>` → **실패** (제품 링크 apex 등록이 www 서브도메인을 커버하지 않음 — 등록 폼도 www 거부)
 - `?query`/`#fragment` 포함 URL → **모두 스크랩 실패** (#ref=도 실패 확인) → 유입 추적은 **`/r/` 경로** 사용: `/i/<slug>/r/<ref>` + next.config rewrite로 `/i/:id?ref=:ref` 내부 변환
-- 스크랩 실패 시 카카오는 제품 링크 루트(`https://wslrun.duckdns.org` = 만들기 페이지)로 링크 자체가 폴백 → "초대장 만들기" 카드/링크로 보이는 원인
+- 스크랩 실패 시 카카오는 제품 링크 루트(기본 도메인 = `https://thinkthenrun.com` = 랜딩)로 링크 자체가 폴백 → "초대장 만들기" 카드/링크로 보이는 원인
 - 진단: `POST https://kapi.kakao.com/v2/api/kakaolink/talk/template/scrap` (KA 헤더 + KakaoAK JS키 + link_ver=4.0)로 template_args의 ${SCRAP_TITLE}/${IMAGE_COUNT} 확인 가능 — 단 호출 빈도 제한 있음
 
 ## 공유 API 에러 코드
