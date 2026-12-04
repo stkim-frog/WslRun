@@ -409,35 +409,37 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   keyboardType: TextInputType.url,
                 ),
                 const SizedBox(height: 14),
-                // 사진 공개 범위 — Private(기본) / Public 토글 (항상 표시, 웹과 동일)
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(
-                      value: true,
-                      label: Text('🔒 비공개 (기본)'),
-                      icon: Icon(Icons.lock_outline, size: 18),
+                // 사진 공개 범위 — Private(기본) / Public 토글
+                if (_image != null) ...[
+                  const SizedBox(height: 14),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(
+                        value: true,
+                        label: Text('🔒 비공개'),
+                        icon: Icon(Icons.lock_outline, size: 18),
+                      ),
+                      ButtonSegment(
+                        value: false,
+                        label: Text('공개'),
+                        icon: Icon(Icons.public, size: 18),
+                      ),
+                    ],
+                    selected: {_imagePrivate},
+                    onSelectionChanged: (s) =>
+                        setState(() => _imagePrivate = s.first),
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
                     ),
-                    ButtonSegment(
-                      value: false,
-                      label: Text('공개'),
-                      icon: Icon(Icons.public, size: 18),
-                    ),
-                  ],
-                  selected: {_imagePrivate},
-                  onSelectionChanged: (s) =>
-                      setState(() => _imagePrivate = s.first),
-                  style: const ButtonStyle(
-                    visualDensity: VisualDensity.compact,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _imagePrivate
-                      ? '사진이 암호화되어 초대장 안에서만 보입니다. 카톡 미리보기는 픽셀화+워터마크 이미지입니다.'
-                      : '사진이 공개 이미지로 업로드됩니다. 누구나 볼 수 있습니다.',
-                  style: const TextStyle(color: kSubText, fontSize: 12),
-                ),
-                const SizedBox(height: 10),
+                  const SizedBox(height: 6),
+                  Text(
+                    _imagePrivate
+                        ? '사진이 암호화되어 초대장 안에서만 보입니다. 카톡 미리보기는 픽셀화+워터마크 이미지입니다.'
+                        : '사진이 공개 이미지로 업로드됩니다. 누구나 볼 수 있습니다.',
+                    style: const TextStyle(color: kSubText, fontSize: 12),
+                  ),
+                ],
                 // 사진 — 썸네일 프리뷰 포함
                 OutlinedButton.icon(
                   onPressed: _pickImage,
