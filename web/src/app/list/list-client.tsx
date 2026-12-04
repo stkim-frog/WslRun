@@ -726,10 +726,8 @@ function toLocalInput(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-// 인사말 기본 템플릿 — 링크 자동 포함, 사용자 수정 가능 (관리자 패널과 동일 구성)
+// 인사말 기본 템플릿 — 사용자 수정 가능 (관리자 패널과 동일 구성)
 function buildGreeting(item: RegistryListItem): string {
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const link = `${origin}/i/${encodeURIComponent(item.ref)}/r/${encodeURIComponent(item.ref)}`;
   return [
     `${item.title} 모임에 초대합니다!`,
     "",
@@ -742,8 +740,6 @@ function buildGreeting(item: RegistryListItem): string {
     })}`,
     item.placeName ? `장소: ${item.placeName}` : null,
     item.description ? `안내: ${item.description}` : null,
-    "",
-    `초대장: ${link}`,
     "",
     "참석 여부를 알려주세요 🙏",
   ]

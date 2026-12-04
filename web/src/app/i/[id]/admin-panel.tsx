@@ -45,7 +45,6 @@ function toLocalInput(iso: string): string {
 export function AdminPanel({
   invitationId,
   adminToken,
-  shareUrl,
   title,
   eventAt,
   capacity,
@@ -77,7 +76,7 @@ export function AdminPanel({
   const [newEventAt, setNewEventAt] = useState(() => toLocalInput(eventAt));
   const [addCount, setAddCount] = useState(2);
 
-  // 인사말 복사 — 링크 자동 포함 기본 템플릿, 사용자 수정 가능 (REQ-035 ⑰)
+  // 인사말 복사 — 기본 템플릿, 사용자 수정 가능 (REQ-035 ⑰)
   const [greeting, setGreeting] = useState(() =>
     [
       `${title} 모임에 초대합니다!`,
@@ -91,8 +90,6 @@ export function AdminPanel({
       })}`,
       placeName ? `장소: ${placeName}` : null,
       description ? `안내: ${description}` : null,
-      "",
-      `초대장: ${shareUrl ?? ""}`,
       "",
       "참석 여부를 알려주세요 🙏",
     ]
