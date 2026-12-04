@@ -51,7 +51,7 @@ export async function generateMetadata({
   // OG 이미지 버전 쿼리 — 이미지 교체 시 v를 올려 카카오 캐시 무력화
   const ogDefault =
     `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/` +
-    `place-images/og-default.png?v=3`;
+    `place-images/og-default.png?v=4`;
   const image = isPrivateImage
     ? {
         url: ogDefault,

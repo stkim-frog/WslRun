@@ -333,7 +333,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     // 웹 og:image의 버전과 동일하게 유지할 것
     final client = Supabase.instance.client;
     return Uri.tryParse(
-      '${client.storage.from(publicBucket).getPublicUrl('og-default.png')}?v=3',
+      '${client.storage.from(publicBucket).getPublicUrl('og-default.png')}?v=4',
     );
   }
 
