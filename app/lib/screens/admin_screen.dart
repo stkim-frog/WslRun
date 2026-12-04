@@ -51,6 +51,8 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
   final Map<int, Map<String, String>> _respDecrypted = {};
   bool _respKeyMissing = false;
   // 인사말 복사 — 링크 자동 포함 기본 템플릿, 사용자 수정 가능 (REQ-035 ⑰)
+  // 만든 사람(role='made')에게만 표시
+  bool _isMaker = false;
   late final TextEditingController _shareMsg = TextEditingController(
     text: buildShareMessage(widget.invitation, widget.invitationRef),
   );
@@ -61,6 +63,22 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
   void initState() {
     super.initState();
     _restoreToken();
+    _checkMaker();
+  }
+
+  /// 이 기기에서 만든 초대장인지 — 레지스트리 role='made' (인사말 복사 표시 조건)
+  Future<void> _checkMaker() async {
+    try {
+      final entries = await getRegistry();
+      final slug = widget.invitation['slug'] as String?;
+      final isMaker = entries.any(
+        (e) =>
+            e.role == 'made' &&
+            (e.ref == widget.invitationRef ||
+                (slug != null && e.ref == slug)),
+      );
+      if (mounted) setState(() => _isMaker = isMaker);
+    } catch (_) {}
   }
 
   @override
@@ -662,8 +680,10 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
               ),
             ),
           ] else ...[
-            _buildShareMessageCard(),
-            const SizedBox(height: 14),
+            if (_isMaker) ...[
+              _buildShareMessageCard(),
+              const SizedBox(height: 14),
+            ],
             _buildEditForm(),
             const SizedBox(height: 14),
             _buildResponseList(),

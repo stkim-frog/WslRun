@@ -262,6 +262,7 @@ export function ListClient() {
               item={item}
               masterToken={masterToken}
               role={roleOf(item.ref)}
+              isMaker={roleOf(item.ref) === "made"}
               onHide={() => hide(item.ref)}
               onDeleted={() => purge(item.ref)}
               onLockedChange={(locked) =>
@@ -344,6 +345,7 @@ function InvitationCard({
   item,
   masterToken,
   role,
+  isMaker,
   onHide,
   onDeleted,
   onLockedChange,
@@ -351,6 +353,7 @@ function InvitationCard({
   item: RegistryListItem;
   masterToken: string | null;
   role: "made" | "received";
+  isMaker: boolean;
   onHide: () => void;
   onDeleted: () => void;
   onLockedChange: (locked: boolean) => void;
@@ -422,6 +425,7 @@ function InvitationCard({
           <AdminControls
             item={item}
             masterToken={masterToken}
+            isMaker={isMaker}
             onChanged={onLockedChange}
             onDeleted={onDeleted}
           />
@@ -434,11 +438,13 @@ function InvitationCard({
 function AdminControls({
   item,
   masterToken,
+  isMaker,
   onChanged,
   onDeleted,
 }: {
   item: RegistryListItem;
   masterToken: string | null;
+  isMaker: boolean;
   onChanged: (locked: boolean) => void;
   onDeleted: () => void;
 }) {
@@ -664,6 +670,8 @@ function AdminControls({
           >
             {pending ? "저장 중..." : "저장"}
           </button>
+          {/* 인사말 대량 복사 — 초대장을 만든 사람에게만 표시 */}
+          {isMaker && <GreetingCopy item={item} />}
         </form>
       )}
 
@@ -677,4 +685,66 @@ function toLocalInput(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// 인사말 기본 템플릿 — 링크 자동 포함, 사용자 수정 가능 (관리자 패널과 동일 구성)
+function buildGreeting(item: RegistryListItem): string {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const link = `${origin}/i/${encodeURIComponent(item.ref)}/r/${encodeURIComponent(item.ref)}`;
+  return [
+    `${item.title} 모임에 초대합니다!`,
+    "",
+    `일시: ${new Date(item.eventAt).toLocaleString("ko-KR", {
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    })}`,
+    item.placeName ? `장소: ${item.placeName}` : null,
+    item.description ? `안내: ${item.description}` : null,
+    "",
+    `초대장: ${link}`,
+    "",
+    "참석 여부를 알려주세요 🙏",
+  ]
+    .filter((l): l is string => l !== null)
+    .join("\n");
+}
+
+/// 카카오톡 대량전송을 위한 인사말 복사 — 만든 사람에게만 표시 (수정 화면 하단)
+function GreetingCopy({ item }: { item: RegistryListItem }) {
+  const [text, setText] = useState(() => buildGreeting(item));
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // 클립보드 권한 실패 시 무시
+    }
+  }
+
+  return (
+    <div className="mt-3 rounded-md border border-neutral-200 p-2 dark:border-neutral-700">
+      <p className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
+        카카오톡 대량전송을 위한 인사말 복사
+      </p>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={7}
+        className="mt-2 w-full rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-xs dark:border-neutral-600 dark:bg-neutral-900"
+      />
+      <button
+        type="button"
+        onClick={copy}
+        className="mt-2 w-full rounded-md bg-neutral-800 py-2 text-xs font-bold text-white dark:bg-neutral-200 dark:text-neutral-900"
+      >
+        {copied ? "복사됨 ✓" : "인사말 복사"}
+      </button>
+    </div>
+  );
 }
