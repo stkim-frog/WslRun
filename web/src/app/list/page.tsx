@@ -9,7 +9,6 @@ export const metadata = { title: "내 초대장" };
 export default function ListPage() {
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-2 pt-4 pb-10">
-      <h1 className="text-2xl font-bold mb-1">내 초대장</h1>
       <p className="text-sm text-neutral-500 mb-4">
         이 기기에서 만든 초대장과 받은 초대장이 표시됩니다.
       </p>
