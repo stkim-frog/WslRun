@@ -49,6 +49,8 @@ export function ImageField({
   const titleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const modeRef = useRef(mode);
   const [notice, setNotice] = useState<string | null>(null);
+  // 선택된 파일명 표시 — private 모드는 처리 후 input.value를 비우므로 별도 state로 유지
+  const [fileName, setFileName] = useState<string | null>(null);
 
   useEffect(() => {
     const form = inputRef.current?.form;
@@ -258,6 +260,7 @@ export function ImageField({
     const input = e.target;
     const file = input.files?.[0];
     fileRef.current = file ?? null;
+    setFileName(file?.name ?? null);
     if (!file) {
       setBlocked(false);
       return;
@@ -267,6 +270,15 @@ export function ImageField({
 
   return (
     <div>
+      {/* 네이티브 input은 숨기고 커스텀 '파일 선택' 버튼 + 파일명 표시
+          (private 모드는 처리 후 input.value를 비워 네이티브 표기가
+          '선택된 파일 없음'으로 돌아가는 문제 대응) */}
+      <label
+        htmlFor={id}
+        className={`${className ?? ""} inline-flex w-full cursor-pointer items-center justify-center rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200`}
+      >
+        파일 선택
+      </label>
       <input
         ref={inputRef}
         id={id}
@@ -274,8 +286,13 @@ export function ImageField({
         type="file"
         accept="image/*"
         onChange={handleChange}
-        className={className}
+        className="hidden"
       />
+      {fileName && (
+        <p className="mt-1 truncate text-xs text-neutral-600 dark:text-neutral-400">
+          업로드된 파일: {fileName}
+        </p>
+      )}
       <input ref={urlRef} type="hidden" name="place_image_url" />
       <input ref={encRef} type="hidden" name="place_image_enc_path" />
       {notice && (
