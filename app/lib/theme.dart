@@ -136,10 +136,12 @@ ButtonStyle secondaryButtonStyle() {
 }
 
 /// 통일 입력 필드 데코레이션
-InputDecoration fieldDecoration(String label, {String? hint}) {
+InputDecoration fieldDecoration(String label, {String? hint, String? helper}) {
   return InputDecoration(
     labelText: label,
     hintText: hint,
+    helperText: helper,
+    helperStyle: const TextStyle(color: kSubText, fontSize: 12),
     filled: true,
     fillColor: kCard,
     contentPadding:

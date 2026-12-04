@@ -28,7 +28,11 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   final _placeName = TextEditingController();
   final _placeAddress = TextEditingController();
   final _placeUrl = TextEditingController();
-  final _description = TextEditingController();
+  // 안내 메시지 기본 문구 — 수정 가능 (사용자 제공 템플릿)
+  static const _kDefaultGuide =
+      '소중한 사람들과 따뜻한 시간 나누고 싶어 작은 자리를 준비했습니다.\n'
+      '맛있는 음식과 즐거운 이야기가 가득한 밤, 가벼운 마음으로 오셔서 함께 즐겨주세요!';
+  final _description = TextEditingController(text: _kDefaultGuide);
   DateTime? _eventAt;
   bool _dateError = false;
   XFile? _image;
@@ -250,7 +254,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _placeName.clear();
       _placeAddress.clear();
       _placeUrl.clear();
-      _description.clear();
+      _description.text = _kDefaultGuide;
       setState(() {
         _eventAt = null;
         _image = null;
@@ -297,27 +301,36 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             controller: _scroll,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             children: [
-              // 폼 카드
+              // 폼 카드 — 하단 패딩 축소해 안내 메시지↔버튼 간격을 필드 간격(14)과 통일
               AppCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 브랜드 워드마크 — 모임 이름 필드와 간격 없이 배치
-                const SizedBox(
-                  width: double.infinity,
-                  child: Text(
-                    '안심 모바일 초대장',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.5,
-                      color: kInk,
+                // 브랜드 — 회색 pill 탭 형태, 모임 이름과의 간격은 필드 간격(14)과 동일
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: kLine,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      '안심 모바일 초대장',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: kInk,
+                      ),
                     ),
                   ),
                 ),
+                const SizedBox(height: 14),
                 TextFormField(
                   controller: _title,
                   decoration: fieldDecoration('모임 이름 *'),
@@ -381,7 +394,10 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _placeAddress,
-                  decoration: fieldDecoration('주소'),
+                  decoration: fieldDecoration(
+                    '주소',
+                    helper: '입력한 주소는 카카오지도와 자동링크 됩니다',
+                  ),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -473,7 +489,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

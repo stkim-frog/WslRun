@@ -29,12 +29,10 @@ export default function CreatePage({
 
       <form action={createInvitation} className="flex flex-col gap-3">
         <RespKeyField />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/brand-logo.svg"
-          alt="안심 모바일 초대장"
-          className="-mx-2 -mb-3 w-[calc(100%+1rem)] h-auto"
-        />
+        {/* 브랜드 — 회색 pill 탭 형태 */}
+        <div className="mx-auto w-fit rounded-full bg-neutral-200 px-4 py-1.5 text-sm font-extrabold text-neutral-900 dark:bg-neutral-700 dark:text-neutral-100">
+          안심 모바일 초대장
+        </div>
         <div>
           <label className={label} htmlFor="title">모임 이름 *</label>
           <input id="title" name="title" required className={input} placeholder="토요일 저녁 BBQ" />
@@ -63,6 +61,9 @@ export default function CreatePage({
         <div>
           <label className={label} htmlFor="place_address">주소</label>
           <input id="place_address" name="place_address" className={input} placeholder="서울 강남구 ..." />
+          <p className="mt-1 text-xs text-neutral-500">
+            입력한 주소는 카카오지도와 자동링크 됩니다
+          </p>
         </div>
 
         <div>
@@ -72,11 +73,17 @@ export default function CreatePage({
 
         <div>
           <label className={label} htmlFor="description">안내 메시지</label>
-          <textarea id="description" name="description" rows={3} className={input} placeholder="준비물, 주의사항 등을 적어주세요" />
+          <textarea
+            id="description"
+            name="description"
+            rows={3}
+            className={input}
+            defaultValue={"소중한 사람들과 따뜻한 시간 나누고 싶어 작은 자리를 준비했습니다.\n맛있는 음식과 즐거운 이야기가 가득한 밤, 가벼운 마음으로 오셔서 함께 즐겨주세요!"}
+          />
         </div>
 
         {/* 하단 고정 제출 버튼 — 모바일 하단 탭 바 높이만큼 띄움 */}
-        <div className="sticky bottom-[calc(2.8125rem+env(safe-area-inset-bottom))] -mx-2 bg-white/95 px-2 pt-2 pb-1 backdrop-blur dark:bg-neutral-950/95 md:bottom-0">
+        <div className="sticky bottom-[calc(2.8125rem+env(safe-area-inset-bottom))] -mx-2 bg-white/95 px-2 pt-0 pb-1 backdrop-blur dark:bg-neutral-950/95 md:bottom-0">
           <button
             type="submit"
             className="w-full rounded-md bg-yellow-400 py-3 text-base font-bold text-neutral-900 active:bg-yellow-500"
