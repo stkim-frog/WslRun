@@ -52,28 +52,8 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
   bool _respKeyMissing = false;
   // 인사말 복사 — 링크 자동 포함 기본 템플릿, 사용자 수정 가능 (REQ-035 ⑰)
   late final TextEditingController _shareMsg = TextEditingController(
-    text: _buildShareMessage(),
+    text: buildShareMessage(widget.invitation, widget.invitationRef),
   );
-
-  String _buildShareMessage() {
-    final inv = widget.invitation;
-    final ref = (inv['slug'] ?? widget.invitationRef) as String;
-    final link = '$siteUrl/i/$ref/r/$ref';
-    final lines = <String>[
-      '${inv['title'] ?? '모임'} 초대합니다!',
-      '',
-      '일시: ${formatEventAt(inv['event_at'] as String?)}',
-      if ((inv['place_name'] as String?)?.isNotEmpty ?? false)
-        '장소: ${inv['place_name']}',
-      if ((inv['description'] as String?)?.isNotEmpty ?? false)
-        '안내: ${inv['description']}',
-      '',
-      '초대장: $link',
-      '',
-      '참석 여부를 알려주세요 🙏',
-    ];
-    return lines.join('\n');
-  }
 
   String get _prefKey => 'wslrun_admin_app:${widget.invitationRef}';
 
@@ -789,7 +769,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            '초대장 인사말 복사',
+            '카카오톡 대량전송을 위한 인사말 복사',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
           ),
           const SizedBox(height: 4),

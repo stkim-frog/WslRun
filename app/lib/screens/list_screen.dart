@@ -25,7 +25,6 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   List<Map<String, dynamic>> _hiddenInvitations = [];
   Map<String, int> _attendeeCounts = {};
   bool _loading = true;
-  bool _showHidden = false;
 
   @override
   void initState() {

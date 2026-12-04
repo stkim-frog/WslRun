@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -38,6 +39,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   Uint8List? _decryptedImage;
   // E2EE 응답 복호화 결과 — index → {a: 별명, s: status} (개인키 있는 기기만)
   final Map<int, Map<String, String>> _decryptedResp = {};
+  // 이 기기에서 만든 초대장인지 — 인사말 복사 카드는 만든 사람에게만 표시
+  bool _isMaker = false;
+  final _shareMsg = TextEditingController();
 
   @override
   void initState() {
@@ -48,6 +52,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _shareMsg.dispose();
     super.dispose();
   }
 
@@ -131,8 +136,19 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         }
       }
 
+      // 만든 사람 여부 — 레지스트리 role='made'인 기기에서만 인사말 복사 표시
+      final regEntries = await getRegistry();
+      final isMaker = regEntries.any(
+        (e) => e.ref == ref && e.role == 'made',
+      );
+
       setState(() {
         _inv = Map<String, dynamic>.from(data as Map);
+        _isMaker = isMaker;
+        _shareMsg.text = buildShareMessage(
+          Map<String, dynamic>.from(data as Map),
+          ref,
+        );
         _responses = responses;
         _repeatCounts
           ..clear()
@@ -846,6 +862,54 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             label: const Text('공유하기'),
             style: secondaryButtonStyle(),
           ),
+          // 카카오톡 대량전송용 인사말 복사 — 이 기기에서 만든 초대장만 표시
+          if (_isMaker) ...[
+            const SizedBox(height: 14),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    '카카오톡 대량전송을 위한 인사말 복사',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    '카카오톡에 직접 붙여넣을 메시지입니다. 링크가 자동 포함됩니다.',
+                    style: TextStyle(fontSize: 12, color: kSubText),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _shareMsg,
+                    maxLines: 7,
+                    minLines: 5,
+                    decoration: fieldDecoration('인사말'),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await Clipboard.setData(
+                        ClipboardData(text: _shareMsg.text),
+                      );
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('인사말이 복사되었습니다.'),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.copy_outlined, size: 18),
+                    label: const Text('인사말 복사'),
+                    style: secondaryButtonStyle(),
+                  ),
+                ],
+              ),
+            ),
+          ],
           ],
         ],
       ),

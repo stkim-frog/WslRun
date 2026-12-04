@@ -403,7 +403,7 @@ export function AdminPanel({
       {/* 인사말 복사 — 카톡 수동 전송용, 링크 자동 포함 + 수정 가능 */}
       <div className="mt-3 rounded-md border border-neutral-200 p-2 dark:border-neutral-700">
         <p className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
-          초대장 인사말 복사
+          카카오톡 대량전송을 위한 인사말 복사
         </p>
         <textarea
           value={greeting}

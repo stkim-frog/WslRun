@@ -33,6 +33,27 @@ String formatEventAt(String? iso) {
   return '${dt.year}. ${dt.month}. ${dt.day} (${weekdays[dt.weekday % 7]}) $hh:$mm';
 }
 
+/// 카카오톡 대량전송용 인사말 기본 템플릿 — 링크 자동 포함, 사용자 수정 가능 (REQ-035 ⑰)
+/// 관리자 화면·상세 화면(만든 사람)에서 공용
+String buildShareMessage(Map<String, dynamic> inv, String fallbackRef) {
+  final ref = (inv['slug'] ?? fallbackRef) as String;
+  final link = '$siteUrl/i/$ref/r/$ref';
+  final lines = <String>[
+    '${inv['title'] ?? '모임'} 초대합니다!',
+    '',
+    '일시: ${formatEventAt(inv['event_at'] as String?)}',
+    if ((inv['place_name'] as String?)?.isNotEmpty ?? false)
+      '장소: ${inv['place_name']}',
+    if ((inv['description'] as String?)?.isNotEmpty ?? false)
+      '안내: ${inv['description']}',
+    '',
+    '초대장: $link',
+    '',
+    '참석 여부를 알려주세요 🙏',
+  ];
+  return lines.join('\n');
+}
+
 /// 모임일까지 남은 일수 (지남/오늘이면 0 이하)
 int daysUntil(String? iso) {
   final dt = DateTime.tryParse(iso ?? '')?.toLocal();
