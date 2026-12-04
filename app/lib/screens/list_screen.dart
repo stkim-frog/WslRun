@@ -296,7 +296,9 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
-                // 키 백업 — 이 기기의 암호화 키/토큰/목록을 파일로 내보내기 (Phase 1)
+                // 키 백업 — 이 기기에서 초대장을 만든 사람(role='made')에게만 노출
+                // (암호화 키는 생성자 기기에만 존재하므로 받은 사람에게는 불필요)
+                if (_entries.any((e) => e.role == 'made')) ...[
                 AppCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -342,6 +344,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                ],
                 if (_loading)
                   const Padding(
                     padding: EdgeInsets.all(32),

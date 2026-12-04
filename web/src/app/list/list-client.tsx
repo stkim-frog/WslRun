@@ -161,6 +161,9 @@ export function ListClient() {
   const roleOf = (ref: string) =>
     registry.find((e) => e.ref === ref)?.role ?? "received";
 
+  // 키 백업은 이 기기에서 초대장을 만든 사람(role='made')에게만 노출
+  const isMakerDevice = registry.some((e) => e.role === "made");
+
   const isHidden = (ref: string) =>
     registry.find((e) => e.ref === ref)?.hidden === true;
   const visibleItems = items.filter((i) => !isHidden(i.ref));
@@ -168,7 +171,8 @@ export function ListClient() {
 
   return (
     <div>
-      {/* 키 백업 — 이 기기의 암호화 키/토큰/목록을 파일로 내보내기 (Phase 1) */}
+      {/* 키 백업 — 만든 사람 기기에서만 노출 (암호화 키는 생성자 기기에만 존재) */}
+      {isMakerDevice && (
       <div className="mb-3 rounded-lg border border-neutral-200 p-2.5 dark:border-neutral-700">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -191,6 +195,7 @@ export function ListClient() {
           <p className="mt-1.5 text-[11px] text-neutral-500">{backupMsg}</p>
         )}
       </div>
+      )}
 
       {/* 마스터 관리자 모드 — 한 번 입력하면 모든 초대장 수정/삭제 가능 */}
       {masterToken ? (
