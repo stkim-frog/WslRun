@@ -194,14 +194,8 @@ export default async function InvitationPage({
         title={invitation.title}
         isAdmin={isAdmin}
       />
-      {/* 오픈런 카운트다운 — 로고 위 */}
+      {/* 오픈런 카운트다운 */}
       <EventCountdown eventAt={invitation.event_at} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/brand-logo.svg"
-        alt="안심 모바일 초대장"
-        className="-mx-2 mb-2 w-[calc(100%+1rem)] h-auto self-start"
-      />
       <PlacePhoto
         encUrl={encImageUrl}
         previewUrl={invitation.place_image_url}
