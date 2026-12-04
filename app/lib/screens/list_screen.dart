@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../key_backup.dart';
 import '../theme.dart';
 import '../util.dart';
+import 'admin_screen.dart';
 import 'detail_screen.dart';
 
 /// 초대장 리스트 탭 — 코드 입력 + DB 초대장 카드 목록 (05_App_UX_Design §3.2)
@@ -256,6 +257,22 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
     _loadInvitations();
   }
 
+  /// 카드 '관리(수정/삭제)' → 관리자 화면. 삭제 시 레지스트리 정리 후 목록 갱신
+  Future<void> _openAdmin(Map<String, dynamic> inv) async {
+    final ref = (inv['slug'] ?? inv['id']) as String;
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            InvitationAdminScreen(invitationRef: ref, invitation: inv),
+      ),
+    );
+    if (!mounted) return;
+    if (result == 'deleted') {
+      await removeRegistryEntry(ref);
+    }
+    _loadInvitations();
+  }
+
   /// 역할 탭 칩 — 선택 시 진한 배경, 비선택 시 흐린 배경
   Widget _roleTab(String label, int count, String tab) {
     final selected = _listTab == tab;
@@ -467,6 +484,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                       role: _roleOf((inv['slug'] ?? inv['id']) as String),
                       onHide: () =>
                           _hide((inv['slug'] ?? inv['id']) as String),
+                      onManage: () => _openAdmin(inv),
                       onTap: () => _open((inv['slug'] ?? inv['id']) as String),
                     ),
                 // 숨긴 초대장 — 펼치면 복원 가능 (현재 탭 역할만 표시)
@@ -522,6 +540,7 @@ class _InvitationCard extends StatelessWidget {
     required this.attendeeCount,
     required this.role,
     this.onHide,
+    this.onManage,
     this.onRestore,
     required this.onTap,
   });
@@ -530,6 +549,7 @@ class _InvitationCard extends StatelessWidget {
   final int attendeeCount;
   final String role;
   final VoidCallback? onHide;
+  final VoidCallback? onManage; // '관리(수정/삭제)' — 관리자 화면 진입
   final VoidCallback? onRestore; // 숨긴 항목 복원 — 설정 시 숨기기 대신 표시
   final VoidCallback onTap;
 
@@ -555,8 +575,11 @@ class _InvitationCard extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
                 // 썸네일 또는 플레이스홀더
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
@@ -620,16 +643,44 @@ class _InvitationCard extends StatelessWidget {
                     tooltip: '다시 표시',
                     visualDensity: VisualDensity.compact,
                     onPressed: onRestore,
-                  )
-                else
-                  IconButton(
-                    icon: const Icon(Icons.visibility_off_outlined,
-                        size: 18, color: kSubText),
-                    tooltip: '목록에서 숨기기',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: onHide,
                   ),
                 const Icon(Icons.chevron_right, color: kSubText),
+                  ],
+                ),
+                // 하단 관리 버튼 — 웹 목록과 동일 (수정/삭제 + 목록 숨기기)
+                if (onManage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(
+                      children: [
+                        TextButton(
+                          onPressed: onManage,
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text(
+                            '관리(수정/삭제)',
+                            style: TextStyle(fontSize: 12, color: kSubText),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        TextButton(
+                          onPressed: onHide,
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text(
+                            '목록에서 숨기기',
+                            style: TextStyle(fontSize: 12, color: kSubText),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
