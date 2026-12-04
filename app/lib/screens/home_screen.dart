@@ -86,6 +86,7 @@ class _SampleCarousel extends StatefulWidget {
     'assets/samples/sample_5.png',
     'assets/samples/sample_6.png',
     'assets/samples/sample_7.png',
+    'assets/samples/sample_8.png',
   ];
 
   @override
