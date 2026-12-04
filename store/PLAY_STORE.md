@@ -11,8 +11,8 @@
 | 앱 아이콘 | ✅ 브랜드 아이콘으로 교체 (노란 배경+다크 카드 '초대장') — `store/app-icon-512.png` |
 | 피처 그래픽 | ✅ `store/feature-graphic-1024x500.png` |
 | 개인정보처리방침 | ✅ https://thinkthenrun.com/privacy |
-| AAB | ⏳ 빌드 중 → `app/build/app/outputs/bundle/release/app-release.aab` |
-| 스크린샷 | ❌ 실기기 촬영 필요 (폰 최소 2장, 1080x1920~) |
+| AAB | ✅ `app/build/app/outputs/bundle/release/app-release.aab` (62.2MB, 업로드 키 서명 확인) |
+| 스크린샷 | ✅ `store/screenshots/` 3종 (01-home, 02-create, 03-list, 1080x2640) |
 
 ## 사용자 작업 (Play Console)
 
