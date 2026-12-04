@@ -69,7 +69,8 @@ class _MainShellState extends State<MainShell> {
     setState(() {
       _tab = i;
       // 탭 진입 시마다 재조회 — 생성/응답 후 최신 상태 반영
-      if (i == 1) _listTick++;
+      // (0=홈, 1=만들기, 2=목록)
+      if (i == 2) _listTick++;
       if (i == 0) _homeTick++;
     });
   }
