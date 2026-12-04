@@ -48,9 +48,13 @@ export async function generateMetadata({
   // Private(E2EE) 이미지는 OG/카톡에 일러스트만 — 픽셀화 미리보기는
   // "미리보기 허용" 공유 시에만 사용 (REQ-035 카톡 2단계)
   const isPrivateImage = !!inv.place_image_enc_path;
+  // OG 이미지 버전 쿼리 — 이미지 교체 시 v를 올려 카카오 캐시 무력화
+  const ogDefault =
+    `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/` +
+    `place-images/og-default.png?v=3`;
   const image = isPrivateImage
     ? {
-        url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/place-images/og-default.png`,
+        url: ogDefault,
         width: 1200,
         height: 630,
         alt: "비공개 사진이 포함된 초대장",
@@ -63,7 +67,7 @@ export async function generateMetadata({
         }
       : {
           // 기본 이미지는 Supabase Storage 직접 URL — www 도메인은 카카오 이미지 fetch 실패
-          url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/place-images/og-default.png`,
+          url: ogDefault,
           width: 1200,
           height: 630,
           alt: inv.title,
