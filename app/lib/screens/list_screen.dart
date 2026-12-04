@@ -387,13 +387,15 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                   )
                 else if (_invitations.isEmpty)
                   AppCard(
-                    child: const Padding(
-                      padding: EdgeInsets.all(24),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
                       child: Center(
                         child: Text(
-                          '이 기기에 저장된 초대장이 없습니다.\n초대장 링크를 열면 여기에 자동으로 저장됩니다.',
+                          _hiddenInvitations.isNotEmpty
+                              ? '표시 중인 초대장이 없습니다.\n아래 \'숨긴 초대장\'에서 복원하세요.'
+                              : '이 기기에 저장된 초대장이 없습니다.\n초대장 링크를 열면 여기에 자동으로 저장됩니다.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: kSubText, fontSize: 13),
+                          style: const TextStyle(color: kSubText, fontSize: 13),
                         ),
                       ),
                     ),

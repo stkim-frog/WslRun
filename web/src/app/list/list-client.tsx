@@ -255,7 +255,9 @@ export function ListClient() {
         </p>
       ) : visibleItems.length === 0 ? (
         <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700">
-          이 기기에 저장된 초대장이 없습니다.
+          {hiddenItems.length > 0
+            ? "표시 중인 초대장이 없습니다. 아래 '숨긴 초대장'에서 복원하세요."
+            : "이 기기에 저장된 초대장이 없습니다."}
           <br />
           초대장 링크를 열면 여기에 자동으로 저장됩니다.
         </p>
