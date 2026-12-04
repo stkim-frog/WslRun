@@ -520,7 +520,13 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       color: kYellow,
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        // 시스템 하단 내비게이션 바(3버튼 등) 높이만큼 여백 확보 — 공유하기 버튼이 가려지지 않도록
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          32 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           // 히어로 이미지 — Private(E2EE)은 키 보유 시에만 원본,
           // 키 없으면 비공개 플레이스홀더. Public 이미지만 미리보기 URL 표시.

@@ -76,14 +76,14 @@ export default function CreatePage({
             id="description"
             name="description"
             aria-label="안내 메시지"
-            rows={3}
+            rows={6}
             className={input}
             defaultValue={"소중한 사람들과 따뜻한 시간 나누고 싶어 작은 자리를 준비했습니다.\n맛있는 음식과 즐거운 이야기가 가득한 밤, 가벼운 마음으로 오셔서 함께 즐겨주세요!"}
           />
         </div>
 
-        {/* 하단 고정 제출 버튼 — 모바일 하단 탭 바 높이만큼 띄움 */}
-        <div className="sticky bottom-[calc(2.8125rem+env(safe-area-inset-bottom))] -mx-2 bg-white/95 px-2 pt-0 pb-1 backdrop-blur dark:bg-neutral-950/95 md:bottom-0">
+        {/* 제출 버튼 — 일반 흐름 배치. sticky 시 안내 입력창과 겹치는 문제로 제거 (REQ-042) */}
+        <div className="pt-1">
           <button
             type="submit"
             className="w-full rounded-md bg-yellow-400 py-3 text-base font-bold text-neutral-900 active:bg-yellow-500"

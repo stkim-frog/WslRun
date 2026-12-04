@@ -87,8 +87,11 @@ export function downloadKeyBackup(): number {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   a.href = url;
-  a.download = `ansim-keys-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
+  a.download = `ansim-keys-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.json`;
+  // blob URL은 클릭 직후 revoke하면 브라우저가 읽기 전에 해제되어 다운로드 실패 — 지연 해제
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
   return total;
 }

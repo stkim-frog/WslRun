@@ -68,28 +68,20 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     }
   }
 
+  /// 일시 선택 — 날짜+시간을 한 화면에서 고르는 단일 팝업 (웹 datetime-local과 동일 UX)
   Future<void> _pickDateTime() async {
     final now = DateTime.now();
-    final date = await showDatePicker(
+    final picked = await showDialog<DateTime>(
       context: context,
-      initialDate: _eventAt ?? now.add(const Duration(days: 1)),
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
+      builder: (_) => _DateTimePickerDialog(
+        initial: _eventAt ?? now.add(const Duration(days: 1)),
+        firstDate: DateTime(now.year, now.month, now.day),
+        lastDate: now.add(const Duration(days: 365)),
+      ),
     );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_eventAt ?? now),
-    );
-    if (time == null) return;
+    if (picked == null || !mounted) return;
     setState(() {
-      _eventAt = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        time.hour,
-        time.minute,
-      );
+      _eventAt = picked;
       _dateError = false;
     });
   }
@@ -244,9 +236,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         await saveResponseKey(invId, respKeyPair);
       }
       // 폐쇄형 목록 — 만든 초대장을 기기 레지스트리에 'made'로 기록
-      unawaited(
-        recordRegistryVisit(slug, _title.text.trim(), role: 'made'),
-      );
+      // (상세 화면의 인사말 복사 카드/목록 표시가 즉시 동작하도록 await)
+      await recordRegistryVisit(slug, _title.text.trim(), role: 'made');
       if (!mounted) return;
       // 생성 성공 시 폼 초기화 — 탭 복귀 시 이전 입력값이 남지 않도록
       _title.clear();
@@ -476,7 +467,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 TextFormField(
                   controller: _description,
                   decoration: fieldDecoration(null),
-                  maxLines: 3,
+                  maxLines: 6,
+                  minLines: 4,
                 ),
               ],
             ),
@@ -510,6 +502,251 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
               ],
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 일시 선택 단일 팝업 — 월력 + 시간 선택을 한 화면에 (웹 datetime-local 대응)
+class _DateTimePickerDialog extends StatefulWidget {
+  const _DateTimePickerDialog({
+    required this.initial,
+    required this.firstDate,
+    required this.lastDate,
+  });
+
+  final DateTime initial;
+  final DateTime firstDate;
+  final DateTime lastDate;
+
+  @override
+  State<_DateTimePickerDialog> createState() => _DateTimePickerDialogState();
+}
+
+class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
+  static const _weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+
+  late DateTime _selected;
+  late DateTime _viewMonth;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.initial;
+    _viewMonth = DateTime(_selected.year, _selected.month);
+  }
+
+  bool _isSelectable(DateTime d) =>
+      !d.isBefore(widget.firstDate) && !d.isAfter(widget.lastDate);
+
+  void _shiftMonth(int delta) {
+    setState(() {
+      _viewMonth = DateTime(_viewMonth.year, _viewMonth.month + delta);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final year = _viewMonth.year;
+    final month = _viewMonth.month;
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+    // 첫째 날의 요일 (일=0)
+    final leading = DateTime(year, month, 1).weekday % 7;
+    final canPrev = DateTime(year, month).isAfter(
+      DateTime(widget.firstDate.year, widget.firstDate.month),
+    );
+    final canNext = DateTime(year, month + 1).isBefore(
+      DateTime(widget.lastDate.year, widget.lastDate.month + 1),
+    );
+
+    return AlertDialog(
+      backgroundColor: kCard,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      titlePadding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
+      contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '$_viewMonth년 ${_viewMonth.month}월',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.chevron_left),
+            onPressed: canPrev ? () => _shiftMonth(-1) : null,
+          ),
+          IconButton(
+            icon: const Icon(Icons.chevron_right),
+            onPressed: canNext ? () => _shiftMonth(1) : null,
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 320,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 요일 헤더
+            Row(
+              children: [
+                for (final w in _weekdays)
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        w,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: w == '일'
+                              ? kDanger
+                              : w == '토'
+                                  ? Colors.blue.shade700
+                                  : kSubText,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            // 날짜 그리드
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 7,
+                childAspectRatio: 1,
+              ),
+              itemCount: leading + daysInMonth,
+              itemBuilder: (context, i) {
+                if (i < leading) return const SizedBox.shrink();
+                final day = i - leading + 1;
+                final date = DateTime(year, month, day);
+                final selectable = _isSelectable(date);
+                final isSel = _selected.year == year &&
+                    _selected.month == month &&
+                    _selected.day == day;
+                final isToday = DateTime.now().year == year &&
+                    DateTime.now().month == month &&
+                    DateTime.now().day == day;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: selectable
+                      ? () => setState(() => _selected = DateTime(
+                            year,
+                            month,
+                            day,
+                            _selected.hour,
+                            _selected.minute,
+                          ))
+                      : null,
+                  child: Container(
+                    margin: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: isSel
+                          ? kInk
+                          : isToday
+                              ? kYellow.withValues(alpha: 0.35)
+                              : null,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        '$day',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+                          color: !selectable
+                              ? kSubText.withValues(alpha: 0.4)
+                              : isSel
+                                  ? Colors.white
+                                  : kText,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            // 시간 선택
+            Row(
+              children: [
+                const Text('시간', style: TextStyle(fontSize: 13, color: kSubText)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _selected.hour,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (var h = 0; h < 24; h++)
+                        DropdownMenuItem(
+                          value: h,
+                          child: Text('$h시', style: const TextStyle(fontSize: 14)),
+                        ),
+                    ],
+                    onChanged: (h) => setState(() => _selected = DateTime(
+                          _selected.year,
+                          _selected.month,
+                          _selected.day,
+                          h ?? _selected.hour,
+                          _selected.minute,
+                        )),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _selected.minute,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (var m = 0; m < 60; m++)
+                        DropdownMenuItem(
+                          value: m,
+                          child: Text('${m.toString().padLeft(2, '0')}분',
+                              style: const TextStyle(fontSize: 14)),
+                        ),
+                    ],
+                    onChanged: (m) => setState(() => _selected = DateTime(
+                          _selected.year,
+                          _selected.month,
+                          _selected.day,
+                          _selected.hour,
+                          m ?? _selected.minute,
+                        )),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('취소'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: kInk,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => Navigator.of(context).pop(_selected),
+          child: const Text('확인'),
         ),
       ],
     );

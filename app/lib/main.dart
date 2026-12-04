@@ -87,6 +87,8 @@ class _MainShellState extends State<MainShell> {
         ],
       ),
       bottomNavigationBar: NavigationBar(
+        // 높이 축소 — 홈 화면 하단 개인정보 안내 링크가 첫 화면에 보이도록 (REQ-042)
+        height: 58,
         selectedIndex: _tab,
         onDestinationSelected: _goTab,
         backgroundColor: kCard,
