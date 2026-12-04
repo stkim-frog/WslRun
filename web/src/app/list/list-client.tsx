@@ -16,6 +16,7 @@ import { downloadKeyBackup } from "@/lib/key-backup";
 import {
   getRegistry,
   removeRegistryEntry,
+  setRegistryHidden,
   type RegistryEntry,
 } from "@/lib/registry";
 
@@ -40,6 +41,7 @@ export function ListClient() {
   const [registry, setRegistry] = useState<RegistryEntry[]>([]);
   const [items, setItems] = useState<RegistryListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showHidden, setShowHidden] = useState(false);
 
   // 저장된 마스터 키 복원 (SSR 하이드레이션 불일치를 피해 effect에서 읽음)
   useEffect(() => {
@@ -78,7 +80,25 @@ export function ListClient() {
     };
   }, []);
 
+  // 숨기기는 soft-delete — hidden 플래그만 설정, 숨긴 항목 섹션에서 복원 가능
   function hide(ref: string) {
+    setRegistryHidden(ref, true);
+    setRegistry((prev) =>
+      prev.map((e) => (e.ref === ref ? { ...e, hidden: true } : e)),
+    );
+  }
+
+  function restore(ref: string) {
+    setRegistryHidden(ref, false);
+    setRegistry((prev) =>
+      prev.map((e) =>
+        e.ref === ref ? { ...e, hidden: undefined } : e,
+      ),
+    );
+  }
+
+  // 서버에서 삭제된 항목 등 완전 제거
+  function purge(ref: string) {
     removeRegistryEntry(ref);
     setRegistry((prev) => prev.filter((e) => e.ref !== ref));
     setItems((prev) => prev.filter((i) => i.ref !== ref));
@@ -140,6 +160,11 @@ export function ListClient() {
 
   const roleOf = (ref: string) =>
     registry.find((e) => e.ref === ref)?.role ?? "received";
+
+  const isHidden = (ref: string) =>
+    registry.find((e) => e.ref === ref)?.hidden === true;
+  const visibleItems = items.filter((i) => !isHidden(i.ref));
+  const hiddenItems = items.filter((i) => isHidden(i.ref));
 
   return (
     <div>
@@ -223,7 +248,7 @@ export function ListClient() {
         <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700">
           불러오는 중...
         </p>
-      ) : items.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700">
           이 기기에 저장된 초대장이 없습니다.
           <br />
@@ -231,13 +256,14 @@ export function ListClient() {
         </p>
       ) : (
         <ul className="space-y-3">
-          {items.map((item) => (
+          {visibleItems.map((item) => (
             <InvitationCard
               key={item.id}
               item={item}
               masterToken={masterToken}
               role={roleOf(item.ref)}
               onHide={() => hide(item.ref)}
+              onDeleted={() => purge(item.ref)}
               onLockedChange={(locked) =>
                 setItems((prev) =>
                   prev.map((p) => (p.id === item.id ? { ...p, locked } : p)),
@@ -247,7 +273,70 @@ export function ListClient() {
           ))}
         </ul>
       )}
+
+      {/* 숨긴 초대장 — 펼치면 복원 가능 */}
+      {hiddenItems.length > 0 && (
+        <div className="mt-3 rounded-lg border border-neutral-200 dark:border-neutral-700">
+          <button
+            onClick={() => setShowHidden((v) => !v)}
+            className="flex w-full items-center justify-between px-3 py-2.5 text-sm font-bold text-neutral-500 dark:text-neutral-400"
+          >
+            숨긴 초대장 {hiddenItems.length}개
+            <span className="text-xs">{showHidden ? "▴" : "▾"}</span>
+          </button>
+          {showHidden && (
+            <ul className="divide-y divide-neutral-100 border-t border-neutral-100 dark:divide-neutral-800 dark:border-neutral-800">
+              {hiddenItems.map((item) => (
+                <HiddenCard
+                  key={item.id}
+                  item={item}
+                  onRestore={() => restore(item.ref)}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+/// 숨긴 초대장 카드 — 제목/일시 + 다시 표시 버튼
+function HiddenCard({
+  item,
+  onRestore,
+}: {
+  item: RegistryListItem;
+  onRestore: () => void;
+}) {
+  const when = new Date(item.eventAt).toLocaleString("ko-KR", {
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return (
+    <li className="flex items-center gap-3 px-3 py-2.5">
+      <div className="min-w-0 flex-1">
+        <a
+          href={`/i/${encodeURI(item.ref)}`}
+          className="block truncate text-sm font-bold text-neutral-700 dark:text-neutral-200"
+        >
+          {item.title}
+        </a>
+        <p className="truncate text-xs text-neutral-400">
+          {when}
+          {item.placeName ? ` · ${item.placeName}` : ""}
+        </p>
+      </div>
+      <button
+        onClick={onRestore}
+        className="shrink-0 rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-bold text-neutral-600 dark:border-neutral-600 dark:text-neutral-300"
+      >
+        다시 표시
+      </button>
+    </li>
   );
 }
 
@@ -256,12 +345,14 @@ function InvitationCard({
   masterToken,
   role,
   onHide,
+  onDeleted,
   onLockedChange,
 }: {
   item: RegistryListItem;
   masterToken: string | null;
   role: "made" | "received";
   onHide: () => void;
+  onDeleted: () => void;
   onLockedChange: (locked: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -332,7 +423,7 @@ function InvitationCard({
             item={item}
             masterToken={masterToken}
             onChanged={onLockedChange}
-            onDeleted={() => onHide()}
+            onDeleted={onDeleted}
           />
         )}
       </div>

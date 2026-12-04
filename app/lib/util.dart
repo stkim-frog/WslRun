@@ -53,18 +53,21 @@ class InviteRegistryEntry {
     required this.title,
     required this.role,
     required this.at,
+    this.hidden = false,
   });
 
   final String ref;
   final String title;
   final String role; // 'made' | 'received'
   final int at; // epoch ms
+  final bool hidden; // 목록에서 숨김 — 복원 가능
 
   Map<String, dynamic> toJson() => {
     'ref': ref,
     'title': title,
     'role': role,
     'at': at,
+    'hidden': hidden,
   };
 
   static InviteRegistryEntry? fromJson(Map<String, dynamic> j) {
@@ -75,6 +78,7 @@ class InviteRegistryEntry {
       title: j['title'] as String? ?? '',
       role: j['role'] as String? ?? 'received',
       at: (j['at'] as num?)?.toInt() ?? 0,
+      hidden: j['hidden'] == true,
     );
   }
 }
@@ -136,7 +140,26 @@ Future<void> recordRegistryVisit(
   } catch (_) {}
 }
 
-/// 보관함에서 개별 숨기기 — 서버 데이터는 건드리지 않음
+/// 보관함에서 개별 숨기기/복원 — 서버 데이터는 건드리지 않음
+/// 숨김은 soft-delete: 항목을 지우지 않고 hidden 플래그만 설정해 복원 가능
+Future<void> setRegistryHidden(String ref, bool hidden) async {
+  try {
+    final list = await getRegistry();
+    final i = list.indexWhere((e) => e.ref == ref);
+    if (i < 0) return;
+    final e = list[i];
+    list[i] = InviteRegistryEntry(
+      ref: e.ref,
+      title: e.title,
+      role: e.role,
+      at: e.at,
+      hidden: hidden,
+    );
+    await _saveRegistry(list);
+  } catch (_) {}
+}
+
+/// 레지스트리에서 완전 삭제 — 서버에서 삭제된 항목 정리용
 Future<void> removeRegistryEntry(String ref) async {
   try {
     final list = await getRegistry();

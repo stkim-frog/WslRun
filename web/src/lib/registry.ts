@@ -10,6 +10,7 @@ export interface RegistryEntry {
   title: string;
   role: "made" | "received";
   at: number; // epoch ms
+  hidden?: boolean; // 목록에서 숨김 — 복원 가능
 }
 
 export function getRegistry(): RegistryEntry[] {
@@ -42,7 +43,17 @@ export function recordVisit(
   save(list.slice(0, MAX_ENTRIES));
 }
 
-// 보관함에서 개별 숨기기 — 서버 데이터는 건드리지 않음
+// 보관함에서 개별 숨기기/복원 — 서버 데이터는 건드리지 않음
+// 숨김은 soft-delete: 항목을 지우지 않고 hidden 플래그만 설정해 복원 가능
+export function setRegistryHidden(ref: string, hidden: boolean) {
+  save(
+    getRegistry().map((e) =>
+      e.ref === ref ? { ...e, hidden: hidden || undefined } : e,
+    ),
+  );
+}
+
+// 레지스트리에서 완전 삭제 — 서버 삭제 항목 정리용
 export function removeRegistryEntry(ref: string) {
   save(getRegistry().filter((e) => e.ref !== ref));
 }

@@ -22,8 +22,10 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   // 폐쇄형 목록 — 기기 로컬 레지스트리의 "내가 만든/받은" 초대장만 표시 (REQ-035)
   List<InviteRegistryEntry> _entries = [];
   List<Map<String, dynamic>> _invitations = [];
+  List<Map<String, dynamic>> _hiddenInvitations = [];
   Map<String, int> _attendeeCounts = {};
   bool _loading = true;
+  bool _showHidden = false;
 
   @override
   void initState() {
@@ -49,10 +51,15 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
       final client = Supabase.instance.client;
       final entries = await getRegistry();
       _entries = entries;
+      final hiddenRefs = entries
+          .where((e) => e.hidden)
+          .map((e) => e.ref)
+          .toSet();
       if (entries.isEmpty) {
         if (mounted) {
           setState(() {
             _invitations = [];
+            _hiddenInvitations = [];
             _attendeeCounts = {};
             _loading = false;
           });
@@ -121,9 +128,18 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
         return (order[ra] ?? 9999).compareTo(order[rb] ?? 9999);
       });
 
+      // 숨김 항목 분리 — 메인 목록은 visible만, 숨긴 항목은 별도 섹션
+      String rowRef(Map<String, dynamic> r) =>
+          (r['slug'] ?? r['id']) as String;
+      final visible =
+          rows.where((r) => !hiddenRefs.contains(rowRef(r))).toList();
+      final hidden =
+          rows.where((r) => hiddenRefs.contains(rowRef(r))).toList();
+
       if (mounted) {
         setState(() {
-          _invitations = rows;
+          _invitations = visible;
+          _hiddenInvitations = hidden;
           _attendeeCounts = counts;
           _loading = false;
         });
@@ -141,7 +157,13 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   }
 
   Future<void> _hide(String ref) async {
-    await removeRegistryEntry(ref);
+    await setRegistryHidden(ref, true);
+    if (mounted) _loadInvitations();
+  }
+
+  /// 숨긴 초대장 복원 — hidden 플래그 해제
+  Future<void> _restore(String ref) async {
+    await setRegistryHidden(ref, false);
     if (mounted) _loadInvitations();
   }
 
@@ -349,6 +371,43 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                           _hide((inv['slug'] ?? inv['id']) as String),
                       onTap: () => _open((inv['slug'] ?? inv['id']) as String),
                     ),
+                // 숨긴 초대장 — 펼치면 복원 가능
+                if (_hiddenInvitations.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    child: ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      childrenPadding: EdgeInsets.zero,
+                      title: Text(
+                        '숨긴 초대장 ${_hiddenInvitations.length}개',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: kSubText,
+                        ),
+                      ),
+                      children: [
+                        for (final inv in _hiddenInvitations)
+                          _InvitationCard(
+                            invitation: inv,
+                            attendeeCount: _attendeeCounts[inv['id']] ?? 0,
+                            role: _roleOf(
+                              (inv['slug'] ?? inv['id']) as String,
+                            ),
+                            onRestore: () => _restore(
+                              (inv['slug'] ?? inv['id']) as String,
+                            ),
+                            onTap: () =>
+                                _open((inv['slug'] ?? inv['id']) as String),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -364,14 +423,16 @@ class _InvitationCard extends StatelessWidget {
     required this.invitation,
     required this.attendeeCount,
     required this.role,
-    required this.onHide,
+    this.onHide,
+    this.onRestore,
     required this.onTap,
   });
 
   final Map<String, dynamic> invitation;
   final int attendeeCount;
   final String role;
-  final VoidCallback onHide;
+  final VoidCallback? onHide;
+  final VoidCallback? onRestore; // 숨긴 항목 복원 — 설정 시 숨기기 대신 표시
   final VoidCallback onTap;
 
   @override
@@ -447,19 +508,29 @@ class _InvitationCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         '${role == 'made' ? '내가 만듦' : '받음'}'
+                        '${onRestore != null ? ' · 숨김' : ''}'
                         '${locked ? ' · 잠김' : ''}',
                         style: const TextStyle(fontSize: 11, color: kSubText),
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.visibility_off_outlined,
-                      size: 18, color: kSubText),
-                  tooltip: '목록에서 숨기기',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: onHide,
-                ),
+                if (onRestore != null)
+                  IconButton(
+                    icon: const Icon(Icons.visibility_outlined,
+                        size: 18, color: kSubText),
+                    tooltip: '다시 표시',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onRestore,
+                  )
+                else
+                  IconButton(
+                    icon: const Icon(Icons.visibility_off_outlined,
+                        size: 18, color: kSubText),
+                    tooltip: '목록에서 숨기기',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onHide,
+                  ),
                 const Icon(Icons.chevron_right, color: kSubText),
               ],
             ),
