@@ -111,13 +111,15 @@ Future<List<InviteRegistryEntry>> getRegistry() async {
   try {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_registryKey);
-    if (raw == null) return const [];
+    // 빈/미존재 시 growable 리스트 반환 — const []는 수정 불가라
+    // recordRegistryVisit의 removeWhere/insert가 예외를 던져 기록이 영구 실패했음
+    if (raw == null) return <InviteRegistryEntry>[];
     return (jsonDecode(raw) as List)
         .map((e) => InviteRegistryEntry.fromJson(Map<String, dynamic>.from(e as Map)))
         .whereType<InviteRegistryEntry>()
         .toList();
   } catch (_) {
-    return const [];
+    return <InviteRegistryEntry>[];
   }
 }
 
