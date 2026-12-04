@@ -95,7 +95,7 @@ class PrivacyScreen extends StatelessWidget {
           // 시행일/문의처
           const Divider(height: 24, color: kLine),
           const Text(
-            '시행일: 2026년 [12]월 [1]일\n문의처: https://www.wslrun.duckdns.org',
+            '시행일: 2026년 [12]월 [1]일\n문의처: https://thinkthenrun.com',
             style: TextStyle(fontSize: 12, height: 1.7, color: kSubText),
           ),
         ],

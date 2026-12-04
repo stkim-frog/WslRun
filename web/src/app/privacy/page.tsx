@@ -102,10 +102,10 @@ export default function PrivacyPage() {
             <br />
             문의처:{" "}
             <a
-              href="https://www.wslrun.duckdns.org"
+              href="https://thinkthenrun.com"
               className="underline underline-offset-2"
             >
-              https://www.wslrun.duckdns.org
+              https://thinkthenrun.com
             </a>
           </p>
         </div>
