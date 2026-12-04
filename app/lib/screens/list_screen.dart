@@ -145,23 +145,61 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
     if (mounted) _loadInvitations();
   }
 
-  /// 키 백업 — JSON 파일 생성 후 공유 시트로 저장 위치 선택
+  /// 키 백업 — JSON 파일 생성 후 경로 안내 팝업 → 공유 시트로 저장 위치 선택
   Future<void> _exportKeys() async {
     try {
       final result = await exportKeyBackup();
       if (!mounted) return;
+      if (result.itemCount == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('백업할 키가 없습니다.')),
+        );
+        return;
+      }
+      // 경로 안내 팝업 — 파일 생성 위치 + 공유 방법 안내
+      final share = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('키 백업 파일이 생성되었습니다'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '파일 위치',
+                style: TextStyle(fontSize: 12, color: kSubText),
+              ),
+              const SizedBox(height: 4),
+              SelectableText(
+                result.file.path,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontFamily: 'monospace',
+                  color: kText,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '"공유하기"를 누르면 저장할 위치(다운로드/드라이브 등)를 선택할 수 있습니다.',
+                style: TextStyle(fontSize: 12, height: 1.5, color: kSubText),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('닫기'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('공유하기'),
+            ),
+          ],
+        ),
+      );
+      if (share != true || !mounted) return;
       await SharePlus.instance.share(
         ShareParams(files: [XFile(result.file.path)]),
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            result.itemCount > 0
-                ? '백업 파일이 생성되었습니다. (${result.itemCount}건)'
-                : '백업할 키가 없습니다.',
-          ),
-        ),
       );
     } catch (_) {
       if (mounted) {
