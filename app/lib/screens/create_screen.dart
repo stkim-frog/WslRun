@@ -290,7 +290,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         Expanded(
           child: ListView(
             controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            // 하단 고정 제출 버튼(~90px)과 안 겹치도록 충분한 하단 여백
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
             children: [
               // 폼 카드 — 하단 패딩 축소해 안내 메시지↔버튼 간격을 필드 간격(14)과 통일
               AppCard(
