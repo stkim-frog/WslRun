@@ -20,12 +20,9 @@ export default function CreatePage({
         <ErrorNotice searchParams={searchParams} />
       </Suspense>
 
-      <h1 className="mb-1 text-2xl font-bold text-neutral-900 dark:text-neutral-100">
+      <h1 className="mb-4 text-2xl font-bold text-neutral-900 dark:text-neutral-100">
         초대장 만들기
       </h1>
-      <p className="mb-4 text-sm text-neutral-500">
-        모임 정보를 입력하고 카카오톡으로 공유하세요.
-      </p>
 
       <form action={createInvitation} className="flex flex-col gap-3">
         <RespKeyField />
