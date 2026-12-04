@@ -36,6 +36,7 @@ export function ListClient() {
   const [masterPending, startMasterTransition] = useTransition();
   const [deleteAllPending, startDeleteAllTransition] = useTransition();
   const [masterMessage, setMasterMessage] = useState<string | null>(null);
+  const [showAdminModal, setShowAdminModal] = useState(false);
 
   // 폐쇄형 목록 — 기기 로컬 레지스트리 기반
   const [registry, setRegistry] = useState<RegistryEntry[]>([]);
@@ -181,7 +182,7 @@ export function ListClient() {
 
   return (
     <div>
-      {/* 역할 탭 — 초대한/초대받은 초대장 분리 */}
+      {/* 역할 탭 — 초대한/초대받은 초대장 분리 + 관리자 모드(...) */}
       <div className="mb-3 flex gap-2">
         {(
           [
@@ -201,7 +202,103 @@ export function ListClient() {
             {label} {count}
           </button>
         ))}
+        <button
+          onClick={() => {
+            setMasterMessage(null);
+            setShowAdminModal(true);
+          }}
+          aria-label="관리자 모드"
+          className={`shrink-0 rounded-lg border px-3 text-sm font-bold ${
+            masterToken
+              ? "border-yellow-400 bg-yellow-100 text-yellow-700 dark:border-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400"
+              : "border-neutral-200 bg-white text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400"
+          }`}
+        >
+          ···
+        </button>
       </div>
+
+      {/* 관리자 모드 팝업 — 토큰 입력 / 활성화 시 전체 삭제·해제 */}
+      {showAdminModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setShowAdminModal(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-4 shadow-xl dark:border-neutral-700 dark:bg-neutral-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-sm font-bold">
+                {masterToken ? "관리자 모드" : "관리자 키 입력"}
+              </p>
+              <button
+                onClick={() => setShowAdminModal(false)}
+                className="text-neutral-400"
+                aria-label="닫기"
+              >
+                ✕
+              </button>
+            </div>
+
+            {masterToken ? (
+              <div className="space-y-3">
+                <p className="text-xs text-neutral-500">
+                  관리자 모드가 활성화되어 있습니다. 모든 초대장을 수정/삭제할 수
+                  있습니다.
+                </p>
+                <button
+                  onClick={deleteAll}
+                  disabled={deleteAllPending}
+                  className="w-full rounded-md bg-red-600 py-2 text-sm font-bold text-white disabled:opacity-40"
+                >
+                  {deleteAllPending ? "삭제 중..." : "전체 삭제"}
+                </button>
+                <button
+                  onClick={() => {
+                    lock();
+                    setShowAdminModal(false);
+                  }}
+                  className="w-full rounded-md border border-neutral-300 py-2 text-sm font-bold dark:border-neutral-600"
+                >
+                  관리자 모드 해제
+                </button>
+                {masterMessage && (
+                  <p className="text-xs text-neutral-500">{masterMessage}</p>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <input
+                  type="password"
+                  value={masterInput}
+                  onChange={(e) => setMasterInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") unlock();
+                  }}
+                  placeholder="관리자 키 또는 마스터 암호"
+                  className={`${input} py-2 text-sm`}
+                  autoFocus
+                />
+                <p className="text-[11px] leading-snug text-neutral-400">
+                  한 번 입력하면 모든 초대장을 관리할 수 있습니다. (수정/삭제/전체
+                  삭제용)
+                </p>
+                {masterMessage && (
+                  <p className="text-xs text-red-500">{masterMessage}</p>
+                )}
+                <button
+                  onClick={unlock}
+                  disabled={masterPending}
+                  className="w-full rounded-md bg-yellow-400 py-2 text-sm font-bold text-neutral-900 disabled:opacity-40"
+                >
+                  {masterPending ? "..." : "인증"}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 키 백업 — 초대한 초대장이 있는 탭 + 만든 사람 기기에서만 노출 */}
       {listTab === "made" && isMakerDevice && (
@@ -227,58 +324,6 @@ export function ListClient() {
           <p className="mt-1.5 text-[11px] text-neutral-500">{backupMsg}</p>
         )}
       </div>
-      )}
-
-      {/* 마스터 관리자 모드 — 한 번 입력하면 모든 초대장 수정/삭제 가능 */}
-      {masterToken ? (
-        <div>
-          <div className="mb-1 flex items-center justify-between rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 dark:border-yellow-800 dark:bg-yellow-950/40">
-            <span className="text-xs font-bold text-yellow-700 dark:text-yellow-400">
-              관리자 모드
-            </span>
-            <span className="flex items-center gap-3">
-              <button
-                onClick={deleteAll}
-                disabled={deleteAllPending}
-                className="text-xs font-bold text-red-600 disabled:opacity-40 dark:text-red-400"
-              >
-                {deleteAllPending ? "삭제 중..." : "전체 삭제"}
-              </button>
-              <button
-                onClick={lock}
-                className="text-xs text-neutral-400 underline"
-              >
-                해제
-              </button>
-            </span>
-          </div>
-          {masterMessage && (
-            <p className="mb-3 text-xs text-neutral-500">{masterMessage}</p>
-          )}
-        </div>
-      ) : (
-        <div className="mb-3 rounded-lg border border-neutral-200 p-2.5 dark:border-neutral-700">
-          <div className="flex gap-2">
-            <input
-              type="password"
-              value={masterInput}
-              onChange={(e) => setMasterInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && unlock()}
-              placeholder="관리자 키 또는 마스터 암호 (수정/삭제/전체 삭제용)"
-              className={`${input} flex-1 py-1.5 text-sm`}
-            />
-            <button
-              onClick={unlock}
-              disabled={masterPending}
-              className="shrink-0 rounded-md bg-yellow-400 px-3 text-xs font-bold text-neutral-900 disabled:opacity-40"
-            >
-              {masterPending ? "..." : "인증"}
-            </button>
-          </div>
-          {masterMessage && (
-            <p className="mt-1 text-xs text-red-500">{masterMessage}</p>
-          )}
-        </div>
       )}
 
       {loading ? (
