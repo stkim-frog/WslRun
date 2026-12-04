@@ -72,9 +72,11 @@ Future<KeyBackupResult> exportKeyBackup() async {
       registry.length;
   final dir = await Directory.systemTemp.createTemp('ansim_keys_');
   final now = DateTime.now();
-  final ymd =
-      '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
-  final file = File('${dir.path}/ansim-keys-$ymd.json');
+  String two(int v) => v.toString().padLeft(2, '0');
+  final stamp =
+      '${now.year}${two(now.month)}${two(now.day)}'
+      '-${two(now.hour)}${two(now.minute)}${two(now.second)}';
+  final file = File('${dir.path}/ansim-keys-$stamp.json');
   await file.writeAsString(const JsonEncoder.withIndent('  ').convert(backup));
   return KeyBackupResult(file: file, itemCount: count);
 }
