@@ -2,47 +2,51 @@
 
 import { useRouter } from "next/navigation";
 
-// REQ-035 ⑧ — 토스/카카오뱅크 스타일 카드형 보안 안내 페이지
-// 1카드 = 1핵심 가치, 상세 문구는 아코디언에 점진 공개
-const CARDS = [
-  {
-    chip: "PRIVACY",
-    chipStyle: "bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300",
-    title: "전화번호·이메일·주소를 수집하지 않아요",
-    body: "회원가입 없이 닉네임만으로 이용합니다. 입력한 정보는 초대장 표시와 참석 집계 외에는 사용되지 않습니다.",
-  },
-  {
-    chip: "SECURITY",
-    chipStyle: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300",
-    title: "서버 관리자도 원본 사진을 볼 수 없어요",
-    body: "사진은 업로드 즉시 기기에서 암호화됩니다. 링크와 함께 전달된 키를 가진 지인만 복호화해서 볼 수 있습니다.",
-  },
-  {
-    chip: "COPYRIGHT",
-    chipStyle: "bg-violet-50 text-violet-600 dark:bg-violet-950 dark:text-violet-300",
-    title: "저작권은 작성자에게, 도용은 워터마크로 차단",
-    body: "사진·글의 저작권과 초상권은 작성자에게 있습니다. 모든 사진에는 모임 이름 워터마크가 자동 삽입됩니다.",
-  },
-  {
-    chip: "CONTROL",
-    chipStyle: "bg-orange-50 text-orange-600 dark:bg-orange-950 dark:text-orange-300",
-    title: "원할 때 언제든 서버에서 영구 삭제돼요",
-    body: "내가 만든/받은 초대장만 내 기기에 보관됩니다. 삭제하면 서버의 초대장과 응답이 즉시 파기됩니다.",
-  },
-];
+// [안심모바일초대장] 개인정보 보호 및 저작권 안내 — 사용자 제공 문구 (2026-12)
+const INTRO =
+  "안녕하세요, [안심모바일초대장]입니다. 소중한 날을 기념하는 초대장을 안심하고 제작하고 공유하실 수 있도록, 본 서비스가 사용자의 개인정보와 사진 데이터를 어떻게 안전하게 보호하고 처리하는지 안내해 드립니다.";
 
-const DETAILS = [
+const SECTIONS: { title: string; lines: string[] }[] = [
   {
-    q: "카카오톡 미리보기(썸네일) 이미지 처리 안내",
-    a: "비공개 사진이 있는 초대장은 카카오톡에 일러스트 이미지만 표시됩니다. '미리보기 포함'을 선택한 경우에만 픽셀화+워터마크 이미지가 전송되며, 원본 사진은 어떤 경우에도 전송되지 않습니다. 단, 카카오톡 서버는 전송된 이미지를 일정 기간 캐싱할 수 있어 즉시 삭제가 보장되지 않습니다.",
+    title: "1. 개인정보 수집 및 이용 안내",
+    lines: [
+      "본 앱은 불필요한 개인정보를 요구하지 않는 개인정보 최소화 원칙을 준수합니다.",
+      "• 수집하지 않는 정보: 전화번호, 이메일 주소, 집 주소 등 민감한 연락처 정보는 일절 수집하거나 저장하지 않습니다.",
+      "• 선택적 수집 항목: 초대장 본문 표시를 위해 사용자가 직접 입력한 이름(또는 닉네임) 및 행사 관련 텍스트만 처리됩니다.",
+      "• 이용 목적: 오직 사용자가 생성한 모바일 초대장을 화면에 구성하고 수신자에게 전달하는 용도로만 사용되며, 마케팅이나 제3자 제공 목적으로 활용되지 않습니다.",
+    ],
   },
   {
-    q: "앱 삭제 및 기기 변경 시 관리 권한 안내",
-    a: "초대장 관리 권한(암호화 키, 관리자 토큰)은 기기 로컬에만 보관됩니다. 앱을 삭제하거나 기기를 변경하면 해당 기기의 관리 권한이 소멸할 수 있습니다. 소중한 초대장은 Phase 2의 키 백업/복구 기능을 이용해주세요.",
+    title: "2. 사진 보안 및 종단간 암호화(E2EE) 정책",
+    lines: [
+      "사용자가 초대장에 등록하는 모든 사진은 최고 수준의 보안 기술로 보호됩니다.",
+      "• 종단간 암호화(End-to-End Encryption) 적용: 사용자가 업로드한 사진은 기기에서 암호화되어 서버에 전송 및 저장됩니다.",
+      "• 열람 권한 제한: 암호화된 사진은 초대장 링크(복호화 키)를 전달받은 수신자만 열람할 수 있으며, 서비스 운영자 및 서버 관리자조차 원본 사진의 내용을 열람하거나 복호화할 수 없습니다.",
+      "• 데이터 삭제 권한: 사용자는 언제든지 앱 내에서 본인이 생성한 초대장과 암호화된 사진 데이터를 영구 삭제할 수 있습니다.",
+    ],
   },
   {
-    q: "타인 초상권 및 저작권 침해 금지 의무",
-    a: "초대장에 포함된 사진·글은 작성자 본인의 저작물이어야 합니다. 타인의 얼굴·저작물이 포함된 콘텐츠를 올리는 것은 관련 법령 위반이며, 피해 발생 시 작성자 책임입니다.",
+    title: "3. 앱 삭제 및 기기 변경 시 권한관리 안내",
+    lines: [
+      "• 암호화 키는 기기 로컬에만 보관됩니다.",
+      "• 앱을 삭제하거나 기기를 변경하면 권한이 소멸될 수 있으니 소중한 초대장은 키 백업 또는 복구기능을 이용해주세요.",
+    ],
+  },
+  {
+    title: "4. 사진 저작권 및 무단 도용 방지(워터마크) 안내",
+    lines: [
+      "사용자가 업로드한 모든 콘텐츠의 권리는 전적으로 사용자 본인에게 있습니다.",
+      "• 저작권 귀속: 앱에 등록된 모든 사진과 문구의 저작권 및 초상권은 해당 콘텐츠를 등록한 사용자(원저작자)에게 귀속됩니다. 본 서비스는 초대장 제작 및 공유를 위한 기술적 처리 권한 외에 어떠한 저작권도 소유하지 않습니다.",
+      "• 워터마크(Watermark) 자동 적용: 사진의 무단 캡처, 불법 복제 및 외부 유출을 예방하기 위해 앱 내 뷰어 및 카카오톡 공유 시 표시되는 이미지에는 고유 워터마크가 자동으로 삽입됩니다.",
+      "• 타인의 권리 존중 의무: 사용자는 본인이 저작권을 보유했거나 적법한 사용 허락을 받은 사진만 등록해야 합니다. 타인의 초상권이나 저작권을 침해하는 사진을 무단으로 등록하여 발생하는 모든 법적 책임은 등록한 사용자 본인에게 있습니다.",
+    ],
+  },
+  {
+    title: "5. 카카오톡 연동 및 외부 공유 안내",
+    lines: [
+      "• 초대장을 카카오톡으로 공유할 경우, 메신저 미리보기(썸네일) 제공을 위해 워터마크가 적용된 이미지가 카카오 서버를 통해 일시적으로 캐싱될 수 있습니다.",
+      "• 초대장 링크를 전달받은 제3자가 화면을 캡처하거나 재공유하는 행위는 기술적으로 완전히 차단하기 어려우므로, 신뢰할 수 있는 지인에게만 초대장 링크를 공유해 주시기 바랍니다.",
+    ],
   },
 ];
 
@@ -60,79 +64,51 @@ export default function PrivacyPage() {
           ←
         </button>
         <h1 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-          개인정보 및 저작권 안내
+          [안심모바일초대장] 개인정보 보호 및 저작권 안내
         </h1>
       </header>
 
-      {/* 히어로 */}
-      <section className="bg-gradient-to-b from-blue-50 to-white px-5 pb-8 pt-10 dark:from-blue-950/40 dark:to-neutral-900">
-        <div className="mb-4 text-5xl">🔒</div>
-        <h2 className="text-[22px] font-bold leading-[1.35] text-neutral-900 dark:text-neutral-100">
-          소중한 사진과 개인정보,
-          <br />
-          오직 초대받은 분만 볼 수 있어요
-        </h2>
-        <p className="mt-3 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
-          안심 모바일 초대장은 불필요한 개인정보를 묻지 않으며,
-          <br />
-          최고 수준의 암호화 기술로 프라이버시를 지킵니다.
-        </p>
-      </section>
-
-      {/* 핵심 정책 카드 4종 */}
-      <section className="flex flex-col gap-4 px-5">
-        {CARDS.map((c) => (
-          <div
-            key={c.chip}
-            className="rounded-2xl bg-neutral-50 p-5 dark:bg-neutral-800"
-          >
-            <span
-              className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wider ${c.chipStyle}`}
-            >
-              {c.chip}
-            </span>
-            <h3 className="mt-3 text-[16px] font-bold leading-snug text-neutral-900 dark:text-neutral-100">
-              {c.title}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
-              {c.body}
-            </p>
-          </div>
-        ))}
-      </section>
-
-      {/* 상세 안내 아코디언 */}
-      <section className="mt-6 px-5">
-        <h3 className="mb-3 text-sm font-bold text-neutral-500 dark:text-neutral-400">
-          자세히 알아보기
-        </h3>
-        <div className="divide-y divide-neutral-200 rounded-2xl border border-neutral-200 dark:divide-neutral-700 dark:border-neutral-700">
-          {DETAILS.map((d) => (
-            <details key={d.q} className="group px-4 py-3">
-              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-neutral-800 dark:text-neutral-200 [&::-webkit-details-marker]:hidden">
-                {d.q}
-                <span className="text-neutral-400 transition-transform group-open:rotate-90">
-                  ›
-                </span>
-              </summary>
-              <p className="mt-2 text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-                {d.a}
-              </p>
-            </details>
-          ))}
+      <div className="flex-1 px-5 py-6">
+        {/* 도입부 */}
+        <div className="rounded-2xl bg-neutral-50 p-5 dark:bg-neutral-800">
+          <p className="text-[13px] leading-[1.65] text-neutral-600 dark:text-neutral-300">
+            {INTRO}
+          </p>
         </div>
-      </section>
 
-      <div className="flex-1" />
+        {/* 섹션 1~5 */}
+        {SECTIONS.map((s) => (
+          <section key={s.title} className="mt-6">
+            <h2 className="text-[15px] font-bold leading-snug text-neutral-900 dark:text-neutral-100">
+              {s.title}
+            </h2>
+            <div className="mt-2 space-y-1.5">
+              {s.lines.map((line, i) => (
+                <p
+                  key={i}
+                  className="text-[13px] leading-[1.6] text-neutral-600 dark:text-neutral-300"
+                >
+                  {line}
+                </p>
+              ))}
+            </div>
+          </section>
+        ))}
 
-      {/* 하단 고정 CTA */}
-      <div className="sticky bottom-0 bg-gradient-to-t from-white via-white/95 to-transparent px-5 pb-6 pt-8 dark:from-neutral-900 dark:via-neutral-900/95">
-        <button
-          onClick={() => router.back()}
-          className="h-[52px] w-full rounded-xl bg-blue-600 text-base font-bold text-white active:bg-blue-700"
-        >
-          확인했습니다
-        </button>
+        {/* 시행일/문의처 */}
+        <div className="mt-8 border-t border-neutral-200 pt-4 dark:border-neutral-700">
+          <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+            시행일: 2026년 [12]월 [1]일
+            <br />
+            문의처:{" "}
+            <a
+              href="https://www.wslrun.duckdns.org"
+              className="underline underline-offset-2"
+            >
+              https://www.wslrun.duckdns.org
+            </a>
+          </p>
+        </div>
       </div>
     </main>
   );

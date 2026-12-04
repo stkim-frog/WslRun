@@ -33,16 +33,17 @@ export function SampleCarousel() {
       <div
         ref={trackRef}
         onScroll={onScroll}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {IMAGES.map((src) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={src}
-            src={src}
-            alt="샘플 초대장"
-            className="aspect-[3/4] w-[86%] shrink-0 snap-center rounded-2xl object-cover"
-          />
+          <div key={src} className="w-full shrink-0 snap-center px-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              alt="샘플 초대장"
+              className="aspect-[3/4] w-full rounded-2xl object-cover"
+            />
+          </div>
         ))}
       </div>
       <div className="mt-3 flex justify-center gap-1.5">

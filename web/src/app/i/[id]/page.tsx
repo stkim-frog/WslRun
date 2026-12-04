@@ -364,7 +364,7 @@ export default async function InvitationPage({
           href="/privacy"
           className="text-xs text-neutral-400 underline underline-offset-2"
         >
-          개인정보 및 저작권 안내
+          [안심모바일초대장] 개인정보 보호 및 저작권 안내
         </Link>
       </p>
     </main>

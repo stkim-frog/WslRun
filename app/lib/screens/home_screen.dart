@@ -22,37 +22,33 @@ class HomeScreen extends StatelessWidget {
       backgroundColor: _kBgWarm,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
           children: [
               // ── 히어로 — Apple Invites 스타일 중앙 정렬 ──
-              const SizedBox(height: 24),
-              const Text(
-                '안심 모바일 초대장',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2,
-                  color: kInk,
-                ),
-              ),
-              const SizedBox(height: 56),
+              const SizedBox(height: 8),
               Text(
                 '오프라인 모임의 첫 시작,\n아름다운 초대장을 만들어 보세요',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 30,
+                  fontSize: 28,
                   fontWeight: FontWeight.w800,
                   height: 1.35,
                   color: kInk,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Text(
-                '누구나 초대장을 만들 수 있고,\n카카오톡으로 간편하게 공유할 수 있습니다.',
+                '카카오톡으로 간편하게 공유할 수 있으며\n소중한 내 사진, 서버 관리자도 볼 수 없는\n종단간 암호화(E2EE)로 안전하게 보호됩니다',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, height: 1.6, color: _kSubWarm),
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: 6),
+              Text(
+                '무단 캡처·도용을 막아주는 자동 워터마크를 지원합니다',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11, height: 1.5, color: _kSubWarm),
+              ),
+              const SizedBox(height: 20),
               // ── 샘플 초대장 이미지 캐러셀 — 좌우 스와이프로 전환 ──
               const _SampleCarousel(),
               const SizedBox(height: 24),
@@ -65,7 +61,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   child: const Text(
-                    '개인정보 및 저작권 안내',
+                    '[안심모바일초대장] 개인정보 보호 및 저작권 안내',
                     style: TextStyle(fontSize: 12, color: _kSubWarm),
                   ),
                 ),
@@ -95,7 +91,7 @@ class _SampleCarousel extends StatefulWidget {
 }
 
 class _SampleCarouselState extends State<_SampleCarousel> {
-  final _controller = PageController(viewportFraction: 0.88);
+  final _controller = PageController(viewportFraction: 1.0);
   int _page = 0;
 
   @override
@@ -108,8 +104,8 @@ class _SampleCarouselState extends State<_SampleCarousel> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 카드 너비의 4:3 비율
-        final cardWidth = constraints.maxWidth * 0.88 - 12;
+        // 카드 너비의 4:3 비율 (viewportFraction 1.0 — 좌우 이웃 노출 없음)
+        final cardWidth = constraints.maxWidth - 12;
         final height = cardWidth * 4 / 3;
         return Column(
           children: [

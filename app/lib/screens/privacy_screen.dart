@@ -2,250 +2,101 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// 개인정보 및 저작권 안내 — REQ-035 ⑧, 웹 /privacy와 동일 카드형 UI
+/// [안심모바일초대장] 개인정보 보호 및 저작권 안내 — 사용자 제공 문구 (2026-12)
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
 
-  static const _cards = [
-    _PolicyCard(
-      chip: 'PRIVACY',
-      chipColor: Color(0xFF2563EB),
-      chipBg: Color(0xFFEFF6FF),
-      title: '전화번호·이메일·주소를 수집하지 않아요',
-      body: '회원가입 없이 닉네임만으로 이용합니다. 입력한 정보는 초대장 표시와 참석 집계 외에는 사용되지 않습니다.',
-    ),
-    _PolicyCard(
-      chip: 'SECURITY',
-      chipColor: Color(0xFF059669),
-      chipBg: Color(0xFFECFDF5),
-      title: '서버 관리자도 원본 사진을 볼 수 없어요',
-      body: '사진은 업로드 즉시 기기에서 암호화됩니다. 링크와 함께 전달된 키를 가진 지인만 복호화해서 볼 수 있습니다.',
-    ),
-    _PolicyCard(
-      chip: 'COPYRIGHT',
-      chipColor: Color(0xFF7C3AED),
-      chipBg: Color(0xFFF5F3FF),
-      title: '저작권은 작성자에게, 도용은 워터마크로 차단',
-      body: '사진·글의 저작권과 초상권은 작성자에게 있습니다. 모든 사진에는 모임 이름 워터마크가 자동 삽입됩니다.',
-    ),
-    _PolicyCard(
-      chip: 'CONTROL',
-      chipColor: Color(0xFFEA580C),
-      chipBg: Color(0xFFFFF7ED),
-      title: '원할 때 언제든 서버에서 영구 삭제돼요',
-      body: '내가 만든/받은 초대장만 내 기기에 보관됩니다. 삭제하면 서버의 초대장과 응답이 즉시 파기됩니다.',
-    ),
-  ];
-
-  static const _details = [
+  static const _sections = [
     (
-      '카카오톡 미리보기(썸네일) 이미지 처리 안내',
-      '비공개 사진이 있는 초대장은 카카오톡에 일러스트 이미지만 표시됩니다. \'미리보기 포함\'을 선택한 경우에만 픽셀화+워터마크 이미지가 전송되며, 원본 사진은 어떤 경우에도 전송되지 않습니다. 단, 카카오톡 서버는 전송된 이미지를 일정 기간 캐싱할 수 있어 즉시 삭제가 보장되지 않습니다.',
+      '1. 개인정보 수집 및 이용 안내',
+      [
+        '본 앱은 불필요한 개인정보를 요구하지 않는 개인정보 최소화 원칙을 준수합니다.',
+        '• 수집하지 않는 정보: 전화번호, 이메일 주소, 집 주소 등 민감한 연락처 정보는 일절 수집하거나 저장하지 않습니다.',
+        '• 선택적 수집 항목: 초대장 본문 표시를 위해 사용자가 직접 입력한 이름(또는 닉네임) 및 행사 관련 텍스트만 처리됩니다.',
+        '• 이용 목적: 오직 사용자가 생성한 모바일 초대장을 화면에 구성하고 수신자에게 전달하는 용도로만 사용되며, 마케팅이나 제3자 제공 목적으로 활용되지 않습니다.',
+      ],
     ),
     (
-      '앱 삭제 및 기기 변경 시 관리 권한 안내',
-      '초대장 관리 권한(암호화 키, 관리자 토큰)은 기기 로컬에만 보관됩니다. 앱을 삭제하거나 기기를 변경하면 해당 기기의 관리 권한이 소멸할 수 있습니다. 소중한 초대장은 키 백업/복구 기능을 이용해주세요.',
+      '2. 사진 보안 및 종단간 암호화(E2EE) 정책',
+      [
+        '사용자가 초대장에 등록하는 모든 사진은 최고 수준의 보안 기술로 보호됩니다.',
+        '• 종단간 암호화(End-to-End Encryption) 적용: 사용자가 업로드한 사진은 기기에서 암호화되어 서버에 전송 및 저장됩니다.',
+        '• 열람 권한 제한: 암호화된 사진은 초대장 링크(복호화 키)를 전달받은 수신자만 열람할 수 있으며, 서비스 운영자 및 서버 관리자조차 원본 사진의 내용을 열람하거나 복호화할 수 없습니다.',
+        '• 데이터 삭제 권한: 사용자는 언제든지 앱 내에서 본인이 생성한 초대장과 암호화된 사진 데이터를 영구 삭제할 수 있습니다.',
+      ],
     ),
     (
-      '타인 초상권 및 저작권 침해 금지 의무',
-      '초대장에 포함된 사진·글은 작성자 본인의 저작물이어야 합니다. 타인의 얼굴·저작물이 포함된 콘텐츠를 올리는 것은 관련 법령 위반이며, 피해 발생 시 작성자 책임입니다.',
+      '3. 앱 삭제 및 기기 변경 시 권한관리 안내',
+      [
+        '• 암호화 키는 기기 로컬에만 보관됩니다.',
+        '• 앱을 삭제하거나 기기를 변경하면 권한이 소멸될 수 있으니 소중한 초대장은 키 백업 또는 복구기능을 이용해주세요.',
+      ],
+    ),
+    (
+      '4. 사진 저작권 및 무단 도용 방지(워터마크) 안내',
+      [
+        '사용자가 업로드한 모든 콘텐츠의 권리는 전적으로 사용자 본인에게 있습니다.',
+        '• 저작권 귀속: 앱에 등록된 모든 사진과 문구의 저작권 및 초상권은 해당 콘텐츠를 등록한 사용자(원저작자)에게 귀속됩니다. 본 서비스는 초대장 제작 및 공유를 위한 기술적 처리 권한 외에 어떠한 저작권도 소유하지 않습니다.',
+        '• 워터마크(Watermark) 자동 적용: 사진의 무단 캡처, 불법 복제 및 외부 유출을 예방하기 위해 앱 내 뷰어 및 카카오톡 공유 시 표시되는 이미지에는 고유 워터마크가 자동으로 삽입됩니다.',
+        '• 타인의 권리 존중 의무: 사용자는 본인이 저작권을 보유했거나 적법한 사용 허락을 받은 사진만 등록해야 합니다. 타인의 초상권이나 저작권을 침해하는 사진을 무단으로 등록하여 발생하는 모든 법적 책임은 등록한 사용자 본인에게 있습니다.',
+      ],
+    ),
+    (
+      '5. 카카오톡 연동 및 외부 공유 안내',
+      [
+        '• 초대장을 카카오톡으로 공유할 경우, 메신저 미리보기(썸네일) 제공을 위해 워터마크가 적용된 이미지가 카카오 서버를 통해 일시적으로 캐싱될 수 있습니다.',
+        '• 초대장 링크를 전달받은 제3자가 화면을 캡처하거나 재공유하는 행위는 기술적으로 완전히 차단하기 어려우므로, 신뢰할 수 있는 지인에게만 초대장 링크를 공유해 주시기 바랍니다.',
+      ],
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('개인정보 및 저작권 안내')),
+      appBar: AppBar(title: const Text('[안심모바일초대장] 개인정보 보호 및 저작권 안내')),
       body: ListView(
-        padding: EdgeInsets.zero,
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
-          // 히어로
+          // 도입부
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFEFF6FF), Colors.white],
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('🔒', style: TextStyle(fontSize: 44)),
-                const SizedBox(height: 12),
-                const Text(
-                  '소중한 사진과 개인정보,\n오직 초대받은 분만 볼 수 있어요',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    height: 1.35,
-                    color: kInk,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  '안심 모바일 초대장은 불필요한 개인정보를 묻지 않으며,\n최고 수준의 암호화 기술로 프라이버시를 지킵니다.',
-                  style: TextStyle(fontSize: 13, height: 1.6, color: kSubText),
-                ),
-              ],
-            ),
-          ),
-          // 정책 카드 4종
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Column(
-              children: [
-                for (final c in _cards) ...[
-                  _PolicyCardWidget(card: c),
-                  const SizedBox(height: 14),
-                ],
-              ],
-            ),
-          ),
-          // 상세 아코디언
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '자세히 알아보기',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: kSubText,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                AppCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < _details.length; i++) ...[
-                        if (i > 0) const Divider(height: 1, color: kLine),
-                        ExpansionTile(
-                          tilePadding:
-                              const EdgeInsets.symmetric(horizontal: 16),
-                          childrenPadding: const EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            14,
-                          ),
-                          title: Text(
-                            _details[i].$1,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          children: [
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                _details[i].$2,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 1.6,
-                                  color: kSubText,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child: FilledButton(
-            style: primaryButtonStyle().copyWith(
-              backgroundColor: WidgetStatePropertyAll(
-                const Color(0xFF2563EB),
-              ),
-              foregroundColor: const WidgetStatePropertyAll(Colors.white),
-            ),
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('확인했습니다'),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PolicyCard {
-  const _PolicyCard({
-    required this.chip,
-    required this.chipColor,
-    required this.chipBg,
-    required this.title,
-    required this.body,
-  });
-
-  final String chip;
-  final Color chipColor;
-  final Color chipBg;
-  final String title;
-  final String body;
-}
-
-class _PolicyCardWidget extends StatelessWidget {
-  const _PolicyCardWidget({required this.card});
-
-  final _PolicyCard card;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: card.chipBg,
-              borderRadius: BorderRadius.circular(999),
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(16),
             ),
-            child: Text(
-              card.chip,
-              style: TextStyle(
-                color: card.chipColor,
-                fontSize: 11,
+            child: const Text(
+              '안녕하세요, [안심모바일초대장]입니다.\n소중한 날을 기념하는 초대장을 안심하고 제작하고 공유하실 수 있도록, 본 서비스가 사용자의 개인정보와 사진 데이터를 어떻게 안전하게 보호하고 처리하는지 안내해 드립니다.',
+              style: TextStyle(fontSize: 13, height: 1.65, color: kSubText),
+            ),
+          ),
+          const SizedBox(height: 16),
+          for (final s in _sections) ...[
+            Text(
+              s.$1,
+              style: const TextStyle(
+                fontSize: 15,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1,
+                height: 1.4,
+                color: kInk,
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            card.title,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              height: 1.4,
-              color: kInk,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            card.body,
-            style: const TextStyle(fontSize: 13, height: 1.55, color: kSubText),
+            const SizedBox(height: 8),
+            for (final line in s.$2)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  line,
+                  style: const TextStyle(fontSize: 13, height: 1.6, color: kSubText),
+                ),
+              ),
+            const SizedBox(height: 18),
+          ],
+          // 시행일/문의처
+          const Divider(height: 24, color: kLine),
+          const Text(
+            '시행일: 2026년 [12]월 [1]일\n문의처: https://www.wslrun.duckdns.org',
+            style: TextStyle(fontSize: 12, height: 1.7, color: kSubText),
           ),
         ],
       ),

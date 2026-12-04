@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { SampleCarousel } from "./sample-carousel";
 
 // 폐쇄형 전환 — 공개 "다가오는 모임" 섹션 삭제 (REQ-035).
@@ -8,23 +10,35 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-2 pt-6 pb-10">
       {/* 히어로 — 앱 홈 탭과 동일 카피 */}
-      <header className="mb-6 text-center">
-        <p className="text-[15px] font-extrabold tracking-[0.2em] text-neutral-900 dark:text-neutral-100">
-          안심 모바일 초대장
-        </p>
-        <h1 className="mt-6 text-[26px] font-extrabold leading-snug text-neutral-900 dark:text-neutral-100">
+      <header className="mb-4 text-center">
+        <h1 className="text-[26px] font-extrabold leading-snug text-neutral-900 dark:text-neutral-100">
           오프라인 모임의 첫 시작,
           <br />
           아름다운 초대장을 만들어 보세요
         </h1>
-        <p className="mt-2 text-xs leading-relaxed text-neutral-500">
-          누구나 초대장을 만들 수 있고,
+        <p className="mt-3 text-xs leading-relaxed text-neutral-500">
+          카카오톡으로 간편하게 공유할 수 있으며
           <br />
-          카카오톡으로 간편하게 공유할 수 있습니다.
+          소중한 내 사진, 서버 관리자도 볼 수 없는
+          <br />
+          종단간 암호화(E2EE)로 안전하게 보호됩니다
+        </p>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+          무단 캡처·도용을 막아주는 자동 워터마크를 지원합니다
         </p>
       </header>
 
       <SampleCarousel />
+
+      {/* 개인정보/저작권 안내 진입 — REQ-035 ⑧ */}
+      <div className="mt-6 text-center">
+        <Link
+          href="/privacy"
+          className="text-xs text-neutral-500 underline-offset-2 hover:underline"
+        >
+          [안심모바일초대장] 개인정보 보호 및 저작권 안내
+        </Link>
+      </div>
     </main>
   );
 }
