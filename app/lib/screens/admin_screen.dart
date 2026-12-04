@@ -46,6 +46,8 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
   bool _busy = false;
   String? _message;
   bool _formReady = false;
+  // 저장/재설정/초기화 등 변경 성공 시 true — 뒤로가기 pop 결과로 상세 화면 갱신에 사용
+  bool _changed = false;
   // 응답 E2EE — 복호화된 응답 목록 (index → {a,s}) + 키 상태
   List<dynamic> _respRows = [];
   final Map<int, Map<String, String>> _respDecrypted = {};
@@ -464,7 +466,11 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
       if (key != null && invId != null) {
         await saveImageKey(invId, key);
       }
-      Navigator.of(context).pop(true);
+      // 화면 유지 — 저장 성공 메시지만 표시 (뒤로가기 시 true 반환)
+      setState(() {
+        _changed = true;
+        _message = '저장되었습니다.';
+      });
     } else {
       setState(
         () => _message = result?['reason'] == 'unauthorized'
@@ -504,7 +510,10 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
     setState(() => _message = result?['ok'] == true
         ? '응답이 초기화되었습니다.'
         : '초기화에 실패했습니다.');
-    if (result?['ok'] == true) Navigator.of(context).pop(true);
+    if (result?['ok'] == true) {
+      setState(() => _changed = true);
+      unawaited(_loadResponses());
+    }
   }
 
   /// 정원 추가 — 웹 관리자 패널의 add_capacity와 동일
@@ -522,7 +531,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
           ? '정원이 $increment석 추가되었습니다.'
           : '정원 추가에 실패했습니다.';
     });
-    if (result?['ok'] == true) Navigator.of(context).pop(true);
+    if (result?['ok'] == true) setState(() => _changed = true);
   }
 
   /// 링크 잠금/해제 — 일시 비활성화(데이터 보존), 영구 삭제와 분리 (REQ-034)
@@ -563,7 +572,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
           ? (locked ? '잠금이 해제되었습니다.' : '링크가 잠겼습니다.')
           : '처리에 실패했습니다. (마이그레이션 확인)';
     });
-    if (result?['ok'] == true) Navigator.of(context).pop(true);
+    if (result?['ok'] == true) setState(() => _changed = true);
   }
 
   /// 목록에서 숨기기 — 이 기기 레지스트리의 hidden 플래그만 설정.
@@ -637,7 +646,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
       _busy = false;
       _message = result?['ok'] == true ? '일시가 변경되었습니다.' : '일시 변경에 실패했습니다.';
     });
-    if (result?['ok'] == true) Navigator.of(context).pop(true);
+    if (result?['ok'] == true) setState(() => _changed = true);
   }
 
   Future<void> _delete() async {
@@ -677,7 +686,15 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // 변경 작업 후에도 화면 유지 — 뒤로가기 시 변경 여부를 pop 결과로 전달
+    // (상세 화면이 true 수신 시 _load()로 갱신)
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        Navigator.of(context).pop(_changed ? true : null);
+      },
+      child: Scaffold(
       appBar: AppBar(title: const Text('관리자')),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -742,6 +759,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
               ),
             ),
         ],
+      ),
       ),
     );
   }
