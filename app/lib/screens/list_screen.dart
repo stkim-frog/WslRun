@@ -632,7 +632,7 @@ class _InvitationCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${role == 'made' ? '내가 만듦' : '받음'}'
+                        '${role == 'made' ? '내가 만든 초대장' : '받음'}'
                         '${onRestore != null ? ' · 숨김' : ''}'
                         '${locked ? ' · 잠김' : ''}',
                         style: const TextStyle(fontSize: 11, color: kSubText),

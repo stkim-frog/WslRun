@@ -438,7 +438,7 @@ function InvitationCard({
             {item.placeName ? ` · ${item.placeName}` : ""}
           </p>
           <p className="mt-0.5 text-xs text-neutral-400">
-            {role === "made" ? "내가 만듦" : "받음"} · 참석 {item.attendCount}/
+            {role === "made" ? "내가 만든 초대장" : "받음"} · 참석 {item.attendCount}/
             {item.capacity}
             {item.shareCount > 0 && ` · 공유 ${item.shareCount}`}
           </p>
