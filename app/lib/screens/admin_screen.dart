@@ -328,6 +328,23 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
     );
   }
 
+  /// 날짜/시간 선택 팝업 테마 — 앱 primary(노랑)가 선택 텍스트/다이얼 숫자로
+  /// 쓰여 문구가 노란색으로 보이는 문제를 검정 계열로 오버라이드
+  Widget _pickerTheme(Widget? child) {
+    final base = Theme.of(context);
+    return Theme(
+      data: base.copyWith(
+        colorScheme: base.colorScheme.copyWith(
+          primary: kInk,
+          onPrimary: Colors.white,
+          secondary: kInk,
+          onSecondary: Colors.white,
+        ),
+      ),
+      child: child ?? const SizedBox.shrink(),
+    );
+  }
+
   Future<void> _pickDateTime() async {
     final now = DateTime.now();
     final date = await showDatePicker(
@@ -335,11 +352,13 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
       initialDate: _eventAt ?? now.add(const Duration(days: 1)),
       firstDate: now.subtract(const Duration(days: 365)),
       lastDate: now.add(const Duration(days: 365)),
+      builder: (ctx, child) => _pickerTheme(child),
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_eventAt ?? now),
+      builder: (ctx, child) => _pickerTheme(child),
     );
     if (time == null) return;
     setState(() {
@@ -613,11 +632,13 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
       initialDate: _quickEventAt ?? now.add(const Duration(days: 1)),
       firstDate: now.subtract(const Duration(days: 365)),
       lastDate: now.add(const Duration(days: 365)),
+      builder: (ctx, child) => _pickerTheme(child),
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_quickEventAt ?? now),
+      builder: (ctx, child) => _pickerTheme(child),
     );
     if (time == null) return;
     setState(() {
