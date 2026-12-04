@@ -475,7 +475,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _description,
-                  decoration: fieldDecoration('안내 메시지'),
+                  decoration: fieldDecoration(null),
                   maxLines: 3,
                 ),
               ],

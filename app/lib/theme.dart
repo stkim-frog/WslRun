@@ -136,7 +136,7 @@ ButtonStyle secondaryButtonStyle() {
 }
 
 /// 통일 입력 필드 데코레이션
-InputDecoration fieldDecoration(String label, {String? hint, String? helper}) {
+InputDecoration fieldDecoration(String? label, {String? hint, String? helper}) {
   return InputDecoration(
     labelText: label,
     hintText: hint,

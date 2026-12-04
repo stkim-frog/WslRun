@@ -20,9 +20,12 @@ export default function CreatePage({
         <ErrorNotice searchParams={searchParams} />
       </Suspense>
 
-      <h1 className="mb-4 text-2xl font-bold text-neutral-900 dark:text-neutral-100">
+      <h1 className="mb-1 text-2xl font-bold text-neutral-900 dark:text-neutral-100">
         초대장 만들기
       </h1>
+      <p className="mb-4 text-sm text-neutral-500">
+        모임 정보를 입력하고 카카오톡으로 공유하세요.
+      </p>
 
       <form action={createInvitation} className="flex flex-col gap-3">
         <RespKeyField />
@@ -69,10 +72,10 @@ export default function CreatePage({
         </div>
 
         <div>
-          <label className={label} htmlFor="description">안내 메시지</label>
           <textarea
             id="description"
             name="description"
+            aria-label="안내 메시지"
             rows={3}
             className={input}
             defaultValue={"소중한 사람들과 따뜻한 시간 나누고 싶어 작은 자리를 준비했습니다.\n맛있는 음식과 즐거운 이야기가 가득한 밤, 가벼운 마음으로 오셔서 함께 즐겨주세요!"}
