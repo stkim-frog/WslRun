@@ -106,7 +106,6 @@ class _SampleCarousel extends StatefulWidget {
     'assets/samples/sample_4.webp',
     'assets/samples/sample_5.webp',
     'assets/samples/sample_6.webp',
-    'assets/samples/sample_7.webp',
   ];
 
   @override
