@@ -16,14 +16,14 @@ export default function Home() {
           <br />
           아름다운 초대장을 만들어 보세요
         </h1>
-        <p className="mt-7 text-left text-[13px] leading-loose text-neutral-500">
-          🖼️　　소중한 내 사진,
+        <p className="mt-7 pl-8 text-left text-[13px] leading-loose text-neutral-500">
+          🖼️ 소중한 내 사진,
           <br />
-          💬　　카카오톡으로 간편하게 공유하세요.
+          💬 카카오톡으로 간편하게 공유하세요.
           <br />
-          🔐　　[종단간 암호화 - E2EE] 기술로 서버관리자도 볼수 없어요.
+          🔐 [종단간 암호화 - E2EE] 기술로 서버관리자도 볼수 없어요.
           <br />
-          🛡️　　안전하게 보호됩니다.
+          🛡️ 안전하게 보호됩니다.
         </p>
         <p className="mt-4 text-xs leading-relaxed text-neutral-400 dark:text-neutral-500">
           무단 캡처·도용을 막아주는 자동 워터마크를 지원합니다
