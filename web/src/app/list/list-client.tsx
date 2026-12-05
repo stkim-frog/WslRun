@@ -492,12 +492,14 @@ function InvitationCard({
       </a>
       <div className="border-t border-neutral-100 px-2.5 py-1.5 dark:border-neutral-800">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setExpanded((v) => !v)}
-            className="text-xs font-medium text-neutral-400"
-          >
-            {expanded ? "관리 접기" : "관리 (수정/삭제)"}
-          </button>
+          {isMaker && (
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              className="text-xs font-medium text-neutral-400"
+            >
+              {expanded ? "관리 접기" : "관리 (수정/삭제)"}
+            </button>
+          )}
           <button
             onClick={onHide}
             className="text-xs font-medium text-neutral-400"
