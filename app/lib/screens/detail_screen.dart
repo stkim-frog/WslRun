@@ -363,11 +363,21 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
           .then((_) {}, onError: (_) {}),
     );
     try {
-      // 카카오 FeedTemplate — 제목+사진+링크만 (설명 문구 제거로 텍스트 최소화)
+      // 카카오톡 네이티브 공유 — 피드 템플릿으로 사진+제목+설명+링크 직접 전송 (스크랩 지연/타임아웃 회피)
+      final description = (inv['description'] as String?)?.trim();
+      final info = [
+        formatEventAt(inv['event_at'] as String?),
+        inv['place_name'] as String? ?? '',
+      ].where((s) => s.isNotEmpty).join(' · ');
+      final descLines = [
+        if (info.isNotEmpty) info,
+        if (description != null && description.isNotEmpty) '안내: $description',
+      ].join('\n');
       final imageUrl = await _kakaoImageUri(inv);
       final template = FeedTemplate(
         content: Content(
           title: inv['title'] as String? ?? '오프라인 초대장',
+          description: descLines.isEmpty ? null : descLines,
           imageUrl: imageUrl,
           link: Link(
             webUrl: Uri.parse(shareUrl),
