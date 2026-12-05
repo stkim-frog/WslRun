@@ -100,11 +100,13 @@ class _SampleCarousel extends StatefulWidget {
   const _SampleCarousel();
 
   static const _images = [
-    'assets/samples/sample_1.png',
-    'assets/samples/sample_2.png',
-    'assets/samples/sample_3.png',
-    'assets/samples/sample_4.png',
-    'assets/samples/sample_5.png',
+    'assets/samples/sample_1.webp',
+    'assets/samples/sample_2.webp',
+    'assets/samples/sample_3.webp',
+    'assets/samples/sample_4.webp',
+    'assets/samples/sample_5.webp',
+    'assets/samples/sample_6.webp',
+    'assets/samples/sample_7.webp',
   ];
 
   @override

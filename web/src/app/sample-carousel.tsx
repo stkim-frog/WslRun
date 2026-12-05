@@ -3,11 +3,13 @@
 import { useRef, useState } from "react";
 
 const IMAGES = [
-  "/samples/sample_1.png",
-  "/samples/sample_2.png",
-  "/samples/sample_3.png",
-  "/samples/sample_4.png",
-  "/samples/sample_5.png",
+  "/samples/sample_1.webp",
+  "/samples/sample_2.webp",
+  "/samples/sample_3.webp",
+  "/samples/sample_4.webp",
+  "/samples/sample_5.webp",
+  "/samples/sample_6.webp",
+  "/samples/sample_7.webp",
 ];
 
 // 샘플 초대장 캐러셀 — 앱 홈 탭과 동일 이미지, 가로 스크롤 스냅
