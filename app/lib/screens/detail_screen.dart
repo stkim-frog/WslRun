@@ -1,11 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -365,32 +363,20 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
           .then((_) {}, onError: (_) {}),
     );
     try {
-      // 사진만 전송 — 이미지 파일을 다운로드해 ACTION_SEND로 공유.
-      // 카카오 FeedTemplate은 텍스트 카드가 강제라 사진 단독 전송 불가.
-      final imageUri = await _kakaoImageUri(inv);
-      Uint8List? bytes;
-      if (imageUri != null) {
-        try {
-          final req = await HttpClient().getUrl(imageUri);
-          final res = await req.close();
-          if (res.statusCode == 200) {
-            bytes = await consolidateHttpClientResponseBytes(res);
-          }
-        } catch (_) {}
-      }
-      if (bytes != null) {
-        final dir = await getTemporaryDirectory();
-        final ext = imageUri!.path.toLowerCase().endsWith('.png')
-            ? 'png'
-            : 'jpg';
-        final file = File(
-          '${dir.path}/wslrun_share_${DateTime.now().millisecondsSinceEpoch}.$ext',
-        );
-        await file.writeAsBytes(bytes);
-        await Share.shareXFiles([XFile(file.path)]);
-        return;
-      }
-      throw StateError('share image unavailable');
+      // 카카오 FeedTemplate — 제목+사진+링크만 (설명 문구 제거로 텍스트 최소화)
+      final imageUrl = await _kakaoImageUri(inv);
+      final template = FeedTemplate(
+        content: Content(
+          title: inv['title'] as String? ?? '오프라인 초대장',
+          imageUrl: imageUrl,
+          link: Link(
+            webUrl: Uri.parse(shareUrl),
+            mobileWebUrl: Uri.parse(shareUrl),
+          ),
+        ),
+        buttonTitle: '초대장 보기',
+      );
+      await ShareClient.instance.shareDefault(template: template);
     } catch (e) {
       // 카카오톡 미설치/SDK 실패 시 텍스트 공유 폴백
       final description = (inv['description'] as String?)?.trim();
