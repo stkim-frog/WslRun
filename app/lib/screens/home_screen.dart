@@ -125,9 +125,9 @@ class _SampleCarouselState extends State<_SampleCarousel> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 카드 너비의 2:3 비율 — 세로 높이 절반 (viewportFraction 1.0 — 좌우 이웃 노출 없음)
+        // 카드 너비의 1:3 비율 — 세로 길이 절반 (viewportFraction 1.0 — 좌우 이웃 노출 없음)
         final cardWidth = constraints.maxWidth - 12;
-        final height = cardWidth * 2 / 3;
+        final height = cardWidth / 3;
         return Column(
           children: [
             SizedBox(
