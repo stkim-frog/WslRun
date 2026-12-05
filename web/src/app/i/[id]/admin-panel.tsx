@@ -237,7 +237,7 @@ export function AdminPanel({
         setMessage("장소 사진이 변경되었습니다.");
         router.refresh();
       } else if (result.reason === "unauthorized") {
-        setMessage("관리자 토큰이 올바르지 않습니다.");
+        setMessage("초대자 토큰이 올바르지 않습니다.");
       } else if (result.reason === "no_image") {
         setMessage("변경할 사진을 선택해주세요.");
       } else if (result.reason === "image_type") {
@@ -254,9 +254,9 @@ export function AdminPanel({
 
   return (
     <section className="mt-6 rounded-lg border border-red-200 p-3 dark:border-red-900">
-      <h2 className="text-sm font-bold text-red-600 dark:text-red-400">관리자</h2>
+      <h2 className="text-sm font-bold text-red-600 dark:text-red-400">초대자</h2>
       <p className="mt-1 text-xs text-neutral-500">
-        이 링크는 관리자 전용입니다. 외부에 공유하지 마세요.
+        이 링크는 초대자 전용입니다. 외부에 공유하지 마세요.
       </p>
 
       {isPast && (

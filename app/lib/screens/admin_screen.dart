@@ -164,7 +164,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
       await prefs.setString(_prefKey, _tokenController.text.trim());
       setState(() {
         _verified = true;
-        _message = '관리자 인증되었습니다.';
+        _message = '초대자 인증되었습니다.';
       });
       _fillForm();
       unawaited(_loadResponses());
@@ -172,7 +172,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
       setState(() {
         _verified = false;
         _message = result?['reason'] == 'unauthorized'
-            ? '관리자 토큰이 올바르지 않습니다.'
+            ? '초대자 토큰이 올바르지 않습니다.'
             : '인증에 실패했습니다.';
       });
     }
@@ -493,7 +493,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
     } else {
       setState(
         () => _message = result?['reason'] == 'unauthorized'
-            ? '관리자 토큰이 올바르지 않습니다.'
+            ? '초대자 토큰이 올바르지 않습니다.'
             : '저장에 실패했습니다.',
       );
     }
@@ -716,7 +716,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
         Navigator.of(context).pop(_changed ? true : null);
       },
       child: Scaffold(
-      appBar: AppBar(title: const Text('관리자')),
+      appBar: AppBar(title: const Text('초대자')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -726,7 +726,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    '관리자 인증',
+                    '초대자 인증',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
                   const SizedBox(height: 4),
@@ -738,7 +738,7 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
                   TextField(
                     controller: _tokenController,
                     obscureText: true,
-                    decoration: fieldDecoration('관리자 토큰'),
+                    decoration: fieldDecoration('초대자 토큰'),
                   ),
                   const SizedBox(height: 10),
                   FilledButton(

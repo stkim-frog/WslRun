@@ -552,7 +552,7 @@ function AdminControls({
     const t = token.trim();
     if (!t) return;
     window.localStorage.setItem(tokenKey(item.ref), t);
-    setMessage("관리자 토큰이 저장되었습니다.");
+    setMessage("초대자 토큰이 저장되었습니다.");
   }
 
   function removeToken() {
@@ -575,7 +575,7 @@ function AdminControls({
         setMessage("수정되었습니다.");
         router.refresh();
       } else if (result.reason === "unauthorized") {
-        setMessage("관리자 토큰이 올바르지 않습니다.");
+        setMessage("초대자 토큰이 올바르지 않습니다.");
       } else if (result.reason === "invalid") {
         setMessage("필수 항목(제목/일시/정원)을 확인해주세요.");
       } else {
@@ -586,7 +586,7 @@ function AdminControls({
 
   function toggleLock() {
     if (!authToken) {
-      setMessage("관리자 토큰을 입력해주세요.");
+      setMessage("초대자 토큰을 입력해주세요.");
       return;
     }
     startTransition(async () => {
@@ -595,7 +595,7 @@ function AdminControls({
         onChanged(!item.locked);
         setMessage(item.locked ? "잠금이 해제되었습니다." : "링크가 잠겼습니다.");
       } else if (result.reason === "unauthorized") {
-        setMessage("관리자 토큰이 올바르지 않습니다.");
+        setMessage("초대자 토큰이 올바르지 않습니다.");
       } else {
         setMessage(result.message ?? "처리에 실패했습니다.");
       }
@@ -615,7 +615,7 @@ function AdminControls({
       if (result.ok) {
         onDeleted();
       } else if (result.reason === "unauthorized") {
-        setMessage("관리자 토큰이 올바르지 않습니다.");
+        setMessage("초대자 토큰이 올바르지 않습니다.");
       } else {
         setMessage(result.message ?? "삭제에 실패했습니다.");
       }
@@ -633,7 +633,7 @@ function AdminControls({
               type="password"
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              placeholder="관리자 토큰"
+              placeholder="초대자 토큰"
               className={`${input} flex-1 py-1.5 text-sm`}
             />
             <button
