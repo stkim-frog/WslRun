@@ -35,9 +35,9 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 28),
         Text(
-          '카카오톡으로 간편하게 공유할 수 있으며\n소중한 내 사진, 서버 관리자도 볼 수 없는\n종단간 암호화(E2EE)로 안전하게 보호됩니다',
+          '🖼️ 소중한 내 사진,\n💬 카카오톡으로 간편하게 공유하세요.\n🔐 종단간 암호화(E2EE) 기술로\n🛡️ 안전하게 보호됩니다.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, height: 1.7, color: _kSubWarm),
+          style: TextStyle(fontSize: 13, height: 1.8, color: _kSubWarm),
         ),
         const SizedBox(height: 16),
         Text(
