@@ -18,58 +18,79 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 히어로 / 캐러셀 / 안내 링크 3개 섹션을 spaceBetween으로 분산 —
+    // 콘텐츠가 화면보다 작으면 빈 공간이 균등하게 벌어지고, 크면 스크롤됨
+    final hero = Column(
+      children: [
+        const SizedBox(height: 8),
+        Text(
+          '오프라인 모임의 첫 시작,\n아름다운 초대장을 만들어 보세요',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            height: 1.35,
+            color: kInk,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          '카카오톡으로 간편하게 공유할 수 있으며\n소중한 내 사진, 서버 관리자도 볼 수 없는\n종단간 암호화(E2EE)로 안전하게 보호됩니다',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, height: 1.6, color: _kSubWarm),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '무단 캡처·도용을 막아주는 자동 워터마크를 지원합니다',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 11, height: 1.5, color: _kSubWarm),
+        ),
+      ],
+    );
+
+    final footer = Column(
+      children: [
+        const SizedBox(height: 8),
+        // 개인정보/저작권 안내 진입 — REQ-035 ⑧
+        Center(
+          child: TextButton(
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const PrivacyScreen())),
+            child: const Text(
+              '[안심모바일초대장] 개인정보 보호 및 저작권 안내',
+              style: TextStyle(fontSize: 12, color: _kSubWarm),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+
     return Scaffold(
       backgroundColor: _kBgWarm,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-          children: [
-              // ── 히어로 — Apple Invites 스타일 중앙 정렬 ──
-              const SizedBox(height: 8),
-              Text(
-                '오프라인 모임의 첫 시작,\n아름다운 초대장을 만들어 보세요',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  height: 1.35,
-                  color: kInk,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 40,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    hero,
+                    // ── 샘플 초대장 이미지 캐러셀 — 좌우 스와이프로 전환 ──
+                    const _SampleCarousel(),
+                    footer,
+                  ],
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                '카카오톡으로 간편하게 공유할 수 있으며\n소중한 내 사진, 서버 관리자도 볼 수 없는\n종단간 암호화(E2EE)로 안전하게 보호됩니다',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, height: 1.6, color: _kSubWarm),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '무단 캡처·도용을 막아주는 자동 워터마크를 지원합니다',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, height: 1.5, color: _kSubWarm),
-              ),
-              const SizedBox(height: 20),
-              // ── 샘플 초대장 이미지 캐러셀 — 좌우 스와이프로 전환 ──
-              const _SampleCarousel(),
-              const SizedBox(height: 24),
-              // 개인정보/저작권 안내 진입 — REQ-035 ⑧
-              Center(
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const PrivacyScreen(),
-                    ),
-                  ),
-                  child: const Text(
-                    '[안심모바일초대장] 개인정보 보호 및 저작권 안내',
-                    style: TextStyle(fontSize: 12, color: _kSubWarm),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
+            );
+          },
         ),
+      ),
     );
   }
 }
