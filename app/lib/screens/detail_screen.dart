@@ -68,7 +68,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       // locked 컬럼은 폐쇄형 마이그레이션 이후 존재 — 미적용 환경은 재조회로 폴백
       var columns =
           'id,slug,title,description,event_at,place_name,place_address,'
-          'place_image_url,place_image_enc_path,response_pubkey,place_url,'
+          'place_lat,place_lng,place_image_url,place_image_enc_path,response_pubkey,place_url,'
           'capacity,share_count,rec_count,locked,created_at';
       var query = uuidRe.hasMatch(ref)
           ? client.from('invitation').select(columns).eq('id', ref)
@@ -632,6 +632,39 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
               ],
             ),
           ),
+          // 카카오맵에서 장소 보기 — 좌표 우선, 없으면 주소 검색
+          if (((inv['place_address'] as String?)?.isNotEmpty ?? false) ||
+              inv['place_lat'] != null) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kInk,
+                minimumSize: const Size.fromHeight(48),
+              ),
+              onPressed: () {
+                final name = inv['place_name'] as String? ?? '장소';
+                final lat = inv['place_lat'];
+                final lng = inv['place_lng'];
+                final address = inv['place_address'] as String? ?? '';
+                final String mapUrl;
+                if (lat != null && lng != null) {
+                  mapUrl =
+                      'https://map.kakao.com/link/map/${Uri.encodeComponent(name)},$lat,$lng';
+                } else {
+                  mapUrl =
+                      'https://map.kakao.com/?q=${Uri.encodeComponent(address.isNotEmpty ? address : name)}';
+                }
+                final url = Uri.tryParse(mapUrl);
+                if (url != null) {
+                  unawaited(
+                    launchUrl(url, mode: LaunchMode.externalApplication),
+                  );
+                }
+              },
+              icon: const Icon(Icons.map_outlined, size: 18),
+              label: const Text('카카오맵에서 보기'),
+            ),
+          ],
           // 음식점 홈페이지 링크 버튼
           if ((inv['place_url'] as String?)?.isNotEmpty ?? false) ...[
             const SizedBox(height: 12),

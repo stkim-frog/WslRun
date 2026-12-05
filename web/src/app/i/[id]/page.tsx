@@ -253,7 +253,19 @@ export default async function InvitationPage({
           <li className="flex gap-1.5">
             <span className="shrink-0">ㆍ</span>
             <span className="text-neutral-600 dark:text-neutral-400">
-              주소: {invitation.place_address}
+              주소:{" "}
+              {mapUrl ? (
+                <a
+                  href={mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  {invitation.place_address}
+                </a>
+              ) : (
+                invitation.place_address
+              )}
             </span>
           </li>
         )}
