@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase";
 
-// AI 장소 이미지 생성 — Gemini 이미지 모델로 초대장용 배경 이미지를 만들고
-// place-images 버킷에 업로드해 public URL 반환.
-// 키: GEMINI_API_KEY (Vercel env). 미설정 시 503.
+// AI 장소 이미지 생성 — Cloudflare Workers AI(FLUX.1 schnell)로 초대장용
+// 배경 이미지를 만들고 place-images 버킷에 업로드해 public URL 반환.
+// 키: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (Vercel env). 미설정 시 503.
 
 const IMAGE_BUCKET = "place-images";
-const GEMINI_MODEL = "gemini-2.5-flash-image";
+const CF_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const MAX_PHRASE = 100;
 const MAX_TITLE = 60;
 
@@ -31,8 +31,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, reason: "invalid" });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !apiToken) {
     return NextResponse.json({ ok: false, reason: "unavailable" });
   }
 
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
     .slice(0, MAX_TITLE);
 
   const prompt = [
-    `Vertical 3:4 ${themeDesc} for an offline meetup invitation.`,
+    `${themeDesc} for an offline meetup invitation, vertical portrait composition`,
     phrase ? `Scene: ${phrase}.` : "",
     title ? `Context: a gathering called "${title}".` : "",
     "No text, no letters, no words, no watermark, no logo.",
@@ -54,19 +55,16 @@ export async function POST(req: NextRequest) {
 
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
+          Authorization: `Bearer ${apiToken}`,
         },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseModalities: ["TEXT", "IMAGE"],
-            imageConfig: { aspectRatio: "3:4" },
-          },
+          prompt,
+          steps: 4,
         }),
       },
     );
@@ -76,26 +74,21 @@ export async function POST(req: NextRequest) {
     }
 
     const data = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string } }> };
-      }>;
+      result?: { image?: string };
+      success?: boolean;
     };
-    const parts = data.candidates?.[0]?.content?.parts ?? [];
-    const imagePart = parts.find((p) => p.inlineData?.data);
-    const b64 = imagePart?.inlineData?.data;
-    const mime = imagePart?.inlineData?.mimeType ?? "image/png";
-    if (!b64) {
+    const b64 = data.result?.image;
+    if (!data.success || !b64) {
       return NextResponse.json({ ok: false, reason: "generate" });
     }
 
     const bytes = Buffer.from(b64, "base64");
-    const ext = mime.includes("jpeg") || mime.includes("jpg") ? "jpg" : "png";
-    const path = `ai-${crypto.randomUUID()}.${ext}`;
+    const path = `ai-${crypto.randomUUID()}.jpg`;
 
     const supabase = createServiceClient();
     const { error: uploadError } = await supabase.storage
       .from(IMAGE_BUCKET)
-      .upload(path, bytes, { contentType: mime, upsert: false });
+      .upload(path, bytes, { contentType: "image/jpeg", upsert: false });
     if (uploadError) {
       return NextResponse.json({ ok: false, reason: "upload" });
     }
