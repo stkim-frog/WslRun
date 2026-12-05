@@ -122,6 +122,10 @@ export async function createInvitation(formData: FormData): Promise<void> {
       const { url, error } = await uploadPlaceImage(supabase, image, title);
       if (error) redirect(`/create?error=${error}`);
       placeImageUrl = url;
+    } else {
+      // AI 생성 이미지 — 파일 미선택 시에만 적용 (파일 업로드 우선)
+      const aiUrl = String(formData.get("ai_image_url") ?? "").trim();
+      if (aiUrl.startsWith("https://")) placeImageUrl = aiUrl;
     }
   }
 

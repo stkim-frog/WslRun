@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -40,6 +42,12 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   Uint8List? _imageBytes;
   // 사진 공개 범위 — Private(기본): E2EE+픽셀화 미리보기 / Public: 워터마크 공개 업로드
   bool _imagePrivate = true;
+  // AI 생성 장소 이미지 — 파일 업로드가 있으면 업로드가 우선 적용
+  String? _aiImageUrl;
+  bool _aiGenerating = false;
+  String? _aiError;
+  String _aiTheme = 'warm';
+  final _aiPhrase = TextEditingController();
   bool _submitting = false;
   String? _message;
 
@@ -52,6 +60,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _placeAddress,
       _placeUrl,
       _description,
+      _aiPhrase,
     ]) {
       c.dispose();
     }
@@ -100,6 +109,44 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _image = picked;
       _imageBytes = bytes;
     });
+  }
+
+  /// AI 장소 이미지 생성 — /api/generate-image (Gemini) → public URL
+  Future<void> _generateAiImage() async {
+    setState(() {
+      _aiGenerating = true;
+      _aiError = null;
+    });
+    try {
+      final client = HttpClient();
+      final req = await client.postUrl(
+        Uri.parse('$siteUrl/api/generate-image'),
+      );
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode({
+          'theme': _aiTheme,
+          'phrase': _aiPhrase.text.trim(),
+          'title': _title.text.trim(),
+        }),
+      );
+      final res = await req.close().timeout(const Duration(seconds: 60));
+      final body = await utf8.decoder.bind(res).join();
+      client.close();
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      if (!mounted) return;
+      if (data['ok'] == true && data['url'] is String) {
+        setState(() => _aiImageUrl = data['url'] as String);
+      } else {
+        setState(() => _aiError = '이미지 생성에 실패했습니다. 잠시 후 다시 시도해주세요.');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _aiError = '이미지 생성에 실패했습니다. 잠시 후 다시 시도해주세요.');
+      }
+    } finally {
+      if (mounted) setState(() => _aiGenerating = false);
+    }
   }
 
   Future<void> _submit() async {
@@ -189,6 +236,10 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
               .getPublicUrl(path);
         }
       }
+      // AI 생성 이미지 — 업로드 사진이 없을 때만 적용
+      if (imageUrl == null && _aiImageUrl != null) {
+        imageUrl = _aiImageUrl;
+      }
 
       // 응답 E2EE 키쌍 — 공개키만 서버에 등록, 개인키는 이 기기에만 저장
       ResponseKeyPair? respKeyPair;
@@ -259,6 +310,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         _image = null;
         _imageBytes = null;
         _imagePrivate = true;
+        _aiImageUrl = null;
+        _aiPhrase.clear();
+        _aiError = null;
         _dateError = false;
       });
       ScaffoldMessenger.of(context)
@@ -472,6 +526,141 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     ),
                   ),
                 ],
+                const SizedBox(height: 14),
+                // AI 장소 이미지 생성 — 테마 + 문구, 업로드 사진이 있으면 업로드 우선
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: kLine),
+                    borderRadius: BorderRadius.circular(kRadiusField),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        '✨ AI로 장소 이미지 만들기',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: kSubText,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: DropdownButtonFormField<String>(
+                              initialValue: _aiTheme,
+                              decoration: fieldDecoration(null),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'warm',
+                                  child: Text('따뜻한 모임'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'minimal',
+                                  child: Text('미니멀'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'festive',
+                                  child: Text('화려한 축제'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'dreamy',
+                                  child: Text('감성적인'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'modern',
+                                  child: Text('모던한 모임'),
+                                ),
+                              ],
+                              onChanged: (v) =>
+                                  setState(() => _aiTheme = v ?? 'warm'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 3,
+                            child: TextField(
+                              controller: _aiPhrase,
+                              decoration: fieldDecoration(
+                                null,
+                                hint: '분위기/장면 (선택)',
+                              ),
+                              maxLength: 100,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: _aiGenerating ? null : _generateAiImage,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44),
+                          side: const BorderSide(color: kLine),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(kRadiusField),
+                          ),
+                        ),
+                        child: Text(
+                          _aiGenerating ? '생성 중... (10~30초)' : 'AI 이미지 생성',
+                          style: const TextStyle(color: kText, fontSize: 14),
+                        ),
+                      ),
+                      if (_aiError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            _aiError!,
+                            style: const TextStyle(
+                              color: kDanger,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      if (_aiImageUrl != null) ...[
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(kRadiusField),
+                          child: Image.network(
+                            _aiImageUrl!,
+                            height: 140,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const SizedBox(
+                              height: 60,
+                              child: Center(
+                                child: Text(
+                                  '미리보기를 불러올 수 없습니다',
+                                  style: TextStyle(
+                                    color: kSubText,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: () =>
+                                setState(() => _aiImageUrl = null),
+                            child: const Text(
+                              '사용 안 함',
+                              style: TextStyle(fontSize: 12, color: kSubText),
+                            ),
+                          ),
+                        ),
+                        const Text(
+                          '사진을 업로드하면 업로드한 사진이 우선 적용됩니다.',
+                          style: TextStyle(color: kSubText, fontSize: 11),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _description,

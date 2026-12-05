@@ -102,6 +102,22 @@ export function ImageField({
     await Promise.allSettled(jobs);
   }, []);
 
+  // AI 이미지 생성 등 외부에서 파일 선택을 초기화 요청 시 처리
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const onClear = () => {
+      fileRef.current = null;
+      setFileName(null);
+      setBlocked(false);
+      clearHidden();
+      void removeUploaded();
+      input.value = "";
+    };
+    input.addEventListener("wslrun:clear-image", onClear);
+    return () => input.removeEventListener("wslrun:clear-image", onClear);
+  }, [clearHidden, removeUploaded]);
+
   // E2EE 처리 + 업로드. 성공 시 true, 실패 시 false (호출부에서 폴백 처리)
   const runE2ee = useCallback(
     async (file: File): Promise<boolean> => {

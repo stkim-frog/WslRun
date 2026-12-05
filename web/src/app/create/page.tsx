@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createInvitation } from "../actions";
 import { RespKeyField } from "./resp-key-field";
 import { PrivacyImageField } from "./privacy-image-field";
+import { AiImageField } from "./ai-image-field";
 
 export const metadata = { title: "초대장 만들기" };
 
@@ -62,6 +63,7 @@ export default function CreatePage({
         <div>
           <label className={label} htmlFor="image">장소 사진</label>
           <PrivacyImageField className="w-full text-sm" />
+          <AiImageField />
         </div>
 
         <div>
