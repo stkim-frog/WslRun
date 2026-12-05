@@ -35,7 +35,7 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 28),
         Padding(
-          padding: const EdgeInsets.only(left: 30),
+          padding: const EdgeInsets.only(left: 15),
           child: Text(
             '🖼️ 소중한 내 사진,\n💬 카카오톡으로 간편하게 공유하세요.\n🔐 [종단간 암호화 - E2EE] 기술로 서버관리자도 볼수 없어요.\n🛡️ 안전하게 보호됩니다.',
             textAlign: TextAlign.left,
