@@ -632,8 +632,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
               ],
             ),
           ),
-          // 카카오맵에서 장소 보기 — 좌표 우선, 없으면 주소 검색
+          // 카카오맵에서 장소 보기 — 좌표 핀 → 장소명 검색 → 주소 검색
           if (((inv['place_address'] as String?)?.isNotEmpty ?? false) ||
+              (inv['place_name'] as String?)?.isNotEmpty == true ||
               inv['place_lat'] != null) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -642,17 +643,19 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                 minimumSize: const Size.fromHeight(48),
               ),
               onPressed: () {
-                final name = inv['place_name'] as String? ?? '장소';
+                final name = inv['place_name'] as String? ?? '';
                 final lat = inv['place_lat'];
                 final lng = inv['place_lng'];
                 final address = inv['place_address'] as String? ?? '';
+                // 폴백 순서: 장소명 → 주소 (부정확한 주소보다 상호명이 정확)
+                final query = name.isNotEmpty ? name : address;
                 final String mapUrl;
                 if (lat != null && lng != null) {
                   mapUrl =
-                      'https://map.kakao.com/link/map/${Uri.encodeComponent(name)},$lat,$lng';
+                      'https://map.kakao.com/link/map/${Uri.encodeComponent(name.isNotEmpty ? name : '장소')},$lat,$lng';
                 } else {
                   mapUrl =
-                      'https://map.kakao.com/?q=${Uri.encodeComponent(address.isNotEmpty ? address : name)}';
+                      'https://map.kakao.com/?q=${Uri.encodeComponent(query)}';
                 }
                 final url = Uri.tryParse(mapUrl);
                 if (url != null) {
@@ -664,6 +667,15 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
               icon: const Icon(Icons.map_outlined, size: 18),
               label: const Text('카카오맵에서 보기'),
             ),
+            // 좌표 미확보 시 — 검색 결과가 부정확할 수 있어 직접 검색 안내
+            if (inv['place_lat'] == null || inv['place_lng'] == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  '카카오맵에서 장소를 직접 검색해 주세요.',
+                  style: TextStyle(fontSize: 11, color: kSubText),
+                ),
+              ),
           ],
           // 음식점 홈페이지 링크 버튼
           if ((inv['place_url'] as String?)?.isNotEmpty ?? false) ...[

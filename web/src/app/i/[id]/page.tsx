@@ -137,12 +137,15 @@ export default async function InvitationPage({
   const mm = String(when.getMinutes()).padStart(2, "0");
   const dateStr = `${when.getFullYear()}. ${when.getMonth() + 1}. ${when.getDate()} (${weekday}) ${hh}:${mm}`;
 
+  // 카카오맵 링크 우선순위: 좌표 핀 → 장소명 검색 → 주소 검색 → 직접 검색 안내
   const mapUrl =
     invitation.place_lat != null && invitation.place_lng != null
       ? `https://map.kakao.com/link/map/${encodeURIComponent(invitation.place_name ?? "장소")},${invitation.place_lat},${invitation.place_lng}`
-      : invitation.place_address
-        ? `https://map.kakao.com/?q=${encodeURIComponent(invitation.place_address)}`
-        : null;
+      : invitation.place_name
+        ? `https://map.kakao.com/?q=${encodeURIComponent(invitation.place_name)}`
+        : invitation.place_address
+          ? `https://map.kakao.com/?q=${encodeURIComponent(invitation.place_address)}`
+          : null;
 
   const publicId = invitation.slug ?? invitation.id;
   const isLocked = invitation.locked === true;
@@ -254,21 +257,19 @@ export default async function InvitationPage({
             <span className="shrink-0">ㆍ</span>
             <span className="text-neutral-600 dark:text-neutral-400">
               주소:{" "}
-              {mapUrl ? (
-                <a
-                  href={mapUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline"
-                >
-                  {invitation.place_address}
-                </a>
-              ) : (
-                invitation.place_address
-              )}
+              {invitation.place_address}
             </span>
           </li>
         )}
+        {!(invitation.place_lat != null && invitation.place_lng != null) &&
+          (invitation.place_name || invitation.place_address) && (
+            <li className="flex gap-1.5">
+              <span className="shrink-0">ㆍ</span>
+              <span className="text-neutral-500">
+                카카오맵에서 장소를 직접 검색해 주세요.
+              </span>
+            </li>
+          )}
         <li className="flex gap-1.5">
           <span className="shrink-0">ㆍ</span>
           <span>

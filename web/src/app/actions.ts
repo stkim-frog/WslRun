@@ -10,6 +10,7 @@ import {
   WATERMARK_REF_WIDTH,
 } from "@/lib/watermark";
 import { buildWatermarkSvg } from "@/lib/watermark-svg";
+import { geocodePlace } from "@/lib/geocode";
 
 export interface ActionResult {
   ok: boolean;
@@ -129,13 +130,20 @@ export async function createInvitation(formData: FormData): Promise<void> {
   // 응답 E2EE 공개키 — 클라이언트(resp-key-field)에서 생성, private는 기기 로컬만
   const responsePubkey = String(formData.get("response_pubkey") ?? "").trim();
 
+  const placeName = String(formData.get("place_name") ?? "").trim() || null;
+  const placeAddress =
+    String(formData.get("place_address") ?? "").trim() || null;
+  // 주소/장소명을 좌표로 변환 — 카카오맵 핀 표시용 (실패 시 null)
+  const geo = await geocodePlace(placeAddress, placeName);
+
   const insertPayload = {
     slug,
     title,
     description: String(formData.get("description") ?? "").trim() || null,
     event_at: new Date(eventAt).toISOString(),
-    place_name: String(formData.get("place_name") ?? "").trim() || null,
-    place_address: String(formData.get("place_address") ?? "").trim() || null,
+    place_name: placeName,
+    place_address: placeAddress,
+    ...(geo ? { place_lat: geo.lat, place_lng: geo.lng } : {}),
     place_image_url: placeImageUrl,
     ...(placeImageEncPath ? { place_image_enc_path: placeImageEncPath } : {}),
     ...(responsePubkey ? { response_pubkey: responsePubkey } : {}),
@@ -371,12 +379,20 @@ export async function updateInvitation(
     }
   }
 
+  const placeName = String(formData.get("place_name") ?? "").trim() || null;
+  const placeAddress =
+    String(formData.get("place_address") ?? "").trim() || null;
+  // 주소/장소명 변경 시 좌표 재지오코딩 — 카카오맵 핀 표시용
+  const geo = await geocodePlace(placeAddress, placeName);
+
   const updatePayload = {
     title,
     description: String(formData.get("description") ?? "").trim() || null,
     event_at: new Date(eventAt).toISOString(),
-    place_name: String(formData.get("place_name") ?? "").trim() || null,
-    place_address: String(formData.get("place_address") ?? "").trim() || null,
+    place_name: placeName,
+    place_address: placeAddress,
+    place_lat: geo?.lat ?? null,
+    place_lng: geo?.lng ?? null,
     place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
     place_image_url: placeImageUrl,
     place_image_enc_path: placeImageEncPath,
