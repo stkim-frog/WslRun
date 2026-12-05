@@ -41,7 +41,7 @@ export function SampleCarousel() {
             <img
               src={src}
               alt="샘플 초대장"
-              className="aspect-[3/4] w-full rounded-2xl object-cover"
+              className="aspect-[3/2] w-full rounded-2xl object-cover"
             />
           </div>
         ))}
