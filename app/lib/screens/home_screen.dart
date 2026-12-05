@@ -22,7 +22,7 @@ class HomeScreen extends StatelessWidget {
     // 콘텐츠가 화면보다 작으면 빈 공간이 균등하게 벌어지고, 크면 스크롤됨
     final hero = Column(
       children: [
-        const SizedBox(height: 8),
+        const SizedBox(height: 40),
         Text(
           '오프라인 모임의 첫 시작,\n아름다운 초대장을 만들어 보세요',
           textAlign: TextAlign.center,

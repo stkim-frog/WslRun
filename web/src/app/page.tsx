@@ -10,7 +10,7 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-2 pt-6 pb-10">
       {/* 히어로 — 앱 홈 탭과 동일 카피 */}
-      <header className="mb-4 text-center">
+      <header className="mb-4 pt-8 text-center">
         <h1 className="text-[26px] font-extrabold leading-snug text-neutral-900 dark:text-neutral-100">
           오프라인 모임의 첫 시작,
           <br />
