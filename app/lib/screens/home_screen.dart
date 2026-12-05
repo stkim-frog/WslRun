@@ -33,17 +33,17 @@ class HomeScreen extends StatelessWidget {
             color: kInk,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 28),
         Text(
           '카카오톡으로 간편하게 공유할 수 있으며\n소중한 내 사진, 서버 관리자도 볼 수 없는\n종단간 암호화(E2EE)로 안전하게 보호됩니다',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, height: 1.6, color: _kSubWarm),
+          style: TextStyle(fontSize: 13, height: 1.7, color: _kSubWarm),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 16),
         Text(
           '무단 캡처·도용을 막아주는 자동 워터마크를 지원합니다',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11, height: 1.5, color: _kSubWarm),
+          style: TextStyle(fontSize: 12, height: 1.6, color: _kSubWarm),
         ),
       ],
     );
