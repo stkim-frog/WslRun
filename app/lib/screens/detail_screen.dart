@@ -437,19 +437,6 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       bottom: false,
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: const Text(
-              '안심 모바일 초대장',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.5,
-                color: kInk,
-              ),
-            ),
-          ),
           if (eventAt != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -985,7 +972,7 @@ class _EventCountdownState extends State<EventCountdown> {
       final hhmmss =
           '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
       digits = days > 0 ? 'D-$days  $hhmmss' : hhmmss;
-      label = days > 0 ? '시작까지' : '곧 시작!';
+      label = days > 0 ? '시작까지' : '';
       pulse = diff.inHours < 1;
     }
 
@@ -1006,16 +993,18 @@ class _EventCountdownState extends State<EventCountdown> {
         ),
         child: Column(
           children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.5,
-                color: digitColor.withValues(alpha: 0.8),
+            if (label.isNotEmpty) ...[
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.5,
+                  color: digitColor.withValues(alpha: 0.8),
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
+              const SizedBox(height: 2),
+            ],
             AnimatedOpacity(
               duration: const Duration(milliseconds: 400),
               opacity: dimmed ? 0.45 : 1.0,
