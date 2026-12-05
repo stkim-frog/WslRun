@@ -22,13 +22,11 @@ const KAKAO_SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.8.0/kakao.min.js";
 export function ShareButton({
   invitationId,
   title,
-  description,
   imageUrl,
   shareUrl,
 }: {
   invitationId: string;
   title: string;
-  description: string;
   imageUrl: string | null;
   shareUrl: string;
 }) {
@@ -73,7 +71,6 @@ export function ShareButton({
       objectType: "feed",
       content: {
         title,
-        description: description || undefined,
         imageUrl: imageUrl || undefined,
         link: {
           mobileWebUrl: link,

@@ -320,12 +320,6 @@ export default async function InvitationPage({
         <ShareButton
           invitationId={publicId}
           title={invitation.title}
-          description={[
-            `${dateStr}${invitation.place_name ? ` · ${invitation.place_name}` : ""}`,
-            invitation.description ? `안내: ${invitation.description}` : "",
-          ]
-            .filter(Boolean)
-            .join("\n")}
           imageUrl={ogImageUrl}
           shareUrl={shareUrl}
         />
