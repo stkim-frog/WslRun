@@ -298,11 +298,28 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: Text(
-                          d['a']!,
-                          style: const TextStyle(fontSize: 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              d['a']!,
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                            if ((d['m'] ?? '').isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Text(
+                                  '💬 ${d['m']}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: kSubText,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                       Text(

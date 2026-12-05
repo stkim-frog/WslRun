@@ -27,6 +27,7 @@ class InvitationDetailScreen extends StatefulWidget {
 
 class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   final _nameController = TextEditingController();
+  final _msgController = TextEditingController();
   Map<String, dynamic>? _inv;
   List<dynamic> _responses = [];
   final Map<String, int> _repeatCounts = {};
@@ -52,6 +53,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _msgController.dispose();
     _shareMsg.dispose();
     super.dispose();
   }
@@ -210,10 +212,12 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       final respPub = _inv!['response_pubkey'] as String?;
       Map? result;
       if (respPub != null && respPub.isNotEmpty) {
-        // E2EE 응답 — {별명,status}를 초대자 공개키로 암호화, 공개 플래그만 평문
+        // E2EE 응답 — {별명,status,메시지}를 초대자 공개키로 암호화, 공개 플래그만 평문
+        final msg = _msgController.text.trim();
         final ciphertext = await encryptResponse(respPub, {
           'a': name,
           's': response,
+          if (msg.isNotEmpty) 'm': msg.length > 200 ? msg.substring(0, 200) : msg,
         });
         result = await client.rpc(
           'respond_to_invitation_v3',
@@ -243,6 +247,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         setState(() {
           _responseMessage = '응답이 등록되었습니다.';
           _nameController.clear();
+          _msgController.clear();
           _response = '';
         });
         _load();
@@ -751,9 +756,25 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                             ),
                             const SizedBox(width: 6),
                             Expanded(
-                              child: Text(
-                                d['a']!,
-                                style: const TextStyle(fontSize: 14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    d['a']!,
+                                    style: const TextStyle(fontSize: 14),
+                                  ),
+                                  if ((d['m'] ?? '').isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 1),
+                                      child: Text(
+                                        '💬 ${d['m']}',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: kSubText,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                             if ((_repeatCounts[d['a']!] ?? 0) > 1)
@@ -830,7 +851,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                     false) ...[
                   const SizedBox(height: 6),
                   const Text(
-                    '🔒 별명과 참석 여부는 암호화되어 초대자에게만 공개됩니다.',
+                    '🔒 별명·참석 여부·메시지는 암호화되어 초대자에게만 공개됩니다.',
                     style: TextStyle(fontSize: 12, color: kSubText),
                   ),
                 ],
@@ -844,6 +865,16 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                         : '이름',
                   ),
                 ),
+                if ((_inv?['response_pubkey'] as String?)?.isNotEmpty ??
+                    false) ...[
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _msgController,
+                    decoration: fieldDecoration('메시지 (선택)'),
+                    maxLength: 200,
+                    maxLines: 2,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 SegmentedButton<String>(
                   segments: const [

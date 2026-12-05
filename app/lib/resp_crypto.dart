@@ -161,7 +161,10 @@ Future<Map<String, String>?> decryptResponse(
     final a = parsed['a'];
     final s = parsed['s'];
     if (a is! String || s is! String) return null;
-    return {'a': a, 's': s};
+    final out = <String, String>{'a': a, 's': s};
+    final m = parsed['m'];
+    if (m is String && m.isNotEmpty) out['m'] = m;
+    return out;
   } catch (_) {
     return null;
   }

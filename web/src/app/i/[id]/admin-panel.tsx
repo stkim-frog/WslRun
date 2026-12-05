@@ -372,23 +372,30 @@ export function AdminPanel({
                 return (
                   <li
                     key={i}
-                    className="flex items-center justify-between gap-2 rounded bg-neutral-50 px-2 py-1.5 text-xs dark:bg-neutral-800"
+                    className="rounded bg-neutral-50 px-2 py-1.5 text-xs dark:bg-neutral-800"
                   >
-                    <span className="truncate font-medium">
-                      {plain ? plain.a : r.ciphertext ? "(복호화 실패)" : "—"}
-                    </span>
-                    <span className="shrink-0 text-neutral-500">
-                      {plain
-                        ? RSVP_LABEL[plain.s] ?? plain.s
-                        : RSVP_LABEL[r.rsvp_status ?? ""] ?? ""}
-                      {" · "}
-                      {new Date(r.created_at).toLocaleString("ko-KR", {
-                        month: "numeric",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium">
+                        {plain ? plain.a : r.ciphertext ? "(복호화 실패)" : "—"}
+                      </span>
+                      <span className="shrink-0 text-neutral-500">
+                        {plain
+                          ? RSVP_LABEL[plain.s] ?? plain.s
+                          : RSVP_LABEL[r.rsvp_status ?? ""] ?? ""}
+                        {" · "}
+                        {new Date(r.created_at).toLocaleString("ko-KR", {
+                          month: "numeric",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
+                    {d?.m && (
+                      <p className="mt-0.5 text-neutral-600 dark:text-neutral-400">
+                        💬 {d.m}
+                      </p>
+                    )}
                   </li>
                 );
               })}

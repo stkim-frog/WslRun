@@ -22,6 +22,7 @@ export function RespondForm({
   responsePubkey?: string | null;
 }) {
   const [name, setName] = useState(defaultName);
+  const [msg, setMsg] = useState("");
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   // 만든 사람(role='made')에게는 응답 폼 숨김 — 본인 초대에 응답 불필요
@@ -48,9 +49,11 @@ export function RespondForm({
       const alias = name.trim();
       let result;
       if (encrypted && responsePubkey) {
+        const trimmedMsg = msg.trim();
         const ciphertext = await encryptResponse(responsePubkey, {
           a: alias,
           s: status,
+          ...(trimmedMsg ? { m: trimmedMsg.slice(0, 200) } : {}),
         });
         result = await submitEncryptedResponse(
           invitationId,
@@ -96,9 +99,18 @@ export function RespondForm({
         className="mb-2 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900"
       />
       {encrypted && (
-        <p className="mb-2 text-xs text-neutral-500">
-          🔒 별명과 참석 여부는 암호화되어 초대자에게만 공개됩니다.
-        </p>
+        <>
+          <input
+            value={msg}
+            onChange={(e) => setMsg(e.target.value)}
+            placeholder="메시지 (선택, 최대 200자)"
+            maxLength={200}
+            className="mb-2 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+          />
+          <p className="mb-2 text-xs text-neutral-500">
+            🔒 별명·참석 여부·메시지는 암호화되어 초대자에게만 공개됩니다.
+          </p>
+        </>
       )}
       <div className="grid grid-cols-3 gap-2">
         <button

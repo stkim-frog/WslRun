@@ -67,6 +67,7 @@ async function deriveAesKey(
 export interface ResponsePayload {
   a: string; // 별명
   s: "attend" | "decline" | "maybe";
+  m?: string; // 선택적 메시지 (최대 200자)
 }
 
 export async function encryptResponse(
