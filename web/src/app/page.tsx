@@ -16,7 +16,7 @@ export default function Home() {
           <br />
           아름다운 초대장을 만들어 보세요
         </h1>
-        <p className="mt-7 text-[13px] leading-loose text-neutral-500">
+        <p className="mt-7 text-left text-[13px] leading-loose text-neutral-500">
           🖼️ 소중한 내 사진,
           <br />
           💬 카카오톡으로 간편하게 공유하세요.
