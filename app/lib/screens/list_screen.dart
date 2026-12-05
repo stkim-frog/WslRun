@@ -257,6 +257,35 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
     _loadInvitations();
   }
 
+  /// 카드 '삭제' → 이 기기 레지스트리에서만 완전 삭제 (서버 데이터는 유지)
+  Future<void> _deleteLocal(String ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('초대장 삭제', style: TextStyle(color: kInk)),
+        content: const Text(
+          '이 기기의 목록에서만 삭제됩니다.\n서버의 초대장과 다른 기기의 목록에는 영향이 없습니다.',
+          style: TextStyle(color: kInk),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            style: TextButton.styleFrom(foregroundColor: kInk),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('삭제'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await removeRegistryEntry(ref);
+      if (mounted) _loadInvitations();
+    }
+  }
+
   /// 카드 '관리(수정/삭제)' → 관리자 화면. 삭제 시 레지스트리 정리 후 목록 갱신
   Future<void> _openAdmin(Map<String, dynamic> inv) async {
     final ref = (inv['slug'] ?? inv['id']) as String;
@@ -489,6 +518,13 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                               'made'
                           ? () => _openAdmin(inv)
                           : null,
+                      // 삭제는 받은 초대장에만 — 이 기기 레지스트리에서만 제거
+                      onDelete: _roleOf((inv['slug'] ?? inv['id']) as String) !=
+                              'made'
+                          ? () => _deleteLocal(
+                              (inv['slug'] ?? inv['id']) as String,
+                            )
+                          : null,
                       onTap: () => _open((inv['slug'] ?? inv['id']) as String),
                     ),
                 // 숨긴 초대장 — 펼치면 복원 가능 (현재 탭 역할만 표시)
@@ -545,6 +581,7 @@ class _InvitationCard extends StatelessWidget {
     required this.role,
     this.onHide,
     this.onManage,
+    this.onDelete,
     this.onRestore,
     required this.onTap,
   });
@@ -554,6 +591,7 @@ class _InvitationCard extends StatelessWidget {
   final String role;
   final VoidCallback? onHide;
   final VoidCallback? onManage; // '관리(수정/삭제)' — 관리자 화면 진입
+  final VoidCallback? onDelete; // '삭제' — 이 기기 레지스트리에서만 제거
   final VoidCallback? onRestore; // 숨긴 항목 복원 — 설정 시 숨기기 대신 표시
   final VoidCallback onTap;
 
@@ -653,7 +691,9 @@ class _InvitationCard extends StatelessWidget {
                 ),
                 // 하단 관리 버튼 — 웹 목록과 동일 (수정/삭제 + 목록 숨기기)
                 // 관리는 만든 사람에게만, 숨기기는 모두에게 노출
-                if (onManage != null || onHide != null)
+                if (onManage != null ||
+                    onHide != null ||
+                    onDelete != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Row(
@@ -686,6 +726,22 @@ class _InvitationCard extends StatelessWidget {
                               style: TextStyle(fontSize: 12, color: kSubText),
                             ),
                           ),
+                        if (onDelete != null) ...[
+                          if (onManage != null || onHide != null)
+                            const SizedBox(width: 16),
+                          TextButton(
+                            onPressed: onDelete,
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: const Text(
+                              '삭제',
+                              style: TextStyle(fontSize: 12, color: kSubText),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
