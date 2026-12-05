@@ -37,7 +37,7 @@ class HomeScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 15),
           child: Text(
-            '🖼️ 소중한 내 사진,\n💬 카카오톡으로 간편하게 공유하세요.\n🔐 [종단간 암호화 - E2EE] 기술로 서버관리자도 볼수 없어요.\n🛡️ 안전하게 보호됩니다.',
+            '🖼️ 소중한 내 사진,\n💬 카카오톡으로 간편하게 공유하세요.\n🔐 [E2EE] 기술로 서버관리자도 볼수 없어요.\n🛡️ 안전하게 보호됩니다.',
             textAlign: TextAlign.left,
             style: TextStyle(fontSize: 13, height: 1.8, color: _kSubWarm),
           ),
@@ -129,9 +129,9 @@ class _SampleCarouselState extends State<_SampleCarousel> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 카드 너비의 1:3 비율 — 세로 길이 절반 (viewportFraction 1.0 — 좌우 이웃 노출 없음)
+        // 카드 너비의 2:3 비율 — 세로 높이 (viewportFraction 1.0 — 좌우 이웃 노출 없음)
         final cardWidth = constraints.maxWidth - 12;
-        final height = cardWidth / 3;
+        final height = cardWidth * 2 / 3;
         return Column(
           children: [
             SizedBox(
