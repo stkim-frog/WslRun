@@ -156,8 +156,8 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
         </p>
         <input
           className={`${input} mb-2`}
-          placeholder="분위기 키워드 (선택) — 예: 삼겹살, 불꽃놀이, 감성적인 밤"
-          aria-label="분위기 키워드"
+          placeholder="인사말 키워드 (선택) — 예: 삼겹살, 불꽃놀이, 감성적인 밤"
+          aria-label="인사말 키워드"
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
         />

@@ -528,7 +528,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           TextFormField(
             controller: _keyword,
             decoration: fieldDecoration(
-              '분위기 키워드 (선택)',
+              '인사말 키워드',
               hint: '예: 삼겹살, 불꽃놀이, 감성적인 밤',
             ),
             onChanged: _onKeywordChanged,
