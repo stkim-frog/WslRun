@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'screens/ai_image_screen.dart';
 import 'screens/create_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/list_screen.dart';
@@ -64,13 +65,15 @@ class _MainShellState extends State<MainShell> {
   int _tab = 0;
   int _listTick = 0;
   int _homeTick = 0;
+  // AI 탭에서 선택한 이미지 → 만들기 탭으로 1회 전달
+  String? _pendingAiImageUrl;
 
   void _goTab(int i) {
     setState(() {
       _tab = i;
       // 탭 진입 시마다 재조회 — 생성/응답 후 최신 상태 반영
-      // (0=홈, 1=만들기, 2=목록)
-      if (i == 2) _listTick++;
+      // (0=홈, 1=만들기, 2=AI, 3=목록)
+      if (i == 3) _listTick++;
       if (i == 0) _homeTick++;
     });
   }
@@ -82,7 +85,17 @@ class _MainShellState extends State<MainShell> {
         index: _tab,
         children: [
           HomeScreen(refreshTick: _homeTick),
-          const CreateInvitationScreen(),
+          CreateInvitationScreen(
+            externalImageUrl: _pendingAiImageUrl,
+            onExternalImageConsumed: () =>
+                setState(() => _pendingAiImageUrl = null),
+          ),
+          AiImageScreen(
+            onUse: (url) {
+              setState(() => _pendingAiImageUrl = url);
+              _goTab(1);
+            },
+          ),
           InvitationListScreen(refreshTick: _listTick),
         ],
       ),
@@ -103,6 +116,11 @@ class _MainShellState extends State<MainShell> {
             icon: Icon(Icons.add_circle_outline),
             selectedIcon: Icon(Icons.add_circle),
             label: '만들기',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.auto_awesome_outlined),
+            selectedIcon: Icon(Icons.auto_awesome),
+            label: 'AI',
           ),
           NavigationDestination(
             icon: Icon(Icons.list_alt_outlined),

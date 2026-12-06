@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { createInvitation } from "../actions";
 import { RespKeyField } from "./resp-key-field";
 import { PrivacyImageField } from "./privacy-image-field";
-import { AiImageField } from "./ai-image-field";
 
 export const metadata = { title: "초대장 만들기" };
 
@@ -10,11 +9,14 @@ const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
 const label = "block text-sm font-medium mb-1";
 
-export default function CreatePage({
+export default async function CreatePage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; ai?: string }>;
 }) {
+  const params = await searchParams;
+  const aiImageUrl =
+    params.ai?.startsWith("https://") ? params.ai : null;
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-2 pt-6 pb-10">
       <Suspense fallback={null}>
@@ -22,6 +24,15 @@ export default function CreatePage({
       </Suspense>
 
       <form action={createInvitation} className="flex flex-col gap-3">
+        {aiImageUrl && (
+          <>
+            <input type="hidden" name="ai_image_url" value={aiImageUrl} />
+            <p className="rounded-md bg-yellow-50 px-3 py-2 text-xs text-neutral-700 dark:bg-yellow-950 dark:text-neutral-300">
+              ✨ AI 이미지 스튜디오에서 선택한 이미지가 적용됩니다. 사진을
+              업로드하면 업로드한 사진이 우선합니다.
+            </p>
+          </>
+        )}
         <RespKeyField />
         {/* 브랜드 — 회색 pill 탭 형태 */}
         <div className="mx-auto w-fit rounded-full bg-neutral-200 px-4 py-1.5 text-sm font-extrabold text-neutral-900 dark:bg-neutral-700 dark:text-neutral-100">
@@ -63,7 +74,6 @@ export default function CreatePage({
         <div>
           <label className={label} htmlFor="image">장소 사진</label>
           <PrivacyImageField className="w-full text-sm" />
-          <AiImageField />
         </div>
 
         <div>

@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
     }
 
     const bytes = Buffer.from(b64, "base64");
-    const path = `ai-${crypto.randomUUID()}.jpg`;
+    const path = `ai/${crypto.randomUUID()}.jpg`;
 
     const supabase = createServiceClient();
     const { error: uploadError } = await supabase.storage
