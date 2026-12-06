@@ -284,8 +284,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         }
       }
       // AI 생성 이미지 — 업로드 사진이 없을 때만 적용
-      if (imageUrl == null && _aiImageUrl != null) {
-        imageUrl = _aiImageUrl;
+      // (AI 스튜디오 이미지 > 테마 일러스트 미리보기 순)
+      if (imageUrl == null) {
+        imageUrl = _aiImageUrl ?? _categoryImageUrl;
       }
 
       // 응답 E2EE 키쌍 — 공개키만 서버에 등록, 개인키는 이 기기에만 저장
@@ -700,6 +701,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
     final hasUpload = _imageBytes != null;
     final hasAi = !hasUpload && _aiImageUrl != null;
+    // 미리보기로 생성한 AI 일러스트 — 업로드/AI스튜디오 이미지 없을 때 표시·저장됨
+    final hasIllust =
+        !hasUpload && _aiImageUrl == null && _categoryImageUrl != null;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -729,6 +733,17 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => const SizedBox.shrink(),
               ),
+            )
+          else if (hasIllust)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(kRadiusField),
+              child: Image.network(
+                _categoryImageUrl!,
+                height: 140,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
             ),
           const SizedBox(height: 10),
           row('모임 이름', _title.text.trim()),
@@ -746,7 +761,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 ? (_imagePrivate ? '🔒 비공개 (암호화)' : '공개')
                 : hasAi
                     ? '✨ AI 이미지'
-                    : '없음',
+                    : hasIllust
+                        ? '✨ AI 일러스트'
+                        : '없음',
           ),
           const Divider(height: 20),
           Text(

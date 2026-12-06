@@ -195,7 +195,9 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     ? `업로드됨 (${imageFile}) · ${imageMode === "private" ? "🔒 비공개" : "공개"}`
     : ai
       ? "✨ AI 이미지"
-      : "없음";
+      : categoryImage
+        ? "✨ AI 일러스트"
+        : "없음";
 
   // AI 추천 인사말 카드 + 안내 메시지 입력란 — 두 단계 공용
   function greetingSection() {
@@ -351,6 +353,10 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               </p>
             </>
           )}
+          {/* 테마 일러스트 미리보기 — 파일/AI스튜디오 이미지 없을 때 초대장 이미지로 저장 */}
+          {!ai && !imageFile && categoryImage && (
+            <input type="hidden" name="ai_image_url" value={categoryImage} />
+          )}
           <PrivacyImageField
             className="w-full text-sm"
             onModeChange={setImageMode}
@@ -444,6 +450,23 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             📋 초대장 미리보기
           </p>
+          {/* 적용될 이미지 — 업로드 사진은 서버 처리라 미리보기 생략, AI 이미지만 표시 */}
+          {!imageFile && ai && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={ai}
+              alt="초대장 이미지 미리보기"
+              className="mb-2 h-36 w-full rounded-lg object-cover"
+            />
+          )}
+          {!imageFile && !ai && categoryImage && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={categoryImage}
+              alt="AI 일러스트 미리보기"
+              className="mb-2 h-36 w-full rounded-lg object-cover"
+            />
+          )}
           <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
             {summary && (
               <>
