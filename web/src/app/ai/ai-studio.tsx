@@ -297,11 +297,11 @@ export function AiStudio() {
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             전체 화풍
           </p>
-          {/* 3줄 가로 스크롤 그리드 — 카테고리와 동일 */}
+          {/* 2줄 가로 스크롤 그리드 */}
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {[0, 1, 2].map((row) => (
+            {[0, 1].map((row) => (
               <div key={row} className="flex shrink-0 flex-col gap-2">
-                {STYLES.filter((_, i) => i % 3 === row).map((s) =>
+                {STYLES.filter((_, i) => i % 2 === row).map((s) =>
                   styleButton(s.value, s.label),
                 )}
               </div>
