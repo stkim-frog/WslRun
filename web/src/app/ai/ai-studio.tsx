@@ -183,21 +183,29 @@ export function AiStudio() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 단계 표시 */}
-      <div className="flex justify-between px-1 text-xs">
+      {/* 단계 표시 — 단계 사이 연결선 */}
+      <div className="flex items-center px-1 text-xs">
         {["1. 테마", "2. 정보 입력", "3. 시안 선택"].map((label, i) => (
-          <span
-            key={label}
-            className={
-              i === step
-                ? "font-bold text-neutral-900 dark:text-neutral-100"
-                : i < step
-                  ? "font-bold text-yellow-600"
-                  : "text-neutral-400"
-            }
-          >
-            {label}
-          </span>
+          <div key={label} className="contents">
+            {i > 0 && (
+              <div
+                className={`mx-2 h-0.5 flex-1 ${
+                  i <= step ? "bg-yellow-500" : "bg-neutral-300 dark:bg-neutral-700"
+                }`}
+              />
+            )}
+            <span
+              className={
+                i === step
+                  ? "font-bold text-neutral-900 dark:text-neutral-100"
+                  : i < step
+                    ? "font-bold text-yellow-600"
+                    : "text-neutral-400"
+              }
+            >
+              {label}
+            </span>
+          </div>
         ))}
       </div>
 

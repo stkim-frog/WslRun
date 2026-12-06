@@ -439,41 +439,59 @@ class _AiImageScreenState extends State<AiImageScreen> {
 
   Widget _buildStepIndicator() {
     final steps = ['1. 테마', '2. 정보 입력', '3. 시안 선택'];
+    Widget stepItem(int index) {
+      final isActive = index == _step;
+      final isDone = index < _step;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 11,
+            backgroundColor: isActive || isDone ? kYellowDark : Colors.grey.shade300,
+            child: Text(
+              '${index + 1}',
+              style: const TextStyle(
+                color: kInk,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            steps[index],
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+              color: isActive ? kInk : kSubText,
+            ),
+          ),
+        ],
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 24),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(steps.length, (index) {
-          final isActive = index == _step;
-          final isDone = index < _step;
-          return Row(
-            children: [
-              CircleAvatar(
-                radius: 11,
-                backgroundColor: isActive || isDone
-                    ? kYellowDark
-                    : Colors.grey.shade300,
-                child: Text(
-                  '${index + 1}',
-                  style: const TextStyle(
-                    color: kInk,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                steps[index],
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-                  color: isActive ? kInk : kSubText,
-                ),
-              ),
-            ],
-          );
-        }),
+        children: [
+          stepItem(0),
+          Expanded(
+            child: Container(
+              height: 2,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              color: _step >= 1 ? kYellowDark : kLine,
+            ),
+          ),
+          stepItem(1),
+          Expanded(
+            child: Container(
+              height: 2,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              color: _step >= 2 ? kYellowDark : kLine,
+            ),
+          ),
+          stepItem(2),
+        ],
       ),
     );
   }
