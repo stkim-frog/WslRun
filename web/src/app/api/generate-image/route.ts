@@ -8,7 +8,6 @@ import { createServiceClient } from "@/lib/supabase";
 const IMAGE_BUCKET = "place-images";
 const CF_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const MAX_PHRASE = 100;
-const MAX_TITLE = 60;
 
 const THEMES: Record<string, string> = {
   warm: "warm cozy flat illustration of a friendly offline gathering, soft orange and cream tones",
@@ -301,16 +300,13 @@ export async function POST(req: NextRequest) {
   const phrase = (typeof body?.phrase === "string" ? body.phrase : "")
     .trim()
     .slice(0, MAX_PHRASE);
-  const title = (typeof body?.title === "string" ? body.title : "")
-    .trim()
-    .slice(0, MAX_TITLE);
 
   const scene = translatePhrase(phrase);
   const prompt = [
     `${themeDesc} for an offline meetup invitation, vertical portrait composition`,
     scene ? `Scene: ${scene}.` : "",
-    title ? `Context: a gathering called "${title}".` : "",
-    "No text, no letters, no words, no watermark, no logo.",
+    // title은 한글이라 프롬프트에 넣으면 FLUX가 문자로 렌더링하려 해서 제외
+    "Absolutely no text anywhere in the image: no letters, no words, no characters, no Chinese characters, no Korean text, no typography, no signage, no watermark, no logo, no writing.",
   ]
     .filter(Boolean)
     .join(" ");
