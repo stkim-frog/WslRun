@@ -260,7 +260,14 @@ export function AiStudio() {
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             어떤 모임인가요?
           </p>
-          <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+          {/* 3줄 가로 스크롤 그리드 — 옆으로 밀어 전체 카테고리 탐색 */}
+          <div
+            className="mb-4 grid gap-2 overflow-x-auto pb-1"
+            style={{
+              gridAutoFlow: "column",
+              gridTemplateRows: "repeat(3, auto)",
+            }}
+          >
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}

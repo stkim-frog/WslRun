@@ -573,13 +573,19 @@ class _AiImageScreenState extends State<AiImageScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
         const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+        // 3줄 가로 스크롤 그리드 — 옆으로 밀어 전체 카테고리 탐색
+        SizedBox(
+          height: 136,
+          child: GridView.count(
+            scrollDirection: Axis.horizontal,
+            crossAxisCount: 3,
+            mainAxisExtent: 124,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
             children: _categories.map((cat) {
               final selected = _category == cat;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
+              return Align(
+                alignment: Alignment.centerLeft,
                 child: ChoiceChip(
                   label: Text(cat),
                   selected: selected,
