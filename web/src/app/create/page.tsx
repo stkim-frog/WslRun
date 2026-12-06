@@ -10,9 +10,6 @@ export default function CreatePage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-2 pt-6 pb-10">
-      <h1 className="mb-4 w-fit rounded-lg bg-yellow-400 px-3 py-1.5 text-lg font-extrabold text-neutral-900">
-        📝 안심 모바일 초대장 만들기
-      </h1>
       <Suspense fallback={null}>
         <Notices searchParams={searchParams} />
       </Suspense>
