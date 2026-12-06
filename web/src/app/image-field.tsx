@@ -54,6 +54,21 @@ export function ImageField({
   const [notice, setNotice] = useState<string | null>(null);
   // 선택된 파일명 표시 — private 모드는 처리 후 input.value를 비우므로 별도 state로 유지
   const [fileName, setFileName] = useState<string | null>(null);
+  // 로컬 미리보기 — object URL (언마운트/재선택 시 revoke)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+
+  function setPreview(url: string | null) {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = url;
+    setPreviewUrl(url);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const form = inputRef.current?.form;
@@ -112,6 +127,7 @@ export function ImageField({
     const onClear = () => {
       fileRef.current = null;
       setFileName(null);
+      setPreview(null);
       onFileChange?.(null);
       setBlocked(false);
       clearHidden();
@@ -281,6 +297,7 @@ export function ImageField({
     const file = input.files?.[0];
     fileRef.current = file ?? null;
     setFileName(file?.name ?? null);
+    setPreview(file ? URL.createObjectURL(file) : null);
     onFileChange?.(file?.name ?? null);
     if (!file) {
       setBlocked(false);
@@ -313,6 +330,14 @@ export function ImageField({
         <p className="mt-1 truncate text-xs text-neutral-600 dark:text-neutral-400">
           업로드된 파일: {fileName}
         </p>
+      )}
+      {previewUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- 로컬 object URL 미리보기
+        <img
+          src={previewUrl}
+          alt="선택한 사진 미리보기"
+          className="mt-2 h-44 w-full rounded-md border border-neutral-200 object-cover dark:border-neutral-700"
+        />
       )}
       <input ref={urlRef} type="hidden" name="place_image_url" />
       <input ref={encRef} type="hidden" name="place_image_enc_path" />
