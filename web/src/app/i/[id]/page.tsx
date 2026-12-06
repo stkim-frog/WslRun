@@ -356,6 +356,7 @@ export default async function InvitationPage({
           responsePubkey={invitation.response_pubkey ?? null}
           locked={isLocked}
           placeName={invitation.place_name}
+          placeImageUrl={invitation.place_image_url}
           description={invitation.description}
           responses={(responses ?? []).map((r) => ({
             guest_name: r.guest_name,

@@ -61,6 +61,12 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
 
   String get _prefKey => 'wslrun_admin_app:${widget.invitationRef}';
 
+  /// AI 생성 이미지(place-images/ai/) 사용 여부 — AI 시안은 사진 변경 UI를 숨긴다
+  bool get _isAiImage {
+    final u = widget.invitation['place_image_url'] as String? ?? '';
+    return u.contains('/place-images/ai/');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -851,14 +857,16 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
             maxLines: 3,
             decoration: fieldDecoration('안내 메시지'),
           ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: _pickImage,
-            icon: const Icon(Icons.image_outlined, size: 18),
-            label: Text(
-              _imageBytes == null ? '장소 사진 변경 (선택)' : '사진 선택됨 — 다시 선택',
+          if (!_isAiImage) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _pickImage,
+              icon: const Icon(Icons.image_outlined, size: 18),
+              label: Text(
+                _imageBytes == null ? '장소 사진 변경 (선택)' : '사진 선택됨 — 다시 선택',
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: 14),
           FilledButton(
             style: primaryButtonStyle(),
