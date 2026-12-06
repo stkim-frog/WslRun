@@ -357,16 +357,18 @@ class _AiImageScreenState extends State<AiImageScreen> {
 
   /// 상단 미리보기 — 선택 테마 배경 + 제목/인사말/일시·장소 실시간 반영
   Widget _buildPreviewCard() {
-    final bg = switch (_style) {
-      'minimal' => const Color(0xFFEDF2F4),
-      'dreamy' => const Color(0xFFE8DFF0),
-      'modern' => const Color(0xFFE4E9F2),
-      'festive' => const Color(0xFF3D2B4F),
-      _ => const Color(0xFF4A3B2A),
+    final (bg, fg) = switch (_style) {
+      'minimal' => (const Color(0xFFEDF2F4), kInk),
+      'dreamy' => (const Color(0xFFE8DFF0), kInk),
+      'modern' => (const Color(0xFFE4E9F2), kInk),
+      'festive' => (const Color(0xFF3D2B4F), Colors.white),
+      'vintage' => (const Color(0xFFD9C7A7), kInk),
+      'japanese' => (const Color(0xFFF6E8E4), kInk),
+      'oil' => (const Color(0xFF3E2F23), Colors.white),
+      'line' => (const Color(0xFFF2F2F2), kInk),
+      'cute' => (const Color(0xFFFFF3D6), kInk),
+      _ => (const Color(0xFF4A3B2A), Colors.white),
     };
-    final fg = (_style == 'dreamy' || _style == 'minimal' || _style == 'modern')
-        ? kInk
-        : Colors.white;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
       child: Container(
