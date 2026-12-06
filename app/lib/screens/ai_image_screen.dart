@@ -454,8 +454,6 @@ class _AiImageScreenState extends State<AiImageScreen> {
       bottom: false,
       child: Column(
         children: [
-        // 상단 실시간 미리보기 카드
-        _buildPreviewCard(),
         _buildStepIndicator(),
         // 하단 단계별 패널
         Expanded(
@@ -490,128 +488,6 @@ class _AiImageScreenState extends State<AiImageScreen> {
           ),
         ),
         ],
-      ),
-    );
-  }
-
-  /// 상단 미리보기 — 선택 테마 배경 + 제목/인사말/일시·장소 실시간 반영
-  Widget _buildPreviewCard() {
-    final (bg, fg) = switch (_style) {
-      'minimal' => (const Color(0xFFEDF2F4), kInk),
-      'dreamy' => (const Color(0xFFE8DFF0), kInk),
-      'modern' => (const Color(0xFFE4E9F2), kInk),
-      'festive' => (const Color(0xFF3D2B4F), Colors.white),
-      'vintage' => (const Color(0xFFD9C7A7), kInk),
-      'japanese' => (const Color(0xFFF6E8E4), kInk),
-      'oil' => (const Color(0xFF3E2F23), Colors.white),
-      'line' => (const Color(0xFFF2F2F2), kInk),
-      'cute' => (const Color(0xFFFFF3D6), kInk),
-      'neon' => (const Color(0xFF141432), Colors.white),
-      'clay' => (const Color(0xFFE8C4B8), kInk),
-      'pixel' => (const Color(0xFF23233D), Colors.white),
-      'sketch' => (const Color(0xFFF7F2EC), kInk),
-      'pop' => (const Color(0xFFFFE066), kInk),
-      'blueprint' => (const Color(0xFF1D4E89), Colors.white),
-      'webtoon' => (const Color(0xFFE8F4FF), kInk),
-      'render3d' => (const Color(0xFFE6F0E8), kInk),
-      'papercut' => (const Color(0xFFF3E0BE), kInk),
-      'chalk' => (const Color(0xFF2E3B33), Colors.white),
-      _ => (const Color(0xFF4A3B2A), Colors.white),
-    };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-      child: Container(
-        height: 190,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black26,
-              blurRadius: 12,
-              offset: Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -10,
-              bottom: -10,
-              child: Icon(
-                Icons.auto_awesome,
-                size: 130,
-                color: Colors.white.withValues(alpha: 0.08),
-              ),
-            ),
-            Positioned(
-              top: 12,
-              left: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black38,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '$_category · ${_styles[_style]}',
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 20,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    _title.text.trim().isEmpty ? '초대합니다.' : _title.text.trim(),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: fg == Colors.white ? const Color(0xFFFFD166) : kInk,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _description.text,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: fg, fontSize: 12.5, height: 1.4),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '📅 ${_eventAt == null ? '일시 미정' : formatEventAt(_eventAt!.toIso8601String())}  |  📍 ${_placeName.text.trim().isEmpty ? '장소 미정' : _placeName.text.trim()}',
-                      style: TextStyle(color: fg, fontSize: 11),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
