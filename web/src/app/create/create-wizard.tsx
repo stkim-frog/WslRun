@@ -25,6 +25,25 @@ const CATEGORIES = [
 
 const STEPS = ["1. 모임", "2. 정보 입력", "3. 확인"];
 
+// 카테고리 → AI 이미지 생성용 화풍 매핑 (generate-image API theme 키)
+const CATEGORY_STYLES: Record<string, string> = {
+  "🎄 크리스마스": "festive",
+  "🍻 팀 회식": "warm",
+  "🥂 연말 파티": "festive",
+  "🎂 생일 축하": "cute",
+  "🏃 동호회 모임": "modern",
+  "🍱 소풍/피크닉": "japanese",
+  "⛺ 캠핑": "vintage",
+  "🥾 등산/트레킹": "minimal",
+  "🎬 영화 감상": "line",
+  "🎲 보드게임": "cute",
+  "☕ 브런치/카페": "japanese",
+  "⚽ 운동/스포츠": "modern",
+  "🎨 전시회/공연": "oil",
+  "🏖️ 당일치기": "dreamy",
+  "📚 독서모임": "sketch",
+};
+
 interface Summary {
   title: string;
   eventAt: string;
@@ -47,6 +66,10 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const [greetings, setGreetings] = useState<string[]>([]);
   const [greetingsLoading, setGreetingsLoading] = useState(false);
   const [greetingIndex, setGreetingIndex] = useState(-1);
+  // 카테고리별 AI 생성 일러스트 — 세션 내 URL 캐시
+  const [categoryImage, setCategoryImage] = useState<string | null>(null);
+  const [categoryImageLoading, setCategoryImageLoading] = useState(false);
+  const categoryImages = useRef<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const fetchedFor = useRef("");
   // AI 자동 입력값 추적 — 사용자가 직접 수정했는지 판별 + 최신 description 참조
@@ -100,6 +123,44 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
       clearTimeout(timer);
     };
   }, [step, category, keyword]);
+
+  // 선택한 테마로 AI 일러스트 생성 — 카테고리 변경 시 0.5초 디바운스, 세션 캐시
+  useEffect(() => {
+    const cached = categoryImages.current[category];
+    if (cached) {
+      setCategoryImage(cached);
+      return;
+    }
+    let cancelled = false;
+    setCategoryImage(null);
+    const timer = setTimeout(() => {
+      setCategoryImageLoading(true);
+      const cat = category.replace(/^[^\w가-힣]+/, "");
+      fetch("/api/generate-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          theme: CATEGORY_STYLES[category] ?? "warm",
+          phrase: cat,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!cancelled && d?.ok && typeof d.url === "string") {
+            categoryImages.current[category] = d.url;
+            setCategoryImage(d.url);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setCategoryImageLoading(false);
+        });
+    }, 500);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [category]);
 
   function field(name: string): string {
     const el = formRef.current?.elements.namedItem(name);
@@ -209,7 +270,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   return (
     <div className="flex flex-1 flex-col">
       {/* 단계 표시 — 단계 사이 연결선 */}
-      <div className="mt-2 flex items-center px-1 text-base">
+      <div className="mt-6 flex items-center px-1 text-base">
         {STEPS.map((s, i) => (
           <div key={s} className="contents">
             {i > 0 && (
@@ -248,9 +309,9 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
               🧩 어떤 모임인가요?
             </p>
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="flex gap-1 overflow-x-auto pb-1">
               {Array.from({ length: Math.ceil(CATEGORIES.length / 2) }, (_, i) => (
-                <div key={i} className="flex shrink-0 flex-col gap-2">
+                <div key={i} className="flex shrink-0 flex-col gap-1">
                   {[0, 1].map((r) => {
                     const c = CATEGORIES[i * 2 + r];
                     if (!c) return null;
@@ -293,19 +354,24 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             onModeChange={setImageMode}
             onFileChange={setImageFile}
           />
-          {!imageFile && !ai && (
+          {!imageFile && !ai && categoryImage && (
             <>
-              {/* 사진 미첨부 시 — 카테고리별 AI 일러스트 샘플 미리보기 */}
+              {/* 사진 미첨부 시 — 선택한 테마로 AI가 생성한 일러스트 미리보기 */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`/samples/sample_${(CATEGORIES.indexOf(category) % 6) + 1}.webp`}
+                src={categoryImage}
                 alt="AI 일러스트 미리보기"
                 className="h-36 w-full rounded-lg object-cover"
               />
               <p className="text-xs text-neutral-400">
-                사진이 없으면 AI가 생성한 일러스트가 초대장에 표시됩니다.
+                ✨ 테마에 맞게 AI가 생성한 일러스트입니다.
               </p>
             </>
+          )}
+          {!imageFile && !ai && !categoryImage && categoryImageLoading && (
+            <div className="flex h-36 w-full items-center justify-center rounded-lg border border-neutral-200 text-xs text-neutral-400 dark:border-neutral-800">
+              AI 일러스트 생성 중…
+            </div>
           )}
           <p className="text-xs text-neutral-400">
             사진 없이도 초대장을 만들 수 있습니다. 다음 단계에서 정보를 입력하세요.
