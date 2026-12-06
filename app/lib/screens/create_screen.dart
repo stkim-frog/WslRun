@@ -654,6 +654,20 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        // 브랜드 헤더 — AI 탭 상단 타이틀과 동일한 위치
+        const Padding(
+          padding: EdgeInsets.only(bottom: 8),
+          child: Center(
+            child: Text(
+              '📝 안심 모바일 초대장 만들기',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: kInk,
+              ),
+            ),
+          ),
+        ),
         _buildStepIndicator(),
         // 폼 영역 — 길면 내부 스크롤
         Expanded(
@@ -670,28 +684,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 브랜드 — 회색 pill 탭 형태, 모임 이름과의 간격은 필드 간격(14)과 동일
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: kLine,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Text(
-                      '안심 모바일 초대장',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: kInk,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
                 // Step0 — 모임 카테고리 (AI 인사말 추천 기준)
                 Visibility(
                   visible: _step == 0,

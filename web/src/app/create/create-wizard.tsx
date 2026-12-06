@@ -210,10 +210,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
         className="flex flex-1 flex-col gap-3 pt-3"
       >
         <RespKeyField />
-        {/* 브랜드 — 회색 pill 탭 형태 */}
-        <div className="mx-auto w-fit rounded-full bg-neutral-200 px-4 py-1.5 text-sm font-extrabold text-neutral-900 dark:bg-neutral-700 dark:text-neutral-100">
-          안심 모바일 초대장
-        </div>
 
         {/* Step0 — 모임 카테고리 (AI 인사말 추천 기준) + 사진 업로드 */}
         <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
