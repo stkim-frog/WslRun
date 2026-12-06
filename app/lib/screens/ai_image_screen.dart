@@ -621,22 +621,33 @@ class _AiImageScreenState extends State<AiImageScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
         const SizedBox(height: 10),
-        // 전체 화풍 — 2열 세로 그리드
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 3.4,
-            children: _styles.entries
-                .map((e) => Align(
-                      alignment: Alignment.centerLeft,
-                      child: _styleCard(e.key),
-                    ))
-                .toList(),
+        // 전체 화풍 — 2열 세로 그리드 (Row/Column으로 결정적 높이 보장)
+        Builder(
+          builder: (context) {
+            final entries = _styles.entries.toList();
+            return Column(
+              children: [
+                for (var r = 0; r < (entries.length / 2).ceil(); r++)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: r < (entries.length / 2).ceil() - 1 ? 8 : 0),
+                    child: Row(
+                      children: [
+                        for (var c = 0; c < 2; c++)
+                          if (r * 2 + c < entries.length)
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(right: c == 0 ? 8 : 0),
+                                child: _styleCard(entries[r * 2 + c].key),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 24),
         TextField(
           controller: _phrase,
           decoration: fieldDecoration(

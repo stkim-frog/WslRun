@@ -306,7 +306,7 @@ export function AiStudio() {
             onChange={(e) => setPhrase(e.target.value)}
             placeholder="분위기 키워드 (선택, 예: 삼겹살, 불꽃놀이, 케이크)"
             maxLength={100}
-            className={input}
+            className={`${input} mt-3`}
           />
         </div>
       )}
