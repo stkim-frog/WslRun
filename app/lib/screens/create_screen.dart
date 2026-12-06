@@ -367,7 +367,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   /// 단계 표시기 — AI 탭 마법사와 동일 스타일
   Widget _buildStepIndicator() {
-    final steps = ['1. 테마·사진', '2. 정보 입력', '3. 확인'];
+    final steps = ['1. 모임', '2. 정보 입력', '3. 확인'];
     Widget stepItem(int index) {
       final isActive = index == _step;
       final isDone = index < _step;

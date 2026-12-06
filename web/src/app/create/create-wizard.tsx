@@ -23,7 +23,7 @@ const CATEGORIES = [
   "☕ 브런치/카페", "⚽ 운동/스포츠", "🎨 전시회/공연", "🏖️ 당일치기", "📚 독서모임",
 ];
 
-const STEPS = ["1. 테마·사진", "2. 정보 입력", "3. 확인"];
+const STEPS = ["1. 모임", "2. 정보 입력", "3. 확인"];
 
 interface Summary {
   title: string;
