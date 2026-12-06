@@ -7,6 +7,8 @@ import { createServiceClient } from "@/lib/supabase";
 
 const IMAGE_BUCKET = "place-images";
 const CF_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+// Cloudflare 한도 초과/실패 시 폴백 — OpenRouter Images API, fast 모드(quality=low)
+const OR_MODEL = "black-forest-labs/flux-3-1-image";
 const MAX_PHRASE = 100;
 
 const THEMES: Record<string, string> = {
@@ -298,6 +300,70 @@ function translatePhrase(phrase: string): string {
   return hints.join(", ");
 }
 
+// 이미지 바이트 생성 — 1순위 Cloudflare Workers AI(FLUX.1 schnell),
+// 실패(한도 초과·네트워크 등) 시 2순위 OpenRouter FLUX 3.1 Image(fast 모드).
+// 둘 다 불가하면 null.
+async function generateImageBytes(prompt: string): Promise<Buffer | null> {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  if (accountId && apiToken) {
+    try {
+      const res = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiToken}`,
+          },
+          body: JSON.stringify({ prompt, steps: 4 }),
+        },
+      );
+      if (res.ok) {
+        const data = (await res.json()) as {
+          result?: { image?: string };
+          success?: boolean;
+        };
+        if (data.success && data.result?.image) {
+          return Buffer.from(data.result.image, "base64");
+        }
+      }
+    } catch {
+      // CF 실패 → OpenRouter 폴백
+    }
+  }
+
+  const orKey = process.env.OPENROUTER_API_KEY;
+  if (!orKey) return null;
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/images", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${orKey}`,
+      },
+      body: JSON.stringify({
+        model: OR_MODEL,
+        prompt,
+        quality: "low", // fast 모드
+        resolution: "1K",
+        aspect_ratio: "9:16", // 초대장 세로형
+        output_format: "jpeg",
+        response_format: "b64_json",
+        n: 1,
+      }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      data?: { b64_json?: string }[];
+    };
+    const b64 = data.data?.[0]?.b64_json;
+    return typeof b64 === "string" ? Buffer.from(b64, "base64") : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as {
     theme?: string;
@@ -311,9 +377,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, reason: "invalid" });
   }
 
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-  if (!accountId || !apiToken) {
+  const hasProvider =
+    (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN) ||
+    process.env.OPENROUTER_API_KEY;
+  if (!hasProvider) {
     return NextResponse.json({ ok: false, reason: "unavailable" });
   }
 
@@ -332,35 +399,11 @@ export async function POST(req: NextRequest) {
     .join(" ");
 
   try {
-    const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiToken}`,
-        },
-        body: JSON.stringify({
-          prompt,
-          steps: 4,
-        }),
-      },
-    );
-
-    if (!res.ok) {
+    const bytes = await generateImageBytes(prompt);
+    if (!bytes) {
       return NextResponse.json({ ok: false, reason: "generate" });
     }
 
-    const data = (await res.json()) as {
-      result?: { image?: string };
-      success?: boolean;
-    };
-    const b64 = data.result?.image;
-    if (!data.success || !b64) {
-      return NextResponse.json({ ok: false, reason: "generate" });
-    }
-
-    const bytes = Buffer.from(b64, "base64");
     const path = `ai/${crypto.randomUUID()}.jpg`;
 
     const supabase = createServiceClient();
