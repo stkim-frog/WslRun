@@ -18,6 +18,60 @@ const THEMES: Record<string, string> = {
   modern: "modern geometric illustration with bold shapes and a fresh color palette",
 };
 
+// FLUX는 한글을 거의 이해하지 못하므로 한글 키워드를 영어 장면 힌트로 변환.
+// 앞쪽(구체적 음식/장소)이 먼저 매칭되도록 정렬 — '삼겹살'이 '고기'보다 우선.
+const KO_EN_HINTS: [string, string][] = [
+  ["삼겹살", "samgyeopsal korean bbq grilled pork on a tabletop grill"],
+  ["치킨", "fried chicken feast"],
+  ["피자", "pizza sharing"],
+  ["떡볶이", "tteokbokki korean spicy rice cakes"],
+  ["초밥", "sushi platter"],
+  ["스시", "sushi platter"],
+  ["횟집", "sashimi restaurant table"],
+  ["사시미", "fresh sashimi slices"],
+  ["파스타", "pasta dinner table"],
+  ["스테이크", "steak dinner"],
+  ["와인", "wine glasses and cheese board"],
+  ["맥주", "beer mugs"],
+  ["술자리", "drinks and snacks table"],
+  ["케이크", "birthday cake with candles"],
+  ["생일", "birthday celebration with balloons"],
+  ["크리스마스", "christmas tree and ornaments"],
+  ["불꽃놀이", "fireworks night sky"],
+  ["캠핑", "camping tents and campfire"],
+  ["등산", "hiking trail in mountains"],
+  ["유람선", "river cruise boat at night"],
+  ["한강", "han river night view"],
+  ["남산", "namsan tower city night view"],
+  ["카페", "cozy cafe interior with coffee"],
+  ["브런치", "brunch table with coffee and toast"],
+  ["디저트", "dessert plate"],
+  ["보드게임", "board games on a table"],
+  ["영화", "movie night with popcorn"],
+  ["피크닉", "picnic blanket in a park"],
+  ["공원", "park picnic scene"],
+  ["바비큐", "korean bbq grill"],
+  ["고기", "grilled meat dinner"],
+  ["회식", "company dinner gathering"],
+  ["연말", "year-end celebration party"],
+  ["동호회", "club hobby meetup gathering"],
+  ["모임", "friendly group meetup"],
+  ["파티", "celebration party"],
+  ["저녁", "evening dinner"],
+  ["점심", "lunch gathering"],
+];
+
+function translatePhrase(phrase: string): string {
+  const hints: string[] = [];
+  for (const [ko, en] of KO_EN_HINTS) {
+    if (phrase.includes(ko) && !hints.includes(en)) hints.push(en);
+  }
+  // 매칭된 힌트가 없고 영어가 섞여 있으면 원문 유지, 전부 한글이면 힌트 없이 진행
+  const hasLatin = /[a-zA-Z]/.test(phrase);
+  if (hints.length === 0 && hasLatin) hints.push(phrase);
+  return hints.join(", ");
+}
+
 export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as {
     theme?: string;
@@ -44,9 +98,10 @@ export async function POST(req: NextRequest) {
     .trim()
     .slice(0, MAX_TITLE);
 
+  const scene = translatePhrase(phrase);
   const prompt = [
     `${themeDesc} for an offline meetup invitation, vertical portrait composition`,
-    phrase ? `Scene: ${phrase}.` : "",
+    scene ? `Scene: ${scene}.` : "",
     title ? `Context: a gathering called "${title}".` : "",
     "No text, no letters, no words, no watermark, no logo.",
   ]
