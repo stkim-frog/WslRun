@@ -46,21 +46,21 @@ const STYLES = [
 
 // 카테고리별 추천 화풍 — 추천 목록을 먼저 보여주고 전체 화풍도 선택 가능
 const RECOMMENDED: Record<string, string[]> = {
-  "🎄 크리스마스": ["festive", "vintage", "warm"],
-  "🍻 팀 회식": ["warm", "modern", "minimal"],
-  "🥂 연말 파티": ["festive", "modern", "dreamy"],
-  "🎂 생일 축하": ["festive", "cute", "dreamy"],
-  "🏃 동호회 모임": ["dreamy", "line", "minimal"],
-  "🍱 소풍/피크닉": ["vintage", "japanese", "warm"],
-  "⛺ 캠핑": ["vintage", "warm", "minimal"],
-  "🥾 등산/트레킹": ["vintage", "minimal", "modern"],
-  "🎬 영화 감상": ["minimal", "dreamy", "line"],
-  "🎲 보드게임": ["modern", "cute", "minimal"],
-  "☕ 브런치/카페": ["japanese", "minimal", "warm"],
-  "⚽ 운동/스포츠": ["modern", "minimal", "line"],
-  "🎨 전시회/공연": ["minimal", "oil", "modern"],
-  "🏖️ 당일치기": ["japanese", "festive", "vintage"],
-  "📚 독서모임": ["line", "dreamy", "vintage"],
+  "🎄 크리스마스": ["festive", "vintage", "pop"],
+  "🍻 팀 회식": ["warm", "neon", "modern"],
+  "🥂 연말 파티": ["festive", "neon", "pop"],
+  "🎂 생일 축하": ["festive", "cute", "render3d"],
+  "🏃 동호회 모임": ["dreamy", "line", "sketch"],
+  "🍱 소풍/피크닉": ["vintage", "japanese", "papercut"],
+  "⛺ 캠핑": ["vintage", "papercut", "minimal"],
+  "🥾 등산/트레킹": ["vintage", "sketch", "minimal"],
+  "🎬 영화 감상": ["blueprint", "line", "minimal"],
+  "🎲 보드게임": ["pixel", "webtoon", "cute"],
+  "☕ 브런치/카페": ["japanese", "clay", "papercut"],
+  "⚽ 운동/스포츠": ["modern", "pop", "neon"],
+  "🎨 전시회/공연": ["oil", "blueprint", "pop"],
+  "🏖️ 당일치기": ["japanese", "render3d", "neon"],
+  "📚 독서모임": ["line", "sketch", "papercut"],
 };
 
 const GREETINGS = [
