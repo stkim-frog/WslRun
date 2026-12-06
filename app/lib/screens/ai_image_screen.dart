@@ -620,22 +620,20 @@ class _AiImageScreenState extends State<AiImageScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
         const SizedBox(height: 10),
-        // 전체 화풍 — 2줄 가로 스크롤
-        SizedBox(
-          height: 92,
-          child: GridView.count(
-            scrollDirection: Axis.horizontal,
-            crossAxisCount: 2,
-            mainAxisExtent: 150,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
+        // 전체 화풍 — 2열 세로 그리드
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 2.6,
             children: _styles.entries
                 .map((e) => Align(
                       alignment: Alignment.centerLeft,
                       child: _styleCard(e.key),
                     ))
                 .toList(),
-          ),
         ),
         const SizedBox(height: 18),
         TextField(
