@@ -124,8 +124,8 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   function greetingSection() {
     return (
       <div>
-        <p className="mb-1 flex items-center gap-2 text-sm font-medium">
-          안내 메시지
+        <p className="mb-1 flex items-center gap-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+          💬 안내 메시지
           <span className="text-xs font-normal text-neutral-400">
             ✨ AI 추천 (탭하여 적용)
             {greetingsLoading && " · 생성 중…"}
@@ -217,29 +217,42 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
 
         {/* Step0 — 모임 카테고리 (AI 인사말 추천 기준) + 사진 업로드 */}
         <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
-          <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
-            어떤 모임인가요?
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCategory(c)}
-                className={`${chip} ${
-                  category === c
-                    ? "border-yellow-500 bg-yellow-100 font-bold text-neutral-900 dark:bg-yellow-950 dark:text-neutral-100"
-                    : "border-neutral-300 bg-white text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
-                }`}
-              >
-                {c}
-              </button>
-            ))}
+          {/* 테마 블록 — 2줄 가로 스크롤 */}
+          <div className="rounded-lg border border-neutral-200 p-3.5 dark:border-neutral-800">
+            <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+              🧩 테마 — 어떤 모임인가요?
+            </p>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {Array.from({ length: Math.ceil(CATEGORIES.length / 2) }, (_, i) => (
+                <div key={i} className="flex shrink-0 flex-col gap-2">
+                  {[0, 1].map((r) => {
+                    const c = CATEGORIES[i * 2 + r];
+                    if (!c) return null;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCategory(c)}
+                        className={`${chip} whitespace-nowrap ${
+                          category === c
+                            ? "border-yellow-500 bg-yellow-100 font-bold text-neutral-900 dark:bg-yellow-950 dark:text-neutral-100"
+                            : "border-neutral-300 bg-white text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* Step0(계속) — 사진 업로드 (미리보기 내장) + AI 이미지 적용 */}
-        <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
+          {/* 사진 블록 */}
+          <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-3.5 dark:border-neutral-800">
+            <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+              🖼️ 사진 — 모임 장소 사진을 올려주세요 (선택)
+            </p>
           {ai && (
             <>
               <input type="hidden" name="ai_image_url" value={ai} />
@@ -257,7 +270,12 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           <p className="text-xs text-neutral-400">
             사진 없이도 초대장을 만들 수 있습니다. 다음 단계에서 정보를 입력하세요.
           </p>
-          {greetingSection()}
+          </div>
+
+          {/* 안내 메시지 블록 */}
+          <div className="rounded-lg border border-neutral-200 p-3.5 dark:border-neutral-800">
+            {greetingSection()}
+          </div>
         </div>
 
         {/* Step1 — 정보 입력 */}

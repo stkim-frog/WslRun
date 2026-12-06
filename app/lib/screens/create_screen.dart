@@ -475,10 +475,23 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   /// AI 추천 인사말 카드 + 안내 메시지 입력란 — 테마·사진/정보 입력 단계 공용
   Widget _buildGreetingSection(TextEditingController descriptionCtrl) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: kCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: kLine),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '💬 안내 메시지',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
+          const SizedBox(height: 8),
+          Row(
           children: [
             const Text(
               '✨ AI 추천 인사말 (탭하여 적용)',
@@ -539,14 +552,15 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 10),
-        TextFormField(
-          controller: descriptionCtrl,
-          decoration: fieldDecoration('안내 메시지'),
-          maxLines: 6,
-          minLines: 4,
-        ),
-      ],
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: descriptionCtrl,
+            decoration: fieldDecoration(null),
+            maxLines: 6,
+            minLines: 4,
+          ),
+        ],
+      ),
     );
   }
 
@@ -682,28 +696,52 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 Visibility(
                   visible: _step == 0,
                   maintainState: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        '어떤 모임인가요?',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: _categories.map((cat) {
-                          final selected = _category == cat;
-                          return ChoiceChip(
-                            label: Text(cat),
-                            selected: selected,
-                            selectedColor: kYellow.withValues(alpha: 0.4),
-                            onSelected: (_) => _onCategorySelected(cat),
-                          );
-                        }).toList(),
-                      ),
-                    ],
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: kCard,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: kLine),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          '🧩 테마 — 어떤 모임인가요?',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        // 2줄 가로 스크롤 그리드 — 옆으로 밀어 전체 카테고리 탐색
+                        SizedBox(
+                          height: 96,
+                          child: GridView.count(
+                            scrollDirection: Axis.horizontal,
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            children: _categories.map((cat) {
+                              final selected = _category == cat;
+                              return Align(
+                                alignment: Alignment.centerLeft,
+                                child: ChoiceChip(
+                                  label: Text(cat),
+                                  selected: selected,
+                                  selectedColor: kYellow.withValues(
+                                    alpha: 0.4,
+                                  ),
+                                  onSelected: (_) =>
+                                      _onCategorySelected(cat),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -799,11 +837,19 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 Visibility(
                   visible: _step == 0,
                   maintainState: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: kCard,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: kLine),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                 const Text(
-                  '모임 장소 사진을 올려주세요 (선택)',
+                  '🖼️ 사진 — 모임 장소 사진을 올려주세요 (선택)',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
                 const SizedBox(height: 10),
@@ -888,7 +934,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     style: TextStyle(color: kSubText, fontSize: 12),
                   ),
                 ],
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
