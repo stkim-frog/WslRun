@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
 import 'privacy_screen.dart';
 
 /// 홈 화면 — 99.Template/11.홈화면 + 12.홈화면2 시안 기반 글래스 카드 디자인
@@ -44,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FC),
+      backgroundColor: kBg,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -75,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   child: const Text(
                     '[안심모바일초대장] 개인정보 보호 및 저작권 안내',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 12, color: kSubText),
                   ),
                 ),
               ),
@@ -98,7 +99,7 @@ class _HomeScreenState extends State<HomeScreen>
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF4E5968),
+                color: kSubText,
               ),
             ),
           ],
@@ -106,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
-            color: const Color(0xFF6366F1).withValues(alpha: 0.1),
+            color: kYellow.withValues(alpha: 0.28),
             borderRadius: BorderRadius.circular(20),
           ),
           child: const Row(
@@ -114,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen>
               Icon(
                 Icons.lock_outline_rounded,
                 size: 14,
-                color: Color(0xFF6366F1),
+                color: kInk,
               ),
               SizedBox(width: 4),
               Text(
@@ -122,7 +123,7 @@ class _HomeScreenState extends State<HomeScreen>
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF6366F1),
+                  color: kInk,
                 ),
               ),
             ],
@@ -145,12 +146,12 @@ class _HomeScreenState extends State<HomeScreen>
             begin: Alignment(-1.0 + alignShift, -1.0),
             end: Alignment(1.0, 1.0 - alignShift),
             colors: const [
-              Color(0xFF5B4FE9),
-              Color(0xFF8B5CF6),
-              Color(0xFF38BDF8),
+              kYellow,
+              Color(0xFFFFB300),
+              Color(0xFFFF8A50),
             ],
           ),
-          shadowColor: const Color(0xFF6366F1).withValues(alpha: 0.32),
+          shadowColor: const Color(0xFFF57C00).withValues(alpha: 0.3),
           padding: const EdgeInsets.all(22),
           child: Stack(
             clipBehavior: Clip.none,
@@ -169,16 +170,16 @@ class _HomeScreenState extends State<HomeScreen>
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.22),
+                      color: kInk.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.4),
+                        color: kInk.withValues(alpha: 0.18),
                       ),
                     ),
                     child: const Text(
                       '✨ AI 스마트 추천',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: kInk,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -188,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen>
                   const Text(
                     'AI로 바로 만들기',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: kInk,
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
@@ -198,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen>
                   Text(
                     '문구와 디자인을 한 번에 추천받아요',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: kInk.withValues(alpha: 0.75),
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
                     ),
@@ -211,16 +212,16 @@ class _HomeScreenState extends State<HomeScreen>
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
+                      color: Colors.white.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.3),
+                        color: Colors.white.withValues(alpha: 0.6),
                       ),
                     ),
                     child: const Text(
                       '오프라인 모임의 첫 시작,\n아름다운 초대장을 만들어 보세요',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: kInk,
                         fontSize: 12.5,
                         height: 1.4,
                         fontWeight: FontWeight.w600,
@@ -248,9 +249,9 @@ class _HomeScreenState extends State<HomeScreen>
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFF8A7A), Color(0xFFFF6B95)],
+            colors: [Color(0xFFEF6C00), Color(0xFFE65100)],
           ),
-          shadowColor: const Color(0xFFFF758C).withValues(alpha: 0.28),
+          shadowColor: const Color(0xFFEF6C00).withValues(alpha: 0.3),
           padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,9 +305,9 @@ class _HomeScreenState extends State<HomeScreen>
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF4FACFE), Color(0xFF667EEA)],
+            colors: [Color(0xFF8D6E63), Color(0xFF4E342E)],
           ),
-          shadowColor: const Color(0xFF5B86E5).withValues(alpha: 0.28),
+          shadowColor: const Color(0xFF4E342E).withValues(alpha: 0.3),
           padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,13 +359,13 @@ class _HomeScreenState extends State<HomeScreen>
           end: Alignment.bottomRight,
           colors: [
             Colors.white.withValues(alpha: 0.95),
-            const Color(0xFFF1F5FF).withValues(alpha: 0.9),
+            const Color(0xFFFFF8E1).withValues(alpha: 0.9),
           ],
         ),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+        border: Border.all(color: kLine, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6366F1).withValues(alpha: 0.08),
+            color: kYellowDark.withValues(alpha: 0.15),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -381,13 +382,13 @@ class _HomeScreenState extends State<HomeScreen>
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFEEF2FF), Color(0xFFE0E7FF)],
+                colors: [Color(0xFFFFF9C4), Color(0xFFFFF59D)],
               ),
               border: Border.all(color: Colors.white, width: 1.5),
             ),
             child: const Icon(
               Icons.verified_user_rounded,
-              color: Color(0xFF4F46E5),
+              color: kInk,
               size: 28,
             ),
           ),
@@ -401,7 +402,7 @@ class _HomeScreenState extends State<HomeScreen>
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E293B),
+                    color: kText,
                   ),
                 ),
                 SizedBox(height: 3),
@@ -410,7 +411,7 @@ class _HomeScreenState extends State<HomeScreen>
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.45,
-                    color: Color(0xFF475569),
+                    color: kSubText,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -433,8 +434,8 @@ class _HomeScreenState extends State<HomeScreen>
           center: const Alignment(-0.3, -0.3),
           colors: [
             Colors.white.withValues(alpha: 0.85),
-            const Color(0xFFA5F3FC).withValues(alpha: 0.55),
-            const Color(0xFFC084FC).withValues(alpha: 0.3),
+            const Color(0xFFFFF3C4).withValues(alpha: 0.55),
+            const Color(0xFFFFB74D).withValues(alpha: 0.3),
           ],
         ),
         border: Border.all(
@@ -443,13 +444,13 @@ class _HomeScreenState extends State<HomeScreen>
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF38BDF8).withValues(alpha: 0.4),
+            color: const Color(0xFFFF9800).withValues(alpha: 0.4),
             blurRadius: 16,
           ),
         ],
       ),
       child: const Center(
-        child: Icon(Icons.auto_awesome, color: Colors.white, size: 32),
+        child: Icon(Icons.auto_awesome, color: kInk, size: 32),
       ),
     );
   }
