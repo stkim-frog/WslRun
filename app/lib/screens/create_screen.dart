@@ -51,6 +51,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   // AI 갤러리에서 선택한 장소 이미지 — 파일 업로드가 있으면 업로드가 우선 적용
   String? _aiImageUrl;
   String? _appliedExternalUrl;
+  // 사진 공개 범위 설명 말풍선 표시 여부
+  bool _showPrivacyInfo = false;
 
   @override
   void initState() {
@@ -845,36 +847,105 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
                 const SizedBox(height: 10),
-                // 사진 공개 범위 — Private(기본) / Public 토글
+                // 사진 공개 범위 — Private(기본) / Public 토글 + 설명 말풍선
                 if (_image != null) ...[
                   const SizedBox(height: 14),
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(
-                        value: true,
-                        label: Text('🔒 비공개'),
-                        icon: Icon(Icons.lock_outline, size: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SegmentedButton<bool>(
+                          segments: const [
+                            ButtonSegment(
+                              value: true,
+                              label: Text('🔒 비공개'),
+                              icon: Icon(Icons.lock_outline, size: 18),
+                            ),
+                            ButtonSegment(
+                              value: false,
+                              label: Text('공개'),
+                              icon: Icon(Icons.public, size: 18),
+                            ),
+                          ],
+                          selected: {_imagePrivate},
+                          onSelectionChanged: (s) =>
+                              setState(() => _imagePrivate = s.first),
+                          style: const ButtonStyle(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ),
                       ),
-                      ButtonSegment(
-                        value: false,
-                        label: Text('공개'),
-                        icon: Icon(Icons.public, size: 18),
+                      IconButton(
+                        onPressed: () => setState(
+                          () => _showPrivacyInfo = !_showPrivacyInfo,
+                        ),
+                        icon: Icon(
+                          _showPrivacyInfo
+                              ? Icons.info
+                              : Icons.info_outline,
+                          color: kSubText,
+                        ),
+                        tooltip: '공개 범위 설명',
+                        visualDensity: VisualDensity.compact,
                       ),
                     ],
-                    selected: {_imagePrivate},
-                    onSelectionChanged: (s) =>
-                        setState(() => _imagePrivate = s.first),
-                    style: const ButtonStyle(
-                      visualDensity: VisualDensity.compact,
+                  ),
+                  // 설명 말풍선 — 두 처리 방식의 차이를 상세히 안내
+                  if (_showPrivacyInfo)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: kCard,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: kLine),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black12,
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '🔒 비공개 (기본)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            '사진이 기기에서 암호화되어 전송·저장됩니다. 초대장 링크를 아는 참석자만 복호화해서 볼 수 있고, 카카오톡 링크 미리보기에는 픽셀화+워터마크가 적용된 별도 이미지가 노출됩니다. 서버와 관리자도 원본을 볼 수 없습니다.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: kSubText,
+                              height: 1.45,
+                            ),
+                          ),
+                          SizedBox(height: 10),
+                          Text(
+                            '🌐 공개',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            '사진이 워터마크가 적용된 공개 이미지로 업로드됩니다. 링크를 모르는 사람도 이미지 주소를 알면 볼 수 있고, 카카오톡 미리보기에도 실제 사진이 노출될 수 있습니다. 얼굴이나 계좌번호 등 민감한 정보가 담긴 사진은 비공개를 권장합니다.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: kSubText,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _imagePrivate
-                        ? '사진이 암호화되어 초대장 안에서만 보입니다. 카톡 미리보기는 픽셀화+워터마크 이미지입니다.'
-                        : '사진이 공개 이미지로 업로드됩니다. 누구나 볼 수 있습니다.',
-                    style: const TextStyle(color: kSubText, fontSize: 12),
-                  ),
                 ],
                 // 사진 — 썸네일 프리뷰 포함
                 OutlinedButton.icon(
