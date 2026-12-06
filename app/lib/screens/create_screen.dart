@@ -690,7 +690,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     return Column(
       children: [
         // 브랜드 헤더 — 노란 배경 강조 배지
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: 8),
           child: Center(
             child: Container(

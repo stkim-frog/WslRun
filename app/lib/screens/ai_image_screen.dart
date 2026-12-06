@@ -453,7 +453,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
     return Column(
       children: [
         // 브랜드 헤더 — 만들기 탭과 동일한 노란 배경 강조 배지
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: 8),
           child: Center(
             child: Container(
