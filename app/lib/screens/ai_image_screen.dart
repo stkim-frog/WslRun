@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -153,8 +154,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   };
 
   // 카테고리 템플릿 + 키워드 변형으로 추천 인사말 3종 생성 (AI 생성 실패 시 폴백)
-  List<String> _greetingList() {
-    if (_aiGreetings.isNotEmpty) return _aiGreetings;
+  List<String> _templateGreetings() {
     final base =
         _greetingTemplates[_category] ?? _greetingTemplates.values.first;
     final kw = _phrase.text.trim();
@@ -163,9 +163,19 @@ class _AiImageScreenState extends State<AiImageScreen> {
     return [base[0], '‘$short’ — 이런 분위기의 자리를 마련했어요. 함께해 주세요!', base[2]];
   }
 
+  List<String> _greetingList() {
+    if (_aiGreetings.isNotEmpty) return _aiGreetings;
+    return _templateGreetings();
+  }
+
   /// AI 인사말 생성 — /api/generate-greeting (Cloudflare Workers AI)
   /// 실패 시 템플릿 폴백을 그대로 사용한다.
+  /// 성공 시 안내 메시지란에 첫 문구 자동 입력 — 기본 문구/이전 AI값일 때만
+  /// (사용자가 직접 수정했거나 카루셀에서 선택한 문구는 보존)
   Future<void> _loadGreetings() async {
+    final key = '${_category}|${_style}|${_phrase.text.trim()}';
+    if (_greetingsFor == key && _aiGreetings.isNotEmpty) return;
+    _greetingsFor = key;
     setState(() => _greetingsLoading = true);
     try {
       final client = HttpClient();
@@ -194,6 +204,11 @@ class _AiImageScreenState extends State<AiImageScreen> {
             _aiGreetings = list;
             _greetingIndex = 0;
           });
+          if (_description.text == _initialDesc ||
+              _description.text == _autoDesc) {
+            _autoDesc = list.first;
+            _description.text = list.first;
+          }
         }
       }
     } catch (_) {
@@ -203,6 +218,13 @@ class _AiImageScreenState extends State<AiImageScreen> {
     }
   }
 
+  /// 테마·화풍·키워드 변경 — 0.6초 디바운스 후 AI 인사말 재생성
+  void _scheduleGreetings() {
+    _greetingDebounce?.cancel();
+    _greetingDebounce =
+        Timer(const Duration(milliseconds: 600), _loadGreetings);
+  }
+
   int _step = 0;
   String _category = _categories.first;
   String _style = 'warm';
@@ -210,6 +232,11 @@ class _AiImageScreenState extends State<AiImageScreen> {
   bool _showAllStyles = false;
   List<String> _aiGreetings = [];
   bool _greetingsLoading = false;
+  Timer? _greetingDebounce;
+  // 생성 dedupe 키 + 안내 메시지 자동 입력 추적 (사용자 수정 보존)
+  String _greetingsFor = '';
+  String _autoDesc = '';
+  String _initialDesc = '';
 
   // Step2 입력값
   final _title = TextEditingController();
@@ -237,6 +264,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   void initState() {
     super.initState();
     _description.text = _greetingList().first;
+    _initialDesc = _description.text;
     _loadGallery();
   }
 
@@ -253,6 +281,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
     ]) {
       c.dispose();
     }
+    _greetingDebounce?.cancel();
     super.dispose();
   }
 
@@ -571,7 +600,10 @@ class _AiImageScreenState extends State<AiImageScreen> {
   Widget _styleCard(String key, {bool star = false}) {
     final selected = _style == key;
     return InkWell(
-      onTap: () => setState(() => _style = key),
+      onTap: () {
+        setState(() => _style = key);
+        _scheduleGreetings();
+      },
       borderRadius: BorderRadius.circular(12),
       child: Container(
         alignment: Alignment.center,
@@ -622,7 +654,10 @@ class _AiImageScreenState extends State<AiImageScreen> {
                   label: Text(cat),
                   selected: selected,
                   selectedColor: kYellow.withValues(alpha: 0.4),
-                  onSelected: (_) => setState(() => _category = cat),
+                  onSelected: (_) {
+                    setState(() => _category = cat);
+                    _scheduleGreetings();
+                  },
                 ),
               );
             }).toList(),
@@ -715,7 +750,10 @@ class _AiImageScreenState extends State<AiImageScreen> {
             hint: '분위기 키워드 (선택, 예: 삼겹살, 불꽃놀이, 케이크)',
           ),
           maxLength: 100,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) {
+            setState(() {});
+            _scheduleGreetings();
+          },
         ),
       ],
     );

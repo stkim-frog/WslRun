@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
   RESPKEY_PENDING,
   generateResponseKeyPair,
@@ -187,6 +187,11 @@ export function AiStudio() {
   const [loadingGallery, setLoadingGallery] = useState(true);
   const [aiGreetings, setAiGreetings] = useState<string[]>([]);
   const [greetingsLoading, setGreetingsLoading] = useState(false);
+  // 안내 메시지 자동 입력 추적 — 기본 문구/이전 AI값일 때만 덮어씀 (사용자 수정 보존)
+  const initialDesc = useRef(description);
+  const descAuto = useRef("");
+  const descRef = useRef(description);
+  descRef.current = description;
 
   const loadGallery = useCallback(async () => {
     try {
@@ -240,6 +245,14 @@ export function AiStudio() {
           if (list.length > 0) {
             setAiGreetings(list);
             setGreetingIndex(0);
+            // 안내 메시지란 자동 입력 — 기본 문구/이전 AI 자동값일 때만
+            if (
+              descRef.current === initialDesc.current ||
+              descRef.current === descAuto.current
+            ) {
+              descAuto.current = list[0];
+              setDescription(list[0]);
+            }
           }
         }
       })
