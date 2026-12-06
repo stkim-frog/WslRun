@@ -1269,7 +1269,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                 if (_step == 1) _loadGreetings();
                 setState(() => _step++);
               },
-              child: Text(_step == 0 ? '다음: 정보 입력' : 'AI 생성하기'),
+              child: Text(_step == 0 ? '다음: 정보입력' : 'AI 생성하기'),
             ),
           ),
         ],

@@ -20,7 +20,7 @@ const CATEGORIES = [
   "☕ 브런치/카페", "⚽ 운동/스포츠", "🎨 전시회/공연", "🏖️ 당일치기", "📚 독서모임",
 ];
 
-const STEPS = ["모임", "정보 입력", "확인"];
+const STEPS = ["모임", "정보입력", "확인"];
 
 // 카테고리 → AI 이미지 생성용 화풍 매핑 (generate-image API theme 키)
 const CATEGORY_STYLES: Record<string, string> = {
@@ -525,7 +525,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               onClick={goNext}
               className="flex-1 rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900"
             >
-              {step === 0 ? "다음: 정보 입력" : "다음: 확인"}
+              {step === 0 ? "다음: 정보입력" : "다음: 확인"}
             </button>
           ) : (
             <button
