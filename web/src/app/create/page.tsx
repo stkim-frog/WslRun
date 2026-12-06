@@ -9,14 +9,11 @@ const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
 const label = "block text-sm font-medium mb-1";
 
-export default async function CreatePage({
+export default function CreatePage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string; ai?: string }>;
 }) {
-  const params = await searchParams;
-  const aiImageUrl =
-    params.ai?.startsWith("https://") ? params.ai : null;
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-2 pt-6 pb-10">
       <Suspense fallback={null}>
@@ -24,15 +21,10 @@ export default async function CreatePage({
       </Suspense>
 
       <form action={createInvitation} className="flex flex-col gap-3">
-        {aiImageUrl && (
-          <>
-            <input type="hidden" name="ai_image_url" value={aiImageUrl} />
-            <p className="rounded-md bg-yellow-50 px-3 py-2 text-xs text-neutral-700 dark:bg-yellow-950 dark:text-neutral-300">
-              ✨ AI 이미지 스튜디오에서 선택한 이미지가 적용됩니다. 사진을
-              업로드하면 업로드한 사진이 우선합니다.
-            </p>
-          </>
-        )}
+        {/* /ai 페이지에서 선택해 온 AI 이미지 — hidden 필드 + 안내 배너 */}
+        <Suspense fallback={null}>
+          <AiImageNotice searchParams={searchParams} />
+        </Suspense>
         <RespKeyField />
         {/* 브랜드 — 회색 pill 탭 형태 */}
         <div className="mx-auto w-fit rounded-full bg-neutral-200 px-4 py-1.5 text-sm font-extrabold text-neutral-900 dark:bg-neutral-700 dark:text-neutral-100">
@@ -98,6 +90,26 @@ export default async function CreatePage({
         </div>
       </form>
     </main>
+  );
+}
+
+// /ai 페이지에서 '초대장에 사용'으로 넘어온 AI 이미지 URL — form 안쪽에
+// hidden input + 안내 배너를 렌더 (searchParams는 Suspense 경계 안에서만 await)
+async function AiImageNotice({
+  searchParams,
+}: {
+  searchParams: Promise<{ ai?: string }>;
+}) {
+  const { ai } = await searchParams;
+  if (!ai || !ai.startsWith("https://")) return null;
+  return (
+    <>
+      <input type="hidden" name="ai_image_url" value={ai} />
+      <p className="rounded-md bg-yellow-50 px-3 py-2 text-xs text-neutral-700 dark:bg-yellow-950 dark:text-neutral-300">
+        ✨ AI 이미지 스튜디오에서 선택한 이미지가 적용됩니다. 사진을 업로드하면
+        업로드한 사진이 우선합니다.
+      </p>
+    </>
   );
 }
 
