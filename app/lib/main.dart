@@ -97,23 +97,23 @@ class _MainShellState extends State<MainShell> {
         indicatorColor: kYellow.withValues(alpha: 0.4),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            icon: Text('🏠', style: TextStyle(fontSize: 20)),
+            selectedIcon: Text('🏠', style: TextStyle(fontSize: 20)),
             label: '홈',
           ),
           NavigationDestination(
-            icon: Icon(Icons.add_circle_outline),
-            selectedIcon: Icon(Icons.add_circle),
+            icon: Text('📝', style: TextStyle(fontSize: 20)),
+            selectedIcon: Text('📝', style: TextStyle(fontSize: 20)),
             label: '만들기',
           ),
           NavigationDestination(
-            icon: Icon(Icons.auto_awesome_outlined),
-            selectedIcon: Icon(Icons.auto_awesome),
+            icon: Text('✨', style: TextStyle(fontSize: 20)),
+            selectedIcon: Text('✨', style: TextStyle(fontSize: 20)),
             label: 'AI',
           ),
           NavigationDestination(
-            icon: Icon(Icons.list_alt_outlined),
-            selectedIcon: Icon(Icons.list_alt),
+            icon: Text('📋', style: TextStyle(fontSize: 20)),
+            selectedIcon: Text('📋', style: TextStyle(fontSize: 20)),
             label: '목록',
           ),
         ],
