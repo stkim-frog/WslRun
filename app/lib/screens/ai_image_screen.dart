@@ -456,8 +456,9 @@ class _AiImageScreenState extends State<AiImageScreen> {
         SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Center(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,

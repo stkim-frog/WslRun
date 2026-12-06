@@ -79,11 +79,10 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             ) as string[];
             if (list.length) {
               setGreetings(list);
-              // 키워드 기반 생성 시 안내 메시지란 자동 입력 — 기본 문구/이전 AI값만 덮어씀
+              // 안내 메시지란 자동 입력 — 기본 문구/이전 AI값만 덮어씀 (사용자 수정 보존)
               if (
-                phrase &&
-                (descRef.current === DEFAULT_GUIDE ||
-                  descRef.current === autoGreeting.current)
+                descRef.current === DEFAULT_GUIDE ||
+                descRef.current === autoGreeting.current
               ) {
                 autoGreeting.current = list[0];
                 setDescription(list[0]);

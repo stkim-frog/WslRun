@@ -466,11 +466,10 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             _aiGreetings = list;
             _greetingIndex = -1;
           });
-          // 키워드 기반 생성 시 안내 메시지란에 자동 입력
-          // — 기본 문구 또는 이전 AI 자동 입력값일 때만 덮어씀 (사용자 수정 보존)
-          if (phrase.isNotEmpty &&
-              (_description.text == _kDefaultGuide ||
-                  _description.text == _autoGreeting)) {
+          // 안내 메시지란에 자동 입력 — 기본 문구 또는 이전 AI 자동 입력값일 때만
+          // 덮어씀 (사용자가 직접 수정한 문구는 보존)
+          if (_description.text == _kDefaultGuide ||
+              _description.text == _autoGreeting) {
             _autoGreeting = list.first;
             _description.text = list.first;
           }
@@ -693,8 +692,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Center(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -761,7 +761,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           child: GridView.count(
                             scrollDirection: Axis.horizontal,
                             crossAxisCount: 2,
-                            mainAxisExtent: 120,
+                            mainAxisExtent: 140,
                             mainAxisSpacing: 8,
                             crossAxisSpacing: 8,
                             children: _categories.map((cat) {
@@ -903,7 +903,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           segments: const [
                             ButtonSegment(
                               value: true,
-                              label: Text('🔒 비공개'),
+                              label: Text('비공개'),
                               icon: Icon(Icons.lock_outline, size: 18),
                             ),
                             ButtonSegment(
