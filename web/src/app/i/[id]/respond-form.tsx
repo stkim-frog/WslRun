@@ -123,14 +123,14 @@ export function RespondForm({
         <button
           onClick={() => respond("maybe")}
           disabled={pending}
-          className="rounded-md border border-neutral-300 py-3 font-bold dark:border-neutral-600"
+          className="rounded-md bg-orange-400 py-3 font-bold text-white active:bg-orange-500 disabled:opacity-40"
         >
           미정
         </button>
         <button
           onClick={() => respond("decline")}
           disabled={pending}
-          className="rounded-md border border-neutral-300 py-3 font-bold dark:border-neutral-600"
+          className="rounded-md bg-red-400 py-3 font-bold text-white active:bg-red-500 disabled:opacity-40"
         >
           불참
         </button>

@@ -562,6 +562,51 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     );
   }
 
+  /// 참석/미정/불참 응답 버튼 — 선택 시 상태별 색상 표시
+  Widget _rsvpButton(
+    String value,
+    String label,
+    IconData icon, {
+    required Color bg,
+    required Color fg,
+    required Color border,
+  }) {
+    final selected = _response == value;
+    return Expanded(
+      child: InkWell(
+        onTap: _submitting ? null : () => setState(() => _response = value),
+        borderRadius: BorderRadius.circular(kRadiusField),
+        child: Container(
+          height: 46,
+          decoration: BoxDecoration(
+            color: selected ? bg : kCard,
+            borderRadius: BorderRadius.circular(kRadiusField),
+            border: Border.all(color: selected ? border : kLine),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: selected ? fg : kSubText,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? fg : kText,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _brandHeader({String? eventAt}) {
     return SafeArea(
       bottom: false,
@@ -1001,36 +1046,36 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                   ),
                 ],
                 const SizedBox(height: 12),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 'attend',
-                      label: Text('참석'),
-                      icon: Icon(Icons.check),
+                // 참석/미정/불참 — 상태별 색상 (참석=노랑, 미정=주황, 불참=빨강)
+                Row(
+                  children: [
+                    _rsvpButton(
+                      'attend',
+                      '참석',
+                      Icons.check,
+                      bg: kYellow,
+                      fg: kInk,
+                      border: kYellowDark,
                     ),
-                    ButtonSegment(
-                      value: 'maybe',
-                      label: Text('미정'),
-                      icon: Icon(Icons.help_outline),
+                    const SizedBox(width: 8),
+                    _rsvpButton(
+                      'maybe',
+                      '미정',
+                      Icons.help_outline,
+                      bg: const Color(0xFFFB923C),
+                      fg: Colors.white,
+                      border: const Color(0xFFEA8A2A),
                     ),
-                    ButtonSegment(
-                      value: 'decline',
-                      label: Text('불참'),
-                      icon: Icon(Icons.close),
+                    const SizedBox(width: 8),
+                    _rsvpButton(
+                      'decline',
+                      '불참',
+                      Icons.close,
+                      bg: kDanger,
+                      fg: Colors.white,
+                      border: const Color(0xFFB93A3A),
                     ),
                   ],
-                  selected: _response.isEmpty ? {} : {_response},
-                  onSelectionChanged: _submitting
-                      ? null
-                      : (s) => setState(() => _response = s.first),
-                  style: ButtonStyle(
-                    backgroundColor: WidgetStateProperty.resolveWith(
-                      (states) => states.contains(WidgetState.selected)
-                          ? kYellow
-                          : Colors.transparent,
-                    ),
-                    foregroundColor: WidgetStateProperty.all(kText),
-                  ),
                 ),
                 const SizedBox(height: 14),
                 FilledButton(
