@@ -106,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen>
                 colors: [Color(0xFF6366F1), Color(0xFFEC4899)],
               ).createShader(bounds),
               child: const Text(
-                'INVI',
+                '초대합니다',
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
