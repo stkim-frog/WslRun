@@ -1049,10 +1049,11 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           ),
         ),
         // 하단 버튼 — 단계별 이전/다음, 마지막 단계에서 제출
+        // SafeArea가 시스템 내비게이션 바 영역을 비우고, 추가 여백으로 겹침 방지
         SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

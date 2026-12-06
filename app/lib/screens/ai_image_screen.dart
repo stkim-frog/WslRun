@@ -459,7 +459,13 @@ class _AiImageScreenState extends State<AiImageScreen> {
         Expanded(
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            // 하단 시스템 내비게이션 바(3버튼/제스처) 영역만큼 여백 확보
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              12 + MediaQuery.paddingOf(context).bottom,
+            ),
             decoration: const BoxDecoration(
               color: kCard,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
