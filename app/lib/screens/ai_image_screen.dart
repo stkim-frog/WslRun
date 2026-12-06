@@ -528,7 +528,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   }
 
   Widget _buildStepIndicator() {
-    final steps = ['1. 테마', '2. 정보 입력', '3. 시안 선택'];
+    final steps = ['테마', '정보입력', '시안선택'];
     Widget stepItem(int index) {
       final isActive = index == _step;
       final isDone = index < _step;
@@ -567,17 +567,23 @@ class _AiImageScreenState extends State<AiImageScreen> {
           stepItem(0),
           Expanded(
             child: Container(
-              height: 2,
+              height: 3,
               margin: const EdgeInsets.symmetric(horizontal: 8),
-              color: _step >= 1 ? kYellowDark : kLine,
+              decoration: BoxDecoration(
+                color: _step >= 1 ? kYellow : kLine,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
           ),
           stepItem(1),
           Expanded(
             child: Container(
-              height: 2,
+              height: 3,
               margin: const EdgeInsets.symmetric(horizontal: 8),
-              color: _step >= 2 ? kYellowDark : kLine,
+              decoration: BoxDecoration(
+                color: _step >= 2 ? kYellow : kLine,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
           ),
           stepItem(2),
