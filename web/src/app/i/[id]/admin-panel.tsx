@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   addInvitationCapacity,
   resetResponses,
@@ -11,6 +11,11 @@ import {
   updateInvitationImage,
 } from "../../actions";
 import { ImageField } from "../../image-field";
+import {
+  GreetingSuggest,
+  insertGreeting,
+  removeGreeting,
+} from "../../greeting-suggest";
 import {
   adoptPendingResponseKey,
   decryptResponse,
@@ -99,6 +104,28 @@ export function AdminPanel({
       .join("\n"),
   );
   const [copied, setCopied] = useState(false);
+
+  // AI 추천 인사말 — 마지막 삽입 문구 교체용 + 자동 입력 판별용 기본/자동값
+  const initialGreeting = useRef(greeting);
+  const greetingAuto = useRef<string | null>(null);
+  const lastGreeting = useRef<string | null>(null);
+
+  const applyGreeting = (phrase: string): string => {
+    const base = removeGreeting(greeting, lastGreeting.current);
+    lastGreeting.current = phrase;
+    const next = insertGreeting(base, phrase);
+    setGreeting(next);
+    return next;
+  };
+  // 인사말이 기본 템플릿 또는 이전 AI 자동값일 때만 첫 문구 자동 삽입
+  const autoGreeting = (phrase: string) => {
+    if (
+      greeting === initialGreeting.current ||
+      greeting === greetingAuto.current
+    ) {
+      greetingAuto.current = applyGreeting(phrase);
+    }
+  };
 
   async function copyGreeting() {
     try {
@@ -414,6 +441,11 @@ export function AdminPanel({
         <p className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
           카카오톡 대량전송을 위한 인사말 복사
         </p>
+        <GreetingSuggest
+          context={`${title} ${description ?? ""}`.trim() || "모임"}
+          onPick={applyGreeting}
+          onAutoPick={autoGreeting}
+        />
         <textarea
           value={greeting}
           onChange={(e) => setGreeting(e.target.value)}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   deleteAllInvitations,
   deleteInvitation,
@@ -12,6 +12,11 @@ import {
   type RegistryListItem,
 } from "../actions";
 import { ImageField } from "../image-field";
+import {
+  GreetingSuggest,
+  insertGreeting,
+  removeGreeting,
+} from "../greeting-suggest";
 import { downloadKeyBackup } from "@/lib/key-backup";
 import {
   getRegistry,
@@ -798,6 +803,23 @@ function buildGreeting(item: RegistryListItem): string {
 function GreetingCopy({ item }: { item: RegistryListItem }) {
   const [text, setText] = useState(() => buildGreeting(item));
   const [copied, setCopied] = useState(false);
+  // AI 추천 인사말 — 마지막 삽입 문구 교체용 + 자동 입력 판별용 기본/자동값
+  const initialText = useRef(text);
+  const textAuto = useRef<string | null>(null);
+  const lastGreeting = useRef<string | null>(null);
+
+  const applyGreeting = (phrase: string): string => {
+    const base = removeGreeting(text, lastGreeting.current);
+    lastGreeting.current = phrase;
+    const next = insertGreeting(base, phrase);
+    setText(next);
+    return next;
+  };
+  const autoGreeting = (phrase: string) => {
+    if (text === initialText.current || text === textAuto.current) {
+      textAuto.current = applyGreeting(phrase);
+    }
+  };
 
   async function copy() {
     try {
@@ -814,6 +836,11 @@ function GreetingCopy({ item }: { item: RegistryListItem }) {
       <p className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
         카카오톡 대량전송을 위한 인사말 복사
       </p>
+      <GreetingSuggest
+        context={`${item.title} ${item.description ?? ""}`.trim() || "모임"}
+        onPick={applyGreeting}
+        onAutoPick={autoGreeting}
+      />
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}

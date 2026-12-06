@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -43,6 +45,16 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   // 이 기기에서 만든 초대장인지 — 인사말 복사 카드는 만든 사람에게만 표시
   bool _isMaker = false;
   final _shareMsg = TextEditingController();
+  // 인사말 AI 추천 — 키워드 입력 + 생성 문구 칩 (만든 사람 카드 전용)
+  final _shareKeyword = TextEditingController();
+  Timer? _shareDebounce;
+  List<String> _shareGreetings = [];
+  bool _shareGreetingsLoading = false;
+  String _shareGreetingFor = '';
+  // 마지막으로 AI가 삽입한 문구 — 다른 추천 선택 시 교체용
+  String? _lastShareGreeting;
+  // 프로그램이 마지막으로 설정한 인사말 — 사용자 수정 여부 판별 (자동 입력용)
+  String _shareMsgAuto = '';
 
   @override
   void initState() {
@@ -55,6 +67,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     _nameController.dispose();
     _msgController.dispose();
     _shareMsg.dispose();
+    _shareKeyword.dispose();
+    _shareDebounce?.cancel();
     super.dispose();
   }
 
@@ -144,13 +158,15 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         (e) => e.ref == ref && e.role == 'made',
       );
 
+      final shareMsg = buildShareMessage(
+        Map<String, dynamic>.from(data as Map),
+        ref,
+      );
       setState(() {
         _inv = Map<String, dynamic>.from(data as Map);
         _isMaker = isMaker;
-        _shareMsg.text = buildShareMessage(
-          Map<String, dynamic>.from(data as Map),
-          ref,
-        );
+        _shareMsg.text = shareMsg;
+        _shareMsgAuto = shareMsg;
         _responses = responses;
         _repeatCounts
           ..clear()
@@ -168,6 +184,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
           role: 'received',
         ),
       );
+      // 만든 사람 — 인사말 AI 추천 기본 문구 생성
+      if (isMaker) unawaited(_loadShareGreetings());
       unawaited(_loadDecryptedImage(data));
     } catch (_) {
       setState(() {
@@ -391,6 +409,74 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   bool get _showPrivatePlaceholder =>
       _decryptedImage == null &&
       (_inv?['place_image_enc_path'] as String?)?.isNotEmpty == true;
+
+  /// 인사말 키워드 입력 — 0.6초 디바운스 후 AI 추천 재생성
+  void _onShareKeywordChanged(String _) {
+    _shareDebounce?.cancel();
+    _shareDebounce =
+        Timer(const Duration(milliseconds: 600), _loadShareGreetings);
+  }
+
+  /// 인사말 AI 추천 — /api/generate-greeting (초대장 제목을 모임 종류로 사용)
+  /// 인사말이 기본 템플릿/이전 AI값 그대로일 때만 첫 문구를 자동 삽입
+  Future<void> _loadShareGreetings() async {
+    final title = (_inv?['title'] as String?)?.trim() ?? '';
+    final category = title.isEmpty ? '모임' : title;
+    final phrase = _shareKeyword.text.trim();
+    final key = '$category|$phrase';
+    if (_shareGreetingFor == key && _shareGreetings.isNotEmpty) return;
+    _shareGreetingFor = key;
+    setState(() => _shareGreetingsLoading = true);
+    try {
+      final client = HttpClient();
+      final req = await client.postUrl(
+        Uri.parse('$siteUrl/api/generate-greeting'),
+      );
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode({'category': category, 'style': '', 'phrase': phrase}),
+      );
+      final res = await req.close().timeout(const Duration(seconds: 30));
+      final body = await utf8.decoder.bind(res).join();
+      client.close();
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      if (!mounted) return;
+      if (data['ok'] == true && data['greetings'] is List) {
+        final list = (data['greetings'] as List).whereType<String>().toList();
+        if (list.isNotEmpty) {
+          setState(() => _shareGreetings = list);
+          if (_shareMsg.text == _shareMsgAuto) {
+            _applyShareGreeting(list.first);
+          }
+        }
+      }
+    } catch (_) {
+      // 실패 시 추천 문구 없음
+    } finally {
+      if (mounted) setState(() => _shareGreetingsLoading = false);
+    }
+  }
+
+  /// 추천 문구를 인사말에 삽입 — '참석 여부' 안내 앞에 배치, 없으면 끝에 추가
+  /// 이전에 AI가 넣은 문구는 먼저 제거해 중복 삽입 방지
+  void _applyShareGreeting(String phrase) {
+    var text = _shareMsg.text;
+    final prev = _lastShareGreeting;
+    if (prev != null && prev.isNotEmpty) {
+      text = text.replaceAll(prev, '');
+      text = text.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+    }
+    const marker = '참석 여부를 알려주세요';
+    final idx = text.indexOf(marker);
+    if (idx >= 0) {
+      text = '${text.substring(0, idx)}$phrase\n\n${text.substring(idx)}';
+    } else {
+      text = text.trim().isEmpty ? phrase : '${text.trim()}\n\n$phrase';
+    }
+    _shareMsg.text = text;
+    _lastShareGreeting = phrase;
+    _shareMsgAuto = text;
+  }
 
   Future<void> _share() async {
     final inv = _inv!;
@@ -1003,6 +1089,52 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                     '카카오톡에 직접 붙여넣을 메시지입니다. 링크가 자동 포함됩니다.',
                     style: TextStyle(fontSize: 12, color: kSubText),
                   ),
+                  const SizedBox(height: 10),
+                  // AI 추천 — 키워드 입력 + 생성 문구 칩 (탭하면 인사말에 삽입)
+                  TextField(
+                    controller: _shareKeyword,
+                    onChanged: _onShareKeywordChanged,
+                    decoration: fieldDecoration(
+                      '인사말 키워드 (선택)',
+                      hint: '예: 삼겹살, 불꽃놀이, 감성적인 밤',
+                    ),
+                  ),
+                  if (_shareGreetingsLoading)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text(
+                        '✨ AI 추천 문구 생성 중…',
+                        style: TextStyle(color: kSubText, fontSize: 12),
+                      ),
+                    ),
+                  if (_shareGreetings.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 76,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _shareGreetings.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(width: 8),
+                        itemBuilder: (context, i) {
+                          final g = _shareGreetings[i];
+                          return SizedBox(
+                            width: 220,
+                            child: ActionChip(
+                              label: Text(
+                                g,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              onPressed: () => _applyShareGreeting(g),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   TextField(
                     controller: _shareMsg,
