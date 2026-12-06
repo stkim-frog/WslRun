@@ -1,21 +1,29 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createInvitation } from "../actions";
 import { RespKeyField } from "./resp-key-field";
 import { PrivacyImageField } from "./privacy-image-field";
 
-// 만들기 3단계 위저드 — 사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
+// 만들기 4단계 위저드 — 테마 → 사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
 // 비활성 단계는 hidden으로 숨기되 DOM에는 유지 — required 검증/폼 제출값 보존
 
 const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
 const label = "block text-sm font-medium mb-1";
+const chip =
+  "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors";
 
 const DEFAULT_GUIDE =
   "소중한 사람들과 따뜻한 시간 나누고 싶어 작은 자리를 준비했습니다.\n맛있는 음식과 즐거운 이야기가 가득한 밤, 가벼운 마음으로 오셔서 함께 즐겨주세요!";
 
-const STEPS = ["1. 사진", "2. 정보 입력", "3. 확인"];
+const CATEGORIES = [
+  "🎄 크리스마스", "🍻 팀 회식", "🥂 연말 파티", "🎂 생일 축하", "🏃 동호회 모임",
+  "🍱 소풍/피크닉", "⛺ 캠핑", "🥾 등산/트레킹", "🎬 영화 감상", "🎲 보드게임",
+  "☕ 브런치/카페", "⚽ 운동/스포츠", "🎨 전시회/공연", "🏖️ 당일치기", "📚 독서모임",
+];
+
+const STEPS = ["1. 테마", "2. 사진", "3. 정보 입력", "4. 확인"];
 
 interface Summary {
   title: string;
@@ -33,7 +41,42 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const [imageMode, setImageMode] = useState<"private" | "public">("private");
   const [imageFile, setImageFile] = useState<string | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
+  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [description, setDescription] = useState(DEFAULT_GUIDE);
+  const [greetings, setGreetings] = useState<string[]>([]);
+  const [greetingsLoading, setGreetingsLoading] = useState(false);
+  const [greetingIndex, setGreetingIndex] = useState(-1);
   const formRef = useRef<HTMLFormElement>(null);
+
+  // 정보 입력 단계 진입 시 AI 추천 인사말 생성 (실패 시 기본 문구 유지)
+  useEffect(() => {
+    if (step !== 2) return;
+    let cancelled = false;
+    setGreetingsLoading(true);
+    fetch("/api/generate-greeting", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        category: category.replace(/^[^\w가-힣]+/, ""),
+        style: "",
+        phrase: "",
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d?.ok && Array.isArray(d.greetings)) {
+          const list = d.greetings.filter((g: unknown) => typeof g === "string");
+          if (list.length) setGreetings(list);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setGreetingsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, category]);
 
   function field(name: string): string {
     const el = formRef.current?.elements.namedItem(name);
@@ -51,11 +94,11 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
 
   function goNext() {
     setStepError(null);
-    if (step === 1 && !infoValid()) {
+    if (step === 2 && !infoValid()) {
       setStepError("모임 이름, 일시, 정원(1 이상)을 확인해주세요.");
       return;
     }
-    if (step === 1 && formRef.current) {
+    if (step === 2 && formRef.current) {
       const f = new FormData(formRef.current);
       const v = (k: string) => String(f.get(k) ?? "").trim();
       setSummary({
@@ -127,8 +170,31 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           안심 모바일 초대장
         </div>
 
-        {/* Step0 — 사진 업로드 (미리보기 내장) + AI 이미지 적용 */}
+        {/* Step0 — 모임 카테고리 (AI 인사말 추천 기준) */}
         <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
+          <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+            어떤 모임인가요?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCategory(c)}
+                className={`${chip} ${
+                  category === c
+                    ? "border-yellow-500 bg-yellow-100 font-bold text-neutral-900 dark:bg-yellow-950 dark:text-neutral-100"
+                    : "border-neutral-300 bg-white text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Step1 — 사진 업로드 (미리보기 내장) + AI 이미지 적용 */}
+        <div className={step === 1 ? "flex flex-col gap-3" : "hidden"}>
           {ai && (
             <>
               <input type="hidden" name="ai_image_url" value={ai} />
@@ -148,8 +214,8 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           </p>
         </div>
 
-        {/* Step1 — 정보 입력 */}
-        <div className={step === 1 ? "flex flex-col gap-3" : "hidden"}>
+        {/* Step2 — 정보 입력 */}
+        <div className={step === 2 ? "flex flex-col gap-3" : "hidden"}>
           <div>
             <label className={label} htmlFor="title">모임 이름 *</label>
             <input id="title" name="title" required className={input} placeholder="토요일 저녁 BBQ" />
@@ -178,19 +244,48 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             </p>
           </div>
           <div>
+            <p className="mb-1 flex items-center gap-2 text-sm font-medium">
+              안내 메시지
+              <span className="text-xs font-normal text-neutral-400">
+                ✨ AI 추천 (탭하여 적용)
+                {greetingsLoading && " · 생성 중…"}
+              </span>
+            </p>
+            {greetings.length > 0 && (
+              <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+                {greetings.map((g, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => {
+                      setGreetingIndex(i);
+                      setDescription(g);
+                    }}
+                    className={`w-60 shrink-0 rounded-lg border p-3 text-left text-xs leading-relaxed transition-colors ${
+                      greetingIndex === i
+                        ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-950"
+                        : "border-neutral-200 bg-neutral-50 hover:border-yellow-400 dark:border-neutral-800 dark:bg-neutral-900"
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            )}
             <textarea
               id="description"
               name="description"
               aria-label="안내 메시지"
               rows={6}
               className={input}
-              defaultValue={DEFAULT_GUIDE}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
             />
           </div>
         </div>
 
-        {/* Step2 — 확인 */}
-        <div className={step === 2 ? "rounded-md border border-neutral-200 p-3 dark:border-neutral-800" : "hidden"}>
+        {/* Step3 — 확인 */}
+        <div className={step === 3 ? "rounded-md border border-neutral-200 p-3 dark:border-neutral-800" : "hidden"}>
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             📋 초대장 미리보기
           </p>
@@ -241,13 +336,17 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               이전
             </button>
           )}
-          {step < 2 ? (
+          {step < 3 ? (
             <button
               type="button"
               onClick={goNext}
               className="flex-1 rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900"
             >
-              {step === 0 ? "다음: 정보 입력" : "다음: 확인"}
+              {step === 0
+                ? "다음: 사진"
+                : step === 1
+                  ? "다음: 정보 입력"
+                  : "다음: 확인"}
             </button>
           ) : (
             <button
