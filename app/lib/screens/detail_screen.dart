@@ -607,6 +607,16 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     );
   }
 
+  /// 주소 탭 → 카카오맵 주소 검색
+  void _openKakaoMapAddress(String address) {
+    final url = Uri.tryParse(
+      'https://map.kakao.com/?q=${Uri.encodeComponent(address)}',
+    );
+    if (url != null) {
+      unawaited(launchUrl(url, mode: LaunchMode.externalApplication));
+    }
+  }
+
   Widget _brandHeader({String? eventAt}) {
     return SafeArea(
       bottom: false,
@@ -799,6 +809,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                   InfoBullet(
                     label: '주소',
                     value: inv['place_address'] as String,
+                    onTap: () => _openKakaoMapAddress(
+                      inv['place_address'] as String,
+                    ),
                   ),
                 InfoBullet(
                   label: '정원',

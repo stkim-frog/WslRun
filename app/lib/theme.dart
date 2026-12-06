@@ -40,41 +40,69 @@ class AppCard extends StatelessWidget {
 
 /// 참조 디자인의 'ㆍ' 불릿 정보 행 — 라벨(회색) + 값(semibold)
 class InfoBullet extends StatelessWidget {
-  const InfoBullet({super.key, required this.label, required this.value});
+  const InfoBullet({
+    super.key,
+    required this.label,
+    required this.value,
+    this.onTap,
+  });
 
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('ㆍ', style: TextStyle(fontSize: 15, color: kText)),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('ㆍ', style: TextStyle(fontSize: 15, color: kText)),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text.rich(
                   TextSpan(
-                    text: '$label: ',
-                    style: const TextStyle(color: kSubText),
+                    children: [
+                      TextSpan(
+                        text: '$label: ',
+                        style: const TextStyle(color: kSubText),
+                      ),
+                      TextSpan(
+                        text: value,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: onTap != null
+                              ? const Color(0xFF2563EB)
+                              : kText,
+                          decoration: onTap != null
+                              ? TextDecoration.underline
+                              : null,
+                          decorationColor: const Color(0xFF2563EB),
+                        ),
+                      ),
+                    ],
                   ),
-                  TextSpan(
-                    text: value,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: kText,
-                    ),
-                  ),
-                ],
+                  style: const TextStyle(fontSize: 15, height: 1.4),
+                ),
               ),
-              style: const TextStyle(fontSize: 15, height: 1.4),
-            ),
+              if (onTap != null)
+                const Padding(
+                  padding: EdgeInsets.only(left: 4, top: 2),
+                  child: Icon(
+                    Icons.open_in_new,
+                    size: 13,
+                    color: Color(0xFF2563EB),
+                  ),
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

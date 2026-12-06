@@ -257,7 +257,14 @@ export default async function InvitationPage({
             <span className="shrink-0">ㆍ</span>
             <span className="text-neutral-600 dark:text-neutral-400">
               주소:{" "}
-              {invitation.place_address}
+              <a
+                href={`https://map.kakao.com/?q=${encodeURIComponent(invitation.place_address)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-blue-600 underline"
+              >
+                {invitation.place_address}
+              </a>
             </span>
           </li>
         )}
