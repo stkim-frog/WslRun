@@ -803,24 +803,24 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        // 3줄 가로 스크롤 그리드 — 옆으로 밀어 전체 카테고리 탐색
-                        // 스크롤바는 칩 아래 별도 줄(4번째)에 표시
+                        // 3줄 가로 스크롤 그리드 — AI 초대장 테마 단계와 동일 배치/크기
+                        // 스크롤바는 칩 아래 별도 줄에 표시
                         Scrollbar(
                           controller: _catScroll,
                           thumbVisibility: true,
                           child: SizedBox(
-                            height: 152,
+                            height: 148,
                             child: Column(
                               children: [
                                 SizedBox(
-                                  height: 140,
+                                  height: 136,
                                   child: GridView.count(
                                     controller: _catScroll,
                                     scrollDirection: Axis.horizontal,
                                     crossAxisCount: 3,
-                                    mainAxisExtent: 140,
-                                    mainAxisSpacing: 4,
-                                    crossAxisSpacing: 4,
+                                    mainAxisExtent: 124,
+                                    mainAxisSpacing: 8,
+                                    crossAxisSpacing: 8,
                                     children: _categories.map((cat) {
                                       final selected = _category == cat;
                                       return Align(

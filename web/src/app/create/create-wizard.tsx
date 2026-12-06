@@ -11,9 +11,6 @@ import { PrivacyImageField } from "./privacy-image-field";
 const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
 const label = "block text-sm font-medium mb-1";
-const chip =
-  "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors";
-
 const DEFAULT_GUIDE =
   "소중한 사람들과 따뜻한 시간 나누고 싶어 작은 자리를 준비했습니다.\n맛있는 음식과 즐거운 이야기가 가득한 밤, 가벼운 마음으로 오셔서 함께 즐겨주세요!";
 
@@ -305,36 +302,32 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
               🧩 어떤 모임인가요?
             </p>
-            {/* 스크롤바가 칩 아래 별도 줄(4번째)에 표시되도록 하단 여백 분리 */}
+            {/* AI 초대장 테마 단계와 동일 배치/크기 — 3줄 가로 스크롤, 스크롤바는 칩 아래 별도 줄 */}
             <div className="pb-2">
             <div
-              className="flex gap-1 overflow-x-auto"
+              className="flex gap-2 overflow-x-auto"
               style={{ scrollbarWidth: "thin" }}
             >
-              {Array.from({ length: Math.ceil(CATEGORIES.length / 3) }, (_, i) => (
-                <div key={i} className="flex shrink-0 flex-col gap-1">
-                  {[0, 1, 2].map((r) => {
-                    const c = CATEGORIES[i * 3 + r];
-                    if (!c) return null;
-                    return (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => {
-                          setCategory(c);
-                          // 테마 변경 시 미리보기는 해당 테마의 캐시 이미지로 교체
-                          setCategoryImage(categoryImages.current[c] ?? null);
-                        }}
-                        className={`${chip} whitespace-nowrap ${
-                          category === c
-                            ? "border-yellow-500 bg-yellow-100 font-bold text-neutral-900 dark:bg-yellow-950 dark:text-neutral-100"
-                            : "border-neutral-300 bg-white text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
-                        }`}
-                      >
-                        {c}
-                      </button>
-                    );
-                  })}
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="flex shrink-0 flex-col gap-2">
+                  {CATEGORIES.filter((_, i) => i % 3 === row).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => {
+                        setCategory(c);
+                        // 테마 변경 시 미리보기는 해당 테마의 캐시 이미지로 교체
+                        setCategoryImage(categoryImages.current[c] ?? null);
+                      }}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
+                        category === c
+                          ? "bg-yellow-400 text-neutral-900"
+                          : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
                 </div>
               ))}
             </div>
