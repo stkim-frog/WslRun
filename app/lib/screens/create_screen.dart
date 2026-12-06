@@ -72,7 +72,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   bool _submitting = false;
   String? _message;
-  // 단계 — 0: 테마 / 1: 사진 / 2: 정보 입력 / 3: 확인
+  // 단계 — 0: 테마+사진 / 1: 정보 입력 / 2: 확인
   int _step = 0;
 
   // 모임 카테고리 — AI 인사말 추천의 기준
@@ -341,7 +341,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   /// 단계 표시기 — AI 탭 마법사와 동일 스타일
   Widget _buildStepIndicator() {
-    final steps = ['1. 테마', '2. 사진', '3. 정보 입력', '4. 확인'];
+    final steps = ['1. 테마·사진', '2. 정보 입력', '3. 확인'];
     Widget stepItem(int index) {
       final isActive = index == _step;
       final isDone = index < _step;
@@ -432,7 +432,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   /// 다음 단계 — 정보 입력에서 넘어갈 때 필수값 검증
   void _next() {
-    if (_step == 2) {
+    if (_step == 1) {
       final ok = _formKey.currentState!.validate();
       if (_eventAt == null) setState(() => _dateError = true);
       if (!ok || _eventAt == null) {
@@ -442,7 +442,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       setState(() => _dateError = false);
     }
     // 정보 입력 진입 시 AI 인사말 생성
-    if (_step == 1) _loadGreetings();
+    if (_step == 0) _loadGreetings();
     setState(() => _step++);
   }
 
@@ -603,9 +603,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                // Step2 — 정보 입력
+                // Step1 — 정보 입력
                 Visibility(
-                  visible: _step == 2,
+                  visible: _step == 1,
                   maintainState: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -691,9 +691,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     ],
                   ),
                 ),
-                // Step1 — 사진 업로드/미리보기/공개 범위
+                // Step0(계속) — 사진 업로드/미리보기/공개 범위
                 Visibility(
-                  visible: _step == 1,
+                  visible: _step == 0,
                   maintainState: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -788,9 +788,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                // Step2(계속) — AI 추천 인사말 + 안내 메시지
+                // Step1(계속) — AI 추천 인사말 + 안내 메시지
                 Visibility(
-                  visible: _step == 2,
+                  visible: _step == 1,
                   maintainState: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -873,9 +873,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                // Step3 — 확인
+                // Step2 — 확인
                 Visibility(
-                  visible: _step == 3,
+                  visible: _step == 2,
                   maintainState: true,
                   child: _buildConfirmCard(),
                 ),
@@ -894,7 +894,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_step < 3)
+                if (_step < 2)
                   Row(
                     children: [
                       if (_step > 0)
@@ -914,11 +914,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           style: primaryButtonStyle(),
                           onPressed: _next,
                           child: Text(
-                            _step == 0
-                                ? '다음: 사진'
-                                : _step == 1
-                                    ? '다음: 정보 입력'
-                                    : '다음: 확인',
+                            _step == 0 ? '다음: 정보 입력' : '다음: 확인',
                           ),
                         ),
                       ),

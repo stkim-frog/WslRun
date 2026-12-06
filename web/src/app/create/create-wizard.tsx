@@ -5,7 +5,7 @@ import { createInvitation } from "../actions";
 import { RespKeyField } from "./resp-key-field";
 import { PrivacyImageField } from "./privacy-image-field";
 
-// 만들기 4단계 위저드 — 테마 → 사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
+// 만들기 3단계 위저드 — 테마+사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
 // 비활성 단계는 hidden으로 숨기되 DOM에는 유지 — required 검증/폼 제출값 보존
 
 const input =
@@ -23,7 +23,7 @@ const CATEGORIES = [
   "☕ 브런치/카페", "⚽ 운동/스포츠", "🎨 전시회/공연", "🏖️ 당일치기", "📚 독서모임",
 ];
 
-const STEPS = ["1. 테마", "2. 사진", "3. 정보 입력", "4. 확인"];
+const STEPS = ["1. 테마·사진", "2. 정보 입력", "3. 확인"];
 
 interface Summary {
   title: string;
@@ -50,7 +50,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
 
   // 정보 입력 단계 진입 시 AI 추천 인사말 생성 (실패 시 기본 문구 유지)
   useEffect(() => {
-    if (step !== 2) return;
+    if (step !== 1) return;
     let cancelled = false;
     setGreetingsLoading(true);
     fetch("/api/generate-greeting", {
@@ -94,11 +94,11 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
 
   function goNext() {
     setStepError(null);
-    if (step === 2 && !infoValid()) {
+    if (step === 1 && !infoValid()) {
       setStepError("모임 이름, 일시, 정원(1 이상)을 확인해주세요.");
       return;
     }
-    if (step === 2 && formRef.current) {
+    if (step === 1 && formRef.current) {
       const f = new FormData(formRef.current);
       const v = (k: string) => String(f.get(k) ?? "").trim();
       setSummary({
@@ -170,7 +170,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           안심 모바일 초대장
         </div>
 
-        {/* Step0 — 모임 카테고리 (AI 인사말 추천 기준) */}
+        {/* Step0 — 모임 카테고리 (AI 인사말 추천 기준) + 사진 업로드 */}
         <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
           <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
             어떤 모임인가요?
@@ -193,8 +193,8 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           </div>
         </div>
 
-        {/* Step1 — 사진 업로드 (미리보기 내장) + AI 이미지 적용 */}
-        <div className={step === 1 ? "flex flex-col gap-3" : "hidden"}>
+        {/* Step0(계속) — 사진 업로드 (미리보기 내장) + AI 이미지 적용 */}
+        <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
           {ai && (
             <>
               <input type="hidden" name="ai_image_url" value={ai} />
@@ -214,8 +214,8 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           </p>
         </div>
 
-        {/* Step2 — 정보 입력 */}
-        <div className={step === 2 ? "flex flex-col gap-3" : "hidden"}>
+        {/* Step1 — 정보 입력 */}
+        <div className={step === 1 ? "flex flex-col gap-3" : "hidden"}>
           <div>
             <label className={label} htmlFor="title">모임 이름 *</label>
             <input id="title" name="title" required className={input} placeholder="토요일 저녁 BBQ" />
@@ -284,8 +284,8 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           </div>
         </div>
 
-        {/* Step3 — 확인 */}
-        <div className={step === 3 ? "rounded-md border border-neutral-200 p-3 dark:border-neutral-800" : "hidden"}>
+        {/* Step2 — 확인 */}
+        <div className={step === 2 ? "rounded-md border border-neutral-200 p-3 dark:border-neutral-800" : "hidden"}>
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             📋 초대장 미리보기
           </p>
@@ -336,17 +336,13 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               이전
             </button>
           )}
-          {step < 3 ? (
+          {step < 2 ? (
             <button
               type="button"
               onClick={goNext}
               className="flex-1 rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900"
             >
-              {step === 0
-                ? "다음: 사진"
-                : step === 1
-                  ? "다음: 정보 입력"
-                  : "다음: 확인"}
+              {step === 0 ? "다음: 정보 입력" : "다음: 확인"}
             </button>
           ) : (
             <button
