@@ -271,6 +271,8 @@ function translatePhrase(phrase: string): string {
   const hints: string[] = [];
   for (const [ko, en] of KO_EN_HINTS) {
     if (phrase.includes(ko) && !hints.includes(en)) hints.push(en);
+    // flux-1-schnell은 ~256 토큰만 읽고 뒤가 잘림 — 힌트는 6개로 제한
+    if (hints.length >= 6) break;
   }
   // 매칭된 힌트가 없고 영어가 섞여 있으면 원문 유지, 전부 한글이면 힌트 없이 진행
   const hasLatin = /[a-zA-Z]/.test(phrase);
@@ -302,11 +304,11 @@ export async function POST(req: NextRequest) {
     .slice(0, MAX_PHRASE);
 
   const scene = translatePhrase(phrase);
+  // schnell은 ~256 토큰 제한 + negative prompt 미지원 → 텍스트 금지 문구를
+  // 앞쪽에 배치해 잘리지 않게 하고, title(한글)은 문자 렌더링 유발로 제외
   const prompt = [
-    `${themeDesc} for an offline meetup invitation, vertical portrait composition`,
+    `${themeDesc} for an offline meetup invitation, vertical portrait composition, absolutely no text, no letters, no words, no characters, no Chinese characters, no Korean writing, no typography, no signage, no watermark`,
     scene ? `Scene: ${scene}.` : "",
-    // title은 한글이라 프롬프트에 넣으면 FLUX가 문자로 렌더링하려 해서 제외
-    "Absolutely no text anywhere in the image: no letters, no words, no characters, no Chinese characters, no Korean text, no typography, no signage, no watermark, no logo, no writing.",
   ]
     .filter(Boolean)
     .join(" ");
