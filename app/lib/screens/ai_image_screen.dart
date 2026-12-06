@@ -461,7 +461,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
           Text(
             steps[index],
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
               color: isActive ? kInk : kSubText,
             ),
