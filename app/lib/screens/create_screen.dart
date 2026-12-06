@@ -40,6 +40,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       '소중한 사람들과 따뜻한 시간 나누고 싶어 작은 자리를 준비했습니다.\n'
       '맛있는 음식과 즐거운 이야기가 가득한 밤, 가벼운 마음으로 오셔서 함께 즐겨주세요!';
   final _description = TextEditingController(text: _kDefaultGuide);
+  // 테마·사진 단계에도 표시되는 안내 메시지 입력란 — _description과 양방향 동기화
+  final _descriptionTop = TextEditingController(text: _kDefaultGuide);
   DateTime? _eventAt;
   bool _dateError = false;
   XFile? _image;
@@ -54,6 +56,17 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   void initState() {
     super.initState();
     _applyExternal();
+    // 안내 메시지 두 입력란 동기화 — 한쪽 수정 시 다른 쪽 값/커서 그대로 반영
+    void sync(TextEditingController from, TextEditingController to) {
+      from.addListener(() {
+        if (to.text != from.text) to.value = from.value;
+      });
+    }
+
+    sync(_description, _descriptionTop);
+    sync(_descriptionTop, _description);
+    // 첫 단계 진입 시점부터 AI 인사말 생성 (카테고리 변경 시 디바운스 재생성)
+    _loadGreetings();
   }
 
   @override
@@ -85,6 +98,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   List<String> _aiGreetings = [];
   bool _greetingsLoading = false;
   int _greetingIndex = -1;
+  String _greetingsFor = '';
+  Timer? _greetingDebounce;
 
   @override
   void dispose() {
@@ -95,10 +110,12 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _placeAddress,
       _placeUrl,
       _description,
+      _descriptionTop,
     ]) {
       c.dispose();
     }
     _scroll.dispose();
+    _greetingDebounce?.cancel();
     super.dispose();
   }
 
@@ -393,8 +410,18 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     );
   }
 
+  /// 카테고리 변경 — 0.5초 디바운스 후 AI 인사말 재생성
+  void _onCategorySelected(String cat) {
+    setState(() => _category = cat);
+    _greetingDebounce?.cancel();
+    _greetingDebounce = Timer(const Duration(milliseconds: 500), _loadGreetings);
+  }
+
   /// AI 추천 인사말 — /api/generate-greeting (실패 시 기존 문구 유지)
   Future<void> _loadGreetings() async {
+    final cat = _category.replaceAll(RegExp(r'^[^\w가-힣]+'), '');
+    if (_greetingsFor == cat && _aiGreetings.isNotEmpty) return;
+    _greetingsFor = cat;
     setState(() => _greetingsLoading = true);
     try {
       final client = HttpClient();
@@ -404,7 +431,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       req.headers.contentType = ContentType.json;
       req.write(
         jsonEncode({
-          'category': _category.replaceAll(RegExp(r'^[^\w가-힣]+'), ''),
+          'category': cat,
           'style': '',
           'phrase': '',
         }),
@@ -444,6 +471,83 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     // 정보 입력 진입 시 AI 인사말 생성
     if (_step == 0) _loadGreetings();
     setState(() => _step++);
+  }
+
+  /// AI 추천 인사말 카드 + 안내 메시지 입력란 — 테마·사진/정보 입력 단계 공용
+  Widget _buildGreetingSection(TextEditingController descriptionCtrl) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text(
+              '✨ AI 추천 인사말 (탭하여 적용)',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            ),
+            if (_greetingsLoading) ...[
+              const SizedBox(width: 8),
+              const SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 4),
+              const Text(
+                'AI 생성 중',
+                style: TextStyle(fontSize: 11, color: kSubText),
+              ),
+            ],
+          ],
+        ),
+        if (_aiGreetings.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 86,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _aiGreetings.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, idx) {
+                final isSelected = _greetingIndex == idx;
+                return GestureDetector(
+                  onTap: () => setState(() {
+                    _greetingIndex = idx;
+                    descriptionCtrl.text = _aiGreetings[idx];
+                  }),
+                  child: Container(
+                    width: 240,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? const Color(0xFFFFF8E7)
+                          : kBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSelected
+                            ? const Color(0xFFFFB703)
+                            : kLine,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Text(
+                      _aiGreetings[idx],
+                      style: const TextStyle(fontSize: 13, height: 1.35),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+        const SizedBox(height: 10),
+        TextFormField(
+          controller: descriptionCtrl,
+          decoration: fieldDecoration('안내 메시지'),
+          maxLines: 6,
+          minLines: 4,
+        ),
+      ],
+    );
   }
 
   /// 3단계 — 입력 내용 확인 카드
@@ -595,7 +699,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                             label: Text(cat),
                             selected: selected,
                             selectedColor: kYellow.withValues(alpha: 0.4),
-                            onSelected: (_) => setState(() => _category = cat),
+                            onSelected: (_) => _onCategorySelected(cat),
                           );
                         }).toList(),
                       ),
@@ -788,89 +892,18 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                // Step1(계속) — AI 추천 인사말 + 안내 메시지
+                // Step0(계속) — AI 추천 인사말 + 안내 메시지 (테마·사진 단계)
+                Visibility(
+                  visible: _step == 0,
+                  maintainState: true,
+                  child: _buildGreetingSection(_descriptionTop),
+                ),
+                const SizedBox(height: 14),
+                // Step1 — AI 추천 인사말 + 안내 메시지
                 Visibility(
                   visible: _step == 1,
                   maintainState: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Text(
-                            '✨ AI 추천 인사말 (탭하여 적용)',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                            ),
-                          ),
-                          if (_greetingsLoading) ...[
-                            const SizedBox(width: 8),
-                            const SizedBox(
-                              width: 12,
-                              height: 12,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            const SizedBox(width: 4),
-                            const Text(
-                              'AI 생성 중',
-                              style: TextStyle(fontSize: 11, color: kSubText),
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (_aiGreetings.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          height: 86,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: _aiGreetings.length,
-                            separatorBuilder: (_, __) => const SizedBox(width: 8),
-                            itemBuilder: (context, idx) {
-                              final isSelected = _greetingIndex == idx;
-                              return GestureDetector(
-                                onTap: () => setState(() {
-                                  _greetingIndex = idx;
-                                  _description.text = _aiGreetings[idx];
-                                }),
-                                child: Container(
-                                  width: 240,
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? const Color(0xFFFFF8E7)
-                                        : kBg,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? const Color(0xFFFFB703)
-                                          : kLine,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _aiGreetings[idx],
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: _description,
-                        decoration: fieldDecoration('안내 메시지'),
-                        maxLines: 6,
-                        minLines: 4,
-                      ),
-                    ],
-                  ),
+                  child: _buildGreetingSection(_description),
                 ),
                 const SizedBox(height: 14),
                 // Step2 — 확인

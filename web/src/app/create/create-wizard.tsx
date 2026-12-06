@@ -47,20 +47,20 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const [greetingsLoading, setGreetingsLoading] = useState(false);
   const [greetingIndex, setGreetingIndex] = useState(-1);
   const formRef = useRef<HTMLFormElement>(null);
+  const fetchedFor = useRef("");
 
-  // 정보 입력 단계 진입 시 AI 추천 인사말 생성 (실패 시 기본 문구 유지)
+  // 테마·사진/정보 입력 단계에서 AI 추천 인사말 표시 — 카테고리별 1회만 생성
   useEffect(() => {
-    if (step !== 1) return;
+    if (step > 1) return;
+    const cat = category.replace(/^[^\w가-힣]+/, "");
+    if (fetchedFor.current === cat) return;
+    fetchedFor.current = cat;
     let cancelled = false;
     setGreetingsLoading(true);
     fetch("/api/generate-greeting", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        category: category.replace(/^[^\w가-힣]+/, ""),
-        style: "",
-        phrase: "",
-      }),
+      body: JSON.stringify({ category: cat, style: "", phrase: "" }),
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -119,6 +119,51 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     : ai
       ? "✨ AI 이미지"
       : "없음";
+
+  // AI 추천 인사말 카드 + 안내 메시지 입력란 — 두 단계 공용
+  function greetingSection() {
+    return (
+      <div>
+        <p className="mb-1 flex items-center gap-2 text-sm font-medium">
+          안내 메시지
+          <span className="text-xs font-normal text-neutral-400">
+            ✨ AI 추천 (탭하여 적용)
+            {greetingsLoading && " · 생성 중…"}
+          </span>
+        </p>
+        {greetings.length > 0 && (
+          <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+            {greetings.map((g, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  setGreetingIndex(i);
+                  setDescription(g);
+                }}
+                className={`w-60 shrink-0 rounded-lg border p-3 text-left text-xs leading-relaxed transition-colors ${
+                  greetingIndex === i
+                    ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-950"
+                    : "border-neutral-200 bg-neutral-50 hover:border-yellow-400 dark:border-neutral-800 dark:bg-neutral-900"
+                }`}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+        )}
+        <textarea
+          id="description"
+          name="description"
+          aria-label="안내 메시지"
+          rows={6}
+          className={input}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </div>
+    );
+  }
 
   function row(k: string, v: string) {
     return (
@@ -212,6 +257,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           <p className="text-xs text-neutral-400">
             사진 없이도 초대장을 만들 수 있습니다. 다음 단계에서 정보를 입력하세요.
           </p>
+          {greetingSection()}
         </div>
 
         {/* Step1 — 정보 입력 */}
@@ -243,45 +289,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               입력한 주소는 카카오지도와 자동링크 됩니다
             </p>
           </div>
-          <div>
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium">
-              안내 메시지
-              <span className="text-xs font-normal text-neutral-400">
-                ✨ AI 추천 (탭하여 적용)
-                {greetingsLoading && " · 생성 중…"}
-              </span>
-            </p>
-            {greetings.length > 0 && (
-              <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
-                {greetings.map((g, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => {
-                      setGreetingIndex(i);
-                      setDescription(g);
-                    }}
-                    className={`w-60 shrink-0 rounded-lg border p-3 text-left text-xs leading-relaxed transition-colors ${
-                      greetingIndex === i
-                        ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-950"
-                        : "border-neutral-200 bg-neutral-50 hover:border-yellow-400 dark:border-neutral-800 dark:bg-neutral-900"
-                    }`}
-                  >
-                    {g}
-                  </button>
-                ))}
-              </div>
-            )}
-            <textarea
-              id="description"
-              name="description"
-              aria-label="안내 메시지"
-              rows={6}
-              className={input}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
+          {greetingSection()}
         </div>
 
         {/* Step2 — 확인 */}
