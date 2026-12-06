@@ -804,42 +804,30 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         ),
                         const SizedBox(height: 10),
                         // 3줄 가로 스크롤 그리드 — AI 초대장 테마 단계와 동일 배치/크기
-                        // 스크롤바는 칩 아래 별도 줄에 표시
-                        Scrollbar(
-                          controller: _catScroll,
-                          thumbVisibility: true,
-                          child: SizedBox(
-                            height: 160,
-                            child: Column(
-                              children: [
-                                SizedBox(
-                                  height: 136,
-                                  child: GridView.count(
-                                    controller: _catScroll,
-                                    scrollDirection: Axis.horizontal,
-                                    crossAxisCount: 3,
-                                    mainAxisExtent: 124,
-                                    mainAxisSpacing: 8,
-                                    crossAxisSpacing: 8,
-                                    children: _categories.map((cat) {
-                                      final selected = _category == cat;
-                                      return Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: ChoiceChip(
-                                          label: Text(cat),
-                                          selected: selected,
-                                          selectedColor: kYellow.withValues(
-                                            alpha: 0.4,
-                                          ),
-                                          onSelected: (_) =>
-                                              _onCategorySelected(cat),
-                                        ),
-                                      );
-                                    }).toList(),
+                        SizedBox(
+                          height: 136,
+                          child: GridView.count(
+                            controller: _catScroll,
+                            scrollDirection: Axis.horizontal,
+                            crossAxisCount: 3,
+                            mainAxisExtent: 124,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            children: _categories.map((cat) {
+                              final selected = _category == cat;
+                              return Align(
+                                alignment: Alignment.centerLeft,
+                                child: ChoiceChip(
+                                  label: Text(cat),
+                                  selected: selected,
+                                  selectedColor: kYellow.withValues(
+                                    alpha: 0.4,
                                   ),
+                                  onSelected: (_) =>
+                                      _onCategorySelected(cat),
                                 ),
-                              ],
-                            ),
+                              );
+                            }).toList(),
                           ),
                         ),
                       ],
