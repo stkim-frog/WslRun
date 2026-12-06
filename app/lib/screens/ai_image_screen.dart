@@ -468,7 +468,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   }
 
   Widget _buildStepIndicator() {
-    final steps = ['1. 테마', '2. 분위기', '3. 정보 입력', '4. 시안 선택'];
+    final steps = ['1. 테마', '2. 정보 입력', '3. 시안 선택'];
     Widget stepItem(int index) {
       final isActive = index == _step;
       final isDone = index < _step;
@@ -504,17 +504,23 @@ class _AiImageScreenState extends State<AiImageScreen> {
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 24),
       child: Row(
         children: [
-          for (var i = 0; i < steps.length; i++) ...[
-            if (i > 0)
-              Expanded(
-                child: Container(
-                  height: 2,
-                  margin: const EdgeInsets.symmetric(horizontal: 8),
-                  color: _step >= i ? kYellowDark : kLine,
-                ),
-              ),
-            stepItem(i),
-          ],
+          stepItem(0),
+          Expanded(
+            child: Container(
+              height: 2,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              color: _step >= 1 ? kYellowDark : kLine,
+            ),
+          ),
+          stepItem(1),
+          Expanded(
+            child: Container(
+              height: 2,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              color: _step >= 2 ? kYellowDark : kLine,
+            ),
+          ),
+          stepItem(2),
         ],
       ),
     );
@@ -524,8 +530,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
     return SingleChildScrollView(
       child: switch (_step) {
         0 => _buildStep1(),
-        1 => _buildStepAtmosphere(),
-        2 => _buildStep2(),
+        1 => _buildStep2(),
         _ => _buildStep3(),
       },
     );
@@ -631,20 +636,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                     ))
                 .toList(),
         ),
-      ],
-    );
-  }
-
-  // 분위기 — 키워드 입력 전용 단계
-  Widget _buildStepAtmosphere() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          '어떤 분위기를 원하나요?',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 18),
         TextField(
           controller: _phrase,
           decoration: fieldDecoration(
@@ -653,11 +645,6 @@ class _AiImageScreenState extends State<AiImageScreen> {
           ),
           maxLength: 100,
           onChanged: (_) => setState(() {}),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          '쉼표로 여러 키워드를 입력하면 이미지에 함께 반영됩니다. 비워두면 선택한 모임 종류와 화풍만으로 생성됩니다.',
-          style: TextStyle(fontSize: 12, color: kSubText),
         ),
       ],
     );
@@ -960,7 +947,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   }
 
   Widget _buildBottomButtons() {
-    if (_step < 3) {
+    if (_step < 2) {
       return Row(
         children: [
           if (_step > 0)
@@ -982,11 +969,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                 setState(() => _message = null);
                 setState(() => _step++);
               },
-              child: Text(const [
-                '다음: 분위기',
-                '다음: 정보 입력',
-                '다음: 시안 선택',
-              ][_step]),
+              child: Text(_step == 0 ? '다음: 정보 입력' : 'AI 초대장 생성하기'),
             ),
           ),
         ],

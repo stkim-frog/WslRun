@@ -231,7 +231,7 @@ export function AiStudio() {
     <div className="flex flex-col gap-4">
       {/* 단계 표시 — 단계 사이 연결선 */}
       <div className="flex items-center px-1 text-base">
-        {["1. 테마", "2. 분위기", "3. 정보 입력", "4. 시안 선택"].map((label, i) => (
+        {["1. 테마", "2. 정보 입력", "3. 시안 선택"].map((label, i) => (
           <div key={label} className="contents">
             {i > 0 && (
               <div
@@ -301,14 +301,6 @@ export function AiStudio() {
           <div className="grid grid-cols-2 gap-2">
             {STYLES.map((s) => styleButton(s.value, s.label))}
           </div>
-        </div>
-      )}
-
-      {step === 1 && (
-        <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-          <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
-            어떤 분위기를 원하나요?
-          </p>
           <input
             value={phrase}
             onChange={(e) => setPhrase(e.target.value)}
@@ -316,14 +308,10 @@ export function AiStudio() {
             maxLength={100}
             className={input}
           />
-          <p className="mt-2 text-xs text-neutral-400">
-            쉼표로 여러 키워드를 입력하면 이미지에 함께 반영됩니다. 비워두면
-            선택한 모임 종류와 화풍만으로 생성됩니다.
-          </p>
         </div>
       )}
 
-      {step === 2 && (
+      {step === 1 && (
         <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             ✨ AI 추천 인사말 (탭하여 적용)
@@ -398,7 +386,7 @@ export function AiStudio() {
         </div>
       )}
 
-      {step === 3 && (
+      {step === 2 && (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
@@ -517,21 +505,17 @@ export function AiStudio() {
             이전
           </button>
         )}
-        {step < 3 ? (
+        {step < 2 ? (
           <button
             type="button"
             onClick={() => {
               setMessage(null);
-              if (step === 2 && !validateStep2()) return;
+              if (step === 1 && !validateStep2()) return;
               setStep((s) => s + 1);
             }}
             className="flex-1 rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900 disabled:opacity-50"
           >
-            {step === 0
-              ? "다음: 분위기"
-              : step === 1
-                ? "다음: 정보 입력"
-                : "다음: 시안 선택"}
+            {step === 0 ? "다음: 정보 입력" : "AI 초대장 생성하기"}
           </button>
         ) : (
           <button
