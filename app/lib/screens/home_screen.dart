@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
@@ -6,11 +8,10 @@ import 'privacy_screen.dart';
 // Warm Wood & Beige 팔레트 (v46)
 const _kBgWarm = Color(0xFFF5EFE2);
 const _kSubWarm = Color(0xFF8C7B66);
-const _kDotOffWarm = Color(0xFFD8C9B2);
 
 /// 홈 탭 — Apple Invites 스타일 다크 메인 화면 (05_Reference/초대장 메인화면)
 /// 폐쇄형 전환 — 공개 "다가오는 모임" 섹션 삭제, 히어로+캐러셀만 표시 (REQ-035)
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.refreshTick = 0, this.onOpenMenu});
 
   /// 값이 바뀌면 다가오는 모임을 다시 로드
@@ -20,8 +21,26 @@ class HomeScreen extends StatelessWidget {
   final void Function(int)? onOpenMenu;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
+  /// 카드 물결 애니메이션 — 3개 카드가 시차를 두고 위아래로 떠다님
+  late final AnimationController _float = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _float.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // 히어로 / 캐러셀 / 안내 링크 3개 섹션을 spaceBetween으로 분산 —
+    // 히어로 / 카드 메뉴 / 안내 링크 3개 섹션을 spaceBetween으로 분산 —
     // 콘텐츠가 화면보다 작으면 빈 공간이 균등하게 벌어지고, 크면 스크롤됨
     final hero = Column(
       children: [
@@ -87,14 +106,32 @@ class HomeScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     hero,
-                    // ── 기능 카드 메뉴 — 만들기 / AI / 목록 ──
-                    Row(
+                    // ── 기능 카드 메뉴 — 세로 배치, 그라데이션+플로팅 ──
+                    Column(
                       children: [
-                        _menuCard('📝', '만들기', 1),
-                        const SizedBox(width: 12),
-                        _menuCard('✨', 'AI', 2),
-                        const SizedBox(width: 12),
-                        _menuCard('📋', '목록', 3),
+                        _menuCard(
+                          '📝',
+                          '만들기',
+                          1,
+                          const [Color(0xFFFFD54F), Color(0xFFFF8F00)],
+                          0.0,
+                        ),
+                        const SizedBox(height: 14),
+                        _menuCard(
+                          '✨',
+                          'AI',
+                          2,
+                          const [Color(0xFF7E7CF4), Color(0xFF5B4FE9)],
+                          0.18,
+                        ),
+                        const SizedBox(height: 14),
+                        _menuCard(
+                          '📋',
+                          '목록',
+                          3,
+                          const [Color(0xFF26C6A0), Color(0xFF00897B)],
+                          0.36,
+                        ),
                       ],
                     ),
                     footer,
@@ -108,37 +145,68 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  /// 홈 메뉴 카드 — 이모지 + 라벨, 탭하면 onOpenMenu(index) 호출
-  Widget _menuCard(String emoji, String label, int index) {
-    return Expanded(
+  /// 홈 메뉴 카드 — 그라데이션 배경 + 입체 그림자 + 위아래 플로팅 애니메이션.
+  /// [phase] 0.0~1.0: 카드별 시차 (클수록 늦게 움직임)
+  Widget _menuCard(
+    String emoji,
+    String label,
+    int index,
+    List<Color> gradient,
+    double phase,
+  ) {
+    return AnimatedBuilder(
+      animation: _float,
+      builder: (context, child) {
+        // 시차 적용 — 각 카드가 전체 주기에서 서로 다른 위상으로 사인파 부유
+        final t = ((_float.value - phase) % 1.0 + 1.0) % 1.0;
+        final dy = 5 * math.sin(2 * math.pi * t);
+        return Transform.translate(
+          offset: Offset(0, dy),
+          child: child,
+        );
+      },
       child: InkWell(
-        onTap: () => onOpenMenu?.call(index),
-        borderRadius: BorderRadius.circular(16),
+        onTap: () => widget.onOpenMenu?.call(index),
+        borderRadius: BorderRadius.circular(18),
         child: Container(
-          height: 92,
+          width: double.infinity,
+          height: 84,
           decoration: BoxDecoration(
-            color: kCard,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _kDotOffWarm),
-            boxShadow: const [
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: gradient,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+            boxShadow: [
+              // 입체감 — 아래쪽 진한 그림자 + 부드러운 확산 그림자
               BoxShadow(
-                color: Colors.black12,
-                blurRadius: 8,
-                offset: Offset(0, 3),
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: 14,
+                offset: const Offset(0, 7),
+              ),
+              BoxShadow(
+                color: gradient.last.withValues(alpha: 0.45),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
-          child: Column(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 26)),
-              const SizedBox(height: 6),
+              Text(emoji, style: const TextStyle(fontSize: 30)),
+              const SizedBox(width: 14),
               Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 15,
+                style: TextStyle(
+                  fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: kInk,
+                  color: Colors.white,
+                  shadows: const [
+                    Shadow(color: Colors.black26, blurRadius: 4),
+                  ],
                 ),
               ),
             ],
