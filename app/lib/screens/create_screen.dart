@@ -102,7 +102,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     final now = DateTime.now();
     final picked = await showDialog<DateTime>(
       context: context,
-      builder: (_) => _DateTimePickerDialog(
+      builder: (_) => DateTimePickerDialog(
         initial: _eventAt ?? now.add(const Duration(days: 1)),
         firstDate: DateTime(now.year, now.month, now.day),
         lastDate: now.add(const Duration(days: 365)),
@@ -552,8 +552,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 }
 
 /// 일시 선택 단일 팝업 — 월력 + 시간 선택을 한 화면에 (웹 datetime-local 대응)
-class _DateTimePickerDialog extends StatefulWidget {
-  const _DateTimePickerDialog({
+class DateTimePickerDialog extends StatefulWidget {
+  const DateTimePickerDialog({
     required this.initial,
     required this.firstDate,
     required this.lastDate,
@@ -564,10 +564,10 @@ class _DateTimePickerDialog extends StatefulWidget {
   final DateTime lastDate;
 
   @override
-  State<_DateTimePickerDialog> createState() => _DateTimePickerDialogState();
+  State<DateTimePickerDialog> createState() => DateTimePickerDialogState();
 }
 
-class _DateTimePickerDialogState extends State<_DateTimePickerDialog> {
+class DateTimePickerDialogState extends State<DateTimePickerDialog> {
   static const _weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 
   late DateTime _selected;

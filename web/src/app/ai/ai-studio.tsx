@@ -1,22 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import {
+  RESPKEY_PENDING,
+  generateResponseKeyPair,
+} from "@/lib/resp-crypto";
 import { getBrowserSupabase } from "@/lib/browser-supabase";
+import { createInvitation } from "../actions";
 
-// AI 장소 이미지 스튜디오 — 테마+문구로 생성하고 갤러리(버킷 ai/ 폴더)에서
-// 이전 생성물을 골라 초대장에 사용. 생성 이미지는 공개 버킷 place-images/ai/.
+// AI 초대장 만들기 — 3단계 마법사 (앱 99_Template/AI.모바일 화면 시안과 동일 흐름)
+// Step1 모임 종류·화풍 선택 → Step2 AI 인사말·일시·정원·장소 입력 →
+// Step3 AI 시안 선택 → E2EE 초대장 생성. 생성 이미지는 공개 버킷 place-images/ai/.
 
 const BUCKET = "place-images";
 const AI_PREFIX = "ai/";
 
-const THEMES = [
-  { value: "warm", label: "따뜻한 모임" },
-  { value: "minimal", label: "미니멀" },
-  { value: "festive", label: "화려한 축제" },
-  { value: "dreamy", label: "감성적인" },
+const CATEGORIES = ["🎄 크리스마스", "🍻 팀 회식", "🥂 연말 파티", "🎂 생일 축하", "🏃 동호회 모임"];
+
+const STYLES = [
+  { value: "warm", label: "따뜻한 일러스트" },
+  { value: "minimal", label: "깔끔한 플랫" },
+  { value: "dreamy", label: "감성 수채화" },
   { value: "modern", label: "모던한 모임" },
+  { value: "festive", label: "화려한 축제" },
 ] as const;
+
+const GREETINGS = [
+  "올 한 해 고생 많으셨습니다. 따뜻한 자리에서 소중한 분들을 초대합니다.",
+  "맛있는 음식과 웃음이 가득한 시간, 함께해 주세요! 즐거운 자리 만들어요.",
+  "특별한 날, 소중한 분들과 뜻깊은 추억을 나누고자 정중히 초대합니다.",
+];
 
 const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900";
@@ -24,17 +37,32 @@ const input =
 interface GalleryItem {
   name: string;
   url: string;
-  createdAt: string;
 }
 
 export function AiStudio() {
-  const router = useRouter();
-  const [theme, setTheme] = useState<string>("warm");
+  const [step, setStep] = useState(0);
+  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [style, setStyle] = useState<string>("warm");
   const [phrase, setPhrase] = useState("");
+  const [greetingIndex, setGreetingIndex] = useState(0);
+
+  // Step2 입력값
   const [title, setTitle] = useState("");
+  const [eventAt, setEventAt] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const [placeName, setPlaceName] = useState("");
+  const [placeAddress, setPlaceAddress] = useState("");
+  const [placeUrl, setPlaceUrl] = useState("");
+  const [description, setDescription] = useState(GREETINGS[0]);
+
+  // Step3 — 시안 후보
+  const [candidates, setCandidates] = useState<string[]>([]);
+  const [selected, setSelected] = useState(-1);
   const [pending, setPending] = useState(false);
+  const [submitting, startSubmit] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [latest, setLatest] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [loadingGallery, setLoadingGallery] = useState(true);
 
@@ -52,31 +80,36 @@ export function AiStudio() {
         .map((f) => ({
           name: f.name,
           url: supabase.storage.from(BUCKET).getPublicUrl(`${AI_PREFIX}${f.name}`).data.publicUrl,
-          createdAt: f.created_at ?? "",
         }));
       setGallery(items);
     } catch {
-      // 목록 조회 실패는 무시 — 생성 기능은 그대로 사용 가능
+      // 목록 조회 실패는 무시
     } finally {
       setLoadingGallery(false);
     }
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 갤러리 1회 로드
     void loadGallery();
   }, [loadGallery]);
 
   async function generate() {
     setPending(true);
     setError(null);
-    setLatest(null);
     try {
+      const phraseParts = [
+        category.replace(/^[^\w가-힣]+/u, ""),
+        phrase.trim(),
+      ]
+        .filter(Boolean)
+        .join(", ");
       const res = await fetch("/api/generate-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          theme,
-          phrase: phrase.trim().slice(0, 100),
+          theme: style,
+          phrase: phraseParts.slice(0, 100),
           title: title.trim().slice(0, 60),
         }),
       });
@@ -85,7 +118,11 @@ export function AiStudio() {
         setError("이미지 생성에 실패했습니다. 잠시 후 다시 시도해주세요.");
         return;
       }
-      setLatest(data.url);
+      setCandidates((prev) => {
+        const next = [...prev, data.url!];
+        setSelected(next.length - 1);
+        return next;
+      });
       void loadGallery();
     } catch {
       setError("이미지 생성에 실패했습니다. 잠시 후 다시 시도해주세요.");
@@ -94,102 +131,341 @@ export function AiStudio() {
     }
   }
 
-  function useInInvitation(url: string) {
-    router.push(`/create?ai=${encodeURIComponent(url)}`);
+  function validateStep2(): boolean {
+    if (!title.trim()) return fail("모임 이름을 입력해주세요.");
+    if (!eventAt) return fail("일시를 선택해주세요.");
+    const n = Number(capacity);
+    if (!Number.isInteger(n) || n <= 0) return fail("정원을 입력해주세요.");
+    setMessage(null);
+    return true;
   }
+
+  function fail(msg: string): boolean {
+    setMessage(msg);
+    return false;
+  }
+
+  function submit() {
+    if (selected < 0 || selected >= candidates.length) {
+      setMessage("먼저 AI 이미지를 생성해주세요.");
+      return;
+    }
+    if (!validateStep2()) return;
+
+    startSubmit(async () => {
+      // 응답 E2EE 키쌍 — create 폼의 RespKeyField와 동일한 방식
+      let responsePubkey = "";
+      try {
+        const { privateJwk, publicB64 } = await generateResponseKeyPair();
+        window.localStorage.setItem(RESPKEY_PENDING, JSON.stringify(privateJwk));
+        responsePubkey = publicB64;
+      } catch {
+        // 키 생성 실패 시 필드 없이 제출 — 서버가 response_pubkey 없는 초대장 생성
+      }
+
+      const fd = new FormData();
+      fd.set("title", title.trim());
+      fd.set("event_at", new Date(eventAt).toISOString());
+      fd.set("capacity", capacity);
+      fd.set("description", description.trim());
+      fd.set("place_name", placeName.trim());
+      fd.set("place_address", placeAddress.trim());
+      fd.set("place_url", placeUrl.trim());
+      fd.set("ai_image_url", candidates[selected]);
+      if (responsePubkey) fd.set("response_pubkey", responsePubkey);
+
+      await createInvitation(fd);
+    });
+  }
+
+  const selectedUrl =
+    selected >= 0 && selected < candidates.length ? candidates[selected] : null;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-        <div className="mb-2 flex gap-2">
-          <select
-            value={theme}
-            onChange={(e) => setTheme(e.target.value)}
-            className={input}
-            aria-label="이미지 테마"
+      {/* 단계 표시 */}
+      <div className="flex justify-between px-1 text-xs">
+        {["1. 테마", "2. 정보 입력", "3. 시안 선택"].map((label, i) => (
+          <span
+            key={label}
+            className={
+              i === step
+                ? "font-bold text-neutral-900 dark:text-neutral-100"
+                : i < step
+                  ? "font-bold text-yellow-600"
+                  : "text-neutral-400"
+            }
           >
-            {THEMES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="모임 이름 (선택)"
-            maxLength={60}
-            className={`${input} flex-1`}
-          />
-        </div>
-        <input
-          value={phrase}
-          onChange={(e) => setPhrase(e.target.value)}
-          placeholder="분위기/장면 묘사 (선택, 예: 따뜻한 저녁 식사)"
-          maxLength={100}
-          className={`${input} mb-2`}
-        />
-        <button
-          type="button"
-          onClick={generate}
-          disabled={pending}
-          className="w-full rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900 disabled:opacity-50"
-        >
-          {pending ? "생성 중... (10~30초)" : "✨ AI 이미지 생성"}
-        </button>
-        {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
-        {latest && (
-          <div className="mt-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={latest}
-              alt="방금 생성된 이미지"
-              className="w-full rounded-md object-cover"
-            />
-            <button
-              type="button"
-              onClick={() => useInInvitation(latest)}
-              className="mt-2 w-full rounded-md bg-neutral-900 py-2 text-sm font-bold text-white dark:bg-neutral-100 dark:text-neutral-900"
-            >
-              이 이미지로 초대장 만들기
-            </button>
-          </div>
-        )}
+            {label}
+          </span>
+        ))}
       </div>
 
-      <div>
-        <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
-          생성된 이미지 ({gallery.length})
-        </p>
-        {loadingGallery ? (
-          <p className="text-xs text-neutral-500">불러오는 중...</p>
-        ) : gallery.length === 0 ? (
-          <p className="text-xs text-neutral-500">
-            아직 생성된 이미지가 없습니다.
+      {step === 0 && (
+        <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
+          <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+            어떤 모임인가요?
           </p>
-        ) : (
-          <div className="grid grid-cols-3 gap-2">
-            {gallery.map((item) => (
+          <div className="mb-4 flex flex-wrap gap-2">
+            {CATEGORIES.map((cat) => (
               <button
-                key={item.name}
+                key={cat}
                 type="button"
-                onClick={() => useInInvitation(item.url)}
-                className="group relative overflow-hidden rounded-md"
-                title="탭하면 초대장 만들기로 이동"
+                onClick={() => setCategory(cat)}
+                className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                  category === cat
+                    ? "bg-yellow-400 text-neutral-900"
+                    : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+                }`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.url}
-                  alt="AI 생성 이미지"
-                  loading="lazy"
-                  className="aspect-square w-full object-cover"
-                />
-                <span className="absolute inset-x-0 bottom-0 bg-black/50 py-1 text-[10px] font-bold text-white opacity-0 transition group-hover:opacity-100">
-                  초대장에 사용
-                </span>
+                {cat}
               </button>
             ))}
           </div>
+          <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+            원하는 AI 일러스트 화풍을 골라주세요
+          </p>
+          <div className="mb-4 grid grid-cols-2 gap-2">
+            {STYLES.map((s) => (
+              <button
+                key={s.value}
+                type="button"
+                onClick={() => setStyle(s.value)}
+                className={`rounded-md border px-3 py-3 text-sm ${
+                  style === s.value
+                    ? "border-yellow-500 bg-yellow-50 font-bold text-neutral-900 dark:bg-yellow-950/40 dark:text-neutral-100"
+                    : "border-neutral-200 text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <input
+            value={phrase}
+            onChange={(e) => setPhrase(e.target.value)}
+            placeholder="분위기 키워드 (선택, 예: 삼겹살, 불꽃놀이, 케이크)"
+            maxLength={100}
+            className={input}
+          />
+        </div>
+      )}
+
+      {step === 1 && (
+        <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
+          <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+            ✨ AI 추천 인사말 (탭하여 적용)
+          </p>
+          <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+            {GREETINGS.map((g, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  setGreetingIndex(i);
+                  setDescription(g);
+                }}
+                className={`w-56 shrink-0 rounded-md border p-3 text-left text-xs leading-relaxed ${
+                  greetingIndex === i
+                    ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-950/40"
+                    : "border-neutral-200 dark:border-neutral-700"
+                }`}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-col gap-2">
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="모임 이름 *"
+              maxLength={60}
+              className={input}
+            />
+            <input
+              type="datetime-local"
+              value={eventAt}
+              onChange={(e) => setEventAt(e.target.value)}
+              className={input}
+              aria-label="일시"
+            />
+            <input
+              value={capacity}
+              onChange={(e) => setCapacity(e.target.value)}
+              placeholder="정원 * (예: 5)"
+              inputMode="numeric"
+              className={input}
+            />
+            <input
+              value={placeName}
+              onChange={(e) => setPlaceName(e.target.value)}
+              placeholder="장소"
+              className={input}
+            />
+            <input
+              value={placeAddress}
+              onChange={(e) => setPlaceAddress(e.target.value)}
+              placeholder="주소 (카카오지도 자동링크)"
+              className={input}
+            />
+            <input
+              value={placeUrl}
+              onChange={(e) => setPlaceUrl(e.target.value)}
+              placeholder="홈페이지 링크 (선택)"
+              className={input}
+            />
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="안내 메시지"
+              rows={3}
+              className={input}
+            />
+          </div>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+              생성된 AI 초대장 시안
+            </p>
+            <button
+              type="button"
+              onClick={generate}
+              disabled={pending}
+              className="text-xs font-bold text-neutral-600 disabled:opacity-50 dark:text-neutral-300"
+            >
+              {pending ? "생성 중..." : "↻ 다시 생성"}
+            </button>
+          </div>
+
+          {pending && candidates.length === 0 && (
+            <div className="flex h-48 items-center justify-center rounded-md bg-neutral-100 dark:bg-neutral-800">
+              <p className="text-xs text-neutral-500">AI가 이미지를 그리고 있습니다...</p>
+            </div>
+          )}
+
+          {!pending && candidates.length === 0 && (
+            <div className="flex h-48 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-neutral-300 text-center dark:border-neutral-700">
+              <p className="text-xs text-neutral-500">
+                아직 생성된 시안이 없습니다.
+                <br />
+                &quot;다시 생성&quot;을 눌러 이미지를 만들어주세요.
+              </p>
+              <button
+                type="button"
+                onClick={generate}
+                className="rounded-md bg-yellow-400 px-4 py-2 text-xs font-bold text-neutral-900"
+              >
+                ✨ 첫 시안 만들기
+              </button>
+            </div>
+          )}
+
+          {selectedUrl && (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={selectedUrl}
+                alt="선택된 AI 시안"
+                className="w-full rounded-md object-cover"
+              />
+              {candidates.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {candidates.map((url, i) => (
+                    <button
+                      key={url}
+                      type="button"
+                      onClick={() => setSelected(i)}
+                      className={`h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 ${
+                        i === selected ? "border-yellow-500" : "border-transparent"
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt={`시안 ${i + 1}`} className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {error && <p className="text-xs text-red-600">{error}</p>}
+
+          <div className="flex items-start gap-2 rounded-md border border-blue-200 bg-blue-50 p-3 dark:border-blue-900 dark:bg-blue-950/40">
+            <span className="text-sm">🔒</span>
+            <p className="text-xs leading-relaxed text-blue-900 dark:text-blue-200">
+              [종단간 암호화 - E2EE] 기술로 서버 관리자도 볼 수 없어요. 안전하게 보호됩니다.
+            </p>
+          </div>
+
+          {!loadingGallery && gallery.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-bold text-neutral-600 dark:text-neutral-300">
+                이전에 만든 이미지
+              </p>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {gallery.map((item) => (
+                  <button
+                    key={item.name}
+                    type="button"
+                    onClick={() => {
+                      setCandidates((prev) => {
+                        const next = [...prev, item.url];
+                        setSelected(next.length - 1);
+                        return next;
+                      });
+                    }}
+                    className="h-16 w-16 shrink-0 overflow-hidden rounded-md"
+                    title="시안으로 추가"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={item.url} alt="이전 생성 이미지" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {message && <p className="text-xs text-red-600">{message}</p>}
+
+      {/* 하단 네비게이션 */}
+      <div className="flex gap-2">
+        {step > 0 && (
+          <button
+            type="button"
+            onClick={() => setStep((s) => s - 1)}
+            className="rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 dark:border-neutral-700 dark:text-neutral-200"
+          >
+            이전
+          </button>
+        )}
+        {step < 2 ? (
+          <button
+            type="button"
+            onClick={() => {
+              setMessage(null);
+              if (step === 1 && !validateStep2()) return;
+              setStep((s) => s + 1);
+            }}
+            className="flex-1 rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900 disabled:opacity-50"
+          >
+            {step === 0 ? "다음: 정보 입력" : "AI 초대장 생성하기"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={submitting}
+            className="flex-[3] rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900 disabled:opacity-50"
+          >
+            {submitting ? "생성 중..." : "💬 초대장 만들기"}
+          </button>
         )}
       </div>
     </div>

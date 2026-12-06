@@ -65,8 +65,6 @@ class _MainShellState extends State<MainShell> {
   int _tab = 0;
   int _listTick = 0;
   int _homeTick = 0;
-  // AI 탭에서 선택한 이미지 → 만들기 탭으로 1회 전달
-  String? _pendingAiImageUrl;
 
   void _goTab(int i) {
     setState(() {
@@ -85,17 +83,8 @@ class _MainShellState extends State<MainShell> {
         index: _tab,
         children: [
           HomeScreen(refreshTick: _homeTick),
-          CreateInvitationScreen(
-            externalImageUrl: _pendingAiImageUrl,
-            onExternalImageConsumed: () =>
-                setState(() => _pendingAiImageUrl = null),
-          ),
-          AiImageScreen(
-            onUse: (url) {
-              setState(() => _pendingAiImageUrl = url);
-              _goTab(1);
-            },
-          ),
+          const CreateInvitationScreen(),
+          const AiImageScreen(),
           InvitationListScreen(refreshTick: _listTick),
         ],
       ),
