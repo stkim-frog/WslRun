@@ -114,7 +114,20 @@ void _drawTextLine(
     tp.dispose();
   }
 
-  draw(0x4D000000, 1.5, 2); // 그림자
+  // 외곽선 — 밝은 배경에서도 보이도록 8방향 어두운 외곽선 처리 후 흰색 본문
+  const outlineOffsets = [
+    Offset(2, 0),
+    Offset(-2, 0),
+    Offset(0, 2),
+    Offset(0, -2),
+    Offset(1.4, 1.4),
+    Offset(-1.4, -1.4),
+    Offset(1.4, -1.4),
+    Offset(-1.4, 1.4),
+  ];
+  for (final o in outlineOffsets) {
+    draw(0x80000000, o.dx, o.dy); // 외곽선 (검정 50%)
+  }
   final a = (alpha * 255).round();
   draw(0xFFFFFF | (a << 24), 0, 0); // 본문
 }

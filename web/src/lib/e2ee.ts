@@ -121,15 +121,27 @@ function drawWatermark(
   ctx.translate(w - WATERMARK_REF_WIDTH * scale, h - WATERMARK_REF_HEIGHT * scale);
   ctx.scale(scale, scale);
   ctx.textBaseline = "alphabetic";
-  ctx.shadowColor = "rgba(0,0,0,0.3)";
-  ctx.shadowBlur = 3;
-  ctx.shadowOffsetY = 1.5;
+  // 그림자 대신 8방향 외곽선 — 밝은 배경에서도 워터마크가 보이도록
+  ctx.shadowColor = "transparent";
+  const OUTLINE = "rgba(0,0,0,0.55)";
+  const OFFSETS: ReadonlyArray<readonly [number, number]> = [
+    [2, 0], [-2, 0], [0, 2], [0, -2],
+    [1.4, 1.4], [-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4],
+  ];
+  const stroke = (text: string, x: number, y: number) => {
+    ctx.fillStyle = OUTLINE;
+    for (const [dx, dy] of OFFSETS) ctx.fillText(text, x + dx, y + dy);
+  };
+  const fill = (text: string, x: number, y: number, alpha: number) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.globalAlpha = alpha;
+    ctx.fillText(text, x, y);
+  };
 
   ctx.textAlign = "center";
   ctx.font = `${L.scriptSize}px "${WM_SCRIPT_FONT}"`;
-  ctx.fillStyle = "#ffffff";
-  ctx.globalAlpha = 0.8;
-  ctx.fillText("PHOTOGRAPH", L.scriptCenterX, L.scriptBaselineY);
+  stroke("PHOTOGRAPH", L.scriptCenterX, L.scriptBaselineY);
+  fill("PHOTOGRAPH", L.scriptCenterX, L.scriptBaselineY, 0.8);
 
   ctx.textAlign = "right";
   let size = penFontSize(t);
@@ -142,8 +154,8 @@ function drawWatermark(
     size -= 2;
     ctx.font = `${size}px "${WM_PEN_FONT}"`;
   }
-  ctx.globalAlpha = 0.82;
-  ctx.fillText(t, L.penRightX, L.penBaselineY);
+  stroke(t, L.penRightX, L.penBaselineY);
+  fill(t, L.penRightX, L.penBaselineY, 0.82);
 
   ctx.restore();
 }

@@ -90,11 +90,22 @@ export async function buildWatermarkSvg(title: string): Promise<string> {
   );
   const penD = anchoredPath(pen, t, size, L.penRightX, L.penBaselineY, "end");
 
+  // 밝은 배경에서도 보이도록 8방향 외곽선(path 다중 오프셋) + 흰색 본문
+  const OUTLINE: ReadonlyArray<readonly [number, number]> = [
+    [2, 0], [-2, 0], [0, 2], [0, -2],
+    [1.4, 1.4], [-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4],
+  ];
+  const outlinePaths = (d: string) =>
+    OUTLINE.map(
+      ([dx, dy]) =>
+        `<path d="${d}" transform="translate(${dx} ${dy})" fill="#000000" fill-opacity="0.55"/>`,
+    ).join("");
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WATERMARK_REF_WIDTH}" height="${WATERMARK_REF_HEIGHT}" viewBox="0 0 ${WATERMARK_REF_WIDTH} ${WATERMARK_REF_HEIGHT}">
 <g>
-<path d="${scriptD}" transform="translate(1.5 2)" fill="#000000" fill-opacity="0.28"/>
+${outlinePaths(scriptD)}
+${outlinePaths(penD)}
 <path d="${scriptD}" fill="#ffffff" fill-opacity="0.8"/>
-<path d="${penD}" transform="translate(1.5 2)" fill="#000000" fill-opacity="0.3"/>
 <path d="${penD}" fill="#ffffff" fill-opacity="0.82"/>
 </g>
 </svg>`;
