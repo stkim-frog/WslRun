@@ -555,6 +555,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
         child: Text(
           '${star ? '⭐ ' : ''}${_styles[key] ?? key}',
           style: TextStyle(
+            fontSize: 13,
             fontWeight: selected ? FontWeight.bold : FontWeight.normal,
             color: selected ? kInk : kText,
           ),
@@ -627,7 +628,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: 2.6,
+          childAspectRatio: 3.4,
             children: _styles.entries
                 .map((e) => Align(
                       alignment: Alignment.centerLeft,

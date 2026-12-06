@@ -216,7 +216,7 @@ export function AiStudio() {
         key={value}
         type="button"
         onClick={() => setStyle(value)}
-        className={`rounded-md border px-3 py-3 text-sm ${
+        className={`rounded-md border px-2 py-1.5 text-xs ${
           isSelected
             ? "border-yellow-500 bg-yellow-50 font-bold text-neutral-900 dark:bg-yellow-950/40 dark:text-neutral-100"
             : "border-neutral-200 text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
