@@ -73,12 +73,94 @@ class _AiImageScreenState extends State<AiImageScreen> {
     '📚 독서모임': ['line', 'sketch', 'papercut'],
   };
 
-  // Step2 — AI 추천 인사말 (탭하면 안내 메시지에 적용)
-  static const _greetings = [
-    '올 한 해 고생 많으셨습니다. 따뜻한 자리에서 소중한 분들을 초대합니다.',
-    '맛있는 음식과 웃음이 가득한 시간, 함께해 주세요! 즐거운 자리 만들어요.',
-    '특별한 날, 소중한 분들과 뜻깊은 추억을 나누고자 정중히 초대합니다.',
-  ];
+  // Step2 — 카테고리/키워드에 맞춘 AI 추천 인사말 (탭하면 안내 메시지에 적용)
+  static const _greetingTemplates = {
+    '🎄 크리스마스': [
+      '올해도 따뜻한 크리스마스가 될 수 있도록, 소중한 분들을 초대합니다.',
+      '트리 아래에서 소중한 사람들과 잊지 못할 추억을 만들어요.',
+      '눈 내리는 겨울밤, 함께 모여 따뜻한 시간을 보내요.',
+    ],
+    '🍻 팀 회식': [
+      '올해도 수고 많으셨습니다. 팀원들과 편안한 회식 자리를 마련했어요.',
+      '고된 일상 뒤, 맛있는 음식과 함께하는 팀의 시간이 될 거예요.',
+      '함께 웃고 이야기 나눌 즐거운 회식에 초대합니다.',
+    ],
+    '🥂 연말 파티': [
+      '한 해를 마무리하는 특별한 파티에 초대합니다.',
+      '올해의 감사를 담아, 함께 잊지 못할 밤을 준비했어요.',
+      '떠나는 해를 빛내줄 파티, 함께해 주세요.',
+    ],
+    '🎂 생일 축하': [
+      '생일을 진심으로 축하합니다! 소중한 분들과 함께 기뻐하고 싶어요.',
+      '케이크 자르고 소원 빌 시간, 함께해 주세요.',
+      '특별한 날을 함께 축하해 줄 소중한 분들을 초대합니다.',
+    ],
+    '🏃 동호회 모임': [
+      '좋아하는 것을 함께 나누는 모임에 초대합니다.',
+      '함께 운동하고 이야기 나눌 즐거운 시간이에요.',
+      '같은 취향을 가진 분들과의 만남, 기대됩니다.',
+    ],
+    '🍱 소풍/피크닉': [
+      '잔디 위에서 맛있는 음식과 웃음 가득한 소풍이에요.',
+      '도시를 벗어나 특별한 하루, 함께 떠나요.',
+      '맑은 날씨 아래 함께하는 피크닉, 초대합니다.',
+    ],
+    '⛺ 캠핑': [
+      '별이 쏟아지는 밤, 모닥불 앞에서 소중한 추억을 만들어요.',
+      '숲속에서 보내는 특별한 캠핑, 함께해 주세요.',
+      '자연 속에서 함께하는 캠핑의 즐거움에 초대합니다.',
+    ],
+    '🥾 등산/트레킹': [
+      '함께 정상까지 오르는 즐거운 시간이 될 거예요.',
+      '좋은 공기와 멋진 전망, 함께 누려요.',
+      '함께 걷는 즐거움, 산행 모임에 초대합니다.',
+    ],
+    '🎬 영화 감상': [
+      '좋은 영화와 좋은 사람들, 함께 관람 모임에 초대합니다.',
+      '스크린 앞에서 즐거운 시간 보내요.',
+      '함께 감상하고 이야기 나누는 영화의 밤이에요.',
+    ],
+    '🎲 보드게임': [
+      '보드게임 한 판 어때요? 즐거운 게임의 밤에 초대합니다.',
+      '함께 웃고 경쟁하는 재미있는 시간이에요.',
+      '게임으로 시작되는 즐거운 모임, 함께해요.',
+    ],
+    '☕ 브런치/카페': [
+      '맛있는 브런치와 좋은 대화, 여유로운 시간을 함께해요.',
+      '따뜻한 카페에서 소중한 분들과 여유를 즐겨요.',
+      '느긋한 오후, 맛있는 음식과 함께해요.',
+    ],
+    '⚽ 운동/스포츠': [
+      '함께 땀 흘리고 즐기는 스포츠 모임에 초대합니다.',
+      '팀워크가 빛나는 즐거운 시간, 함께해요.',
+      '함께 운동하며 보내는 활기찬 시간이에요.',
+    ],
+    '🎨 전시회/공연': [
+      '좋은 작품과 공연을 함께 감상하는 시간을 마련했어요.',
+      '예술과 문화의 즐거움, 함께 나눠요.',
+      '감성적인 시간을 함께할 분들을 초대합니다.',
+    ],
+    '🏖️ 당일치기': [
+      '도시를 벗어나 당일치기 여행, 함께 떠나요.',
+      '가까운 곳에서 특별한 하루를 보내요.',
+      '함께 떠나는 짧고 즐거운 여행에 초대합니다.',
+    ],
+    '📚 독서모임': [
+      '좋은 책과 깊은 대화, 독서모임에 초대합니다.',
+      '함께 읽고 나누는 지적인 시간이 될 거예요.',
+      '책 이야기로 시작되는 따뜻한 모임이에요.',
+    ],
+  };
+
+  // 카테고리 템플릿 + 키워드 변형으로 추천 인사말 3종 생성
+  List<String> _greetingList() {
+    final base =
+        _greetingTemplates[_category] ?? _greetingTemplates.values.first;
+    final kw = _phrase.text.trim();
+    if (kw.isEmpty) return base;
+    final short = kw.length > 20 ? '${kw.substring(0, 20)}…' : kw;
+    return [base[0], '‘$short’ — 이런 분위기의 자리를 마련했어요. 함께해 주세요!', base[2]];
+  }
 
   int _step = 0;
   String _category = _categories.first;
@@ -111,7 +193,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   @override
   void initState() {
     super.initState();
-    _description.text = _greetings.first;
+    _description.text = _greetingList().first;
     _loadGallery();
   }
 
@@ -713,6 +795,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
 
   // Step2 — AI 인사말 추천 + 제목/일시/정원/장소/안내 메시지
   Widget _buildStep2() {
+    final greetings = _greetingList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -725,14 +808,14 @@ class _AiImageScreenState extends State<AiImageScreen> {
           height: 86,
           child: PageView.builder(
             controller: PageController(viewportFraction: 0.9),
-            itemCount: _greetings.length,
+            itemCount: greetings.length,
             onPageChanged: (idx) => setState(() => _greetingIndex = idx),
             itemBuilder: (context, idx) {
               final isSelected = _greetingIndex == idx;
               return GestureDetector(
                 onTap: () => setState(() {
                   _greetingIndex = idx;
-                  _description.text = _greetings[idx];
+                  _description.text = greetings[idx];
                 }),
                 child: Container(
                   margin: const EdgeInsets.only(right: 10),
@@ -746,7 +829,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                     ),
                   ),
                   child: Text(
-                    _greetings[idx],
+                    greetings[idx],
                     style: const TextStyle(fontSize: 13, height: 1.35),
                   ),
                 ),
