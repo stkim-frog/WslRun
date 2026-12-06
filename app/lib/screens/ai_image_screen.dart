@@ -152,8 +152,9 @@ class _AiImageScreenState extends State<AiImageScreen> {
     ],
   };
 
-  // 카테고리 템플릿 + 키워드 변형으로 추천 인사말 3종 생성
+  // 카테고리 템플릿 + 키워드 변형으로 추천 인사말 3종 생성 (AI 생성 실패 시 폴백)
   List<String> _greetingList() {
+    if (_aiGreetings.isNotEmpty) return _aiGreetings;
     final base =
         _greetingTemplates[_category] ?? _greetingTemplates.values.first;
     final kw = _phrase.text.trim();
@@ -162,11 +163,53 @@ class _AiImageScreenState extends State<AiImageScreen> {
     return [base[0], '‘$short’ — 이런 분위기의 자리를 마련했어요. 함께해 주세요!', base[2]];
   }
 
+  /// AI 인사말 생성 — /api/generate-greeting (Cloudflare Workers AI)
+  /// 실패 시 템플릿 폴백을 그대로 사용한다.
+  Future<void> _loadGreetings() async {
+    setState(() => _greetingsLoading = true);
+    try {
+      final client = HttpClient();
+      final req = await client.postUrl(
+        Uri.parse('$siteUrl/api/generate-greeting'),
+      );
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode({
+          'category': _category.replaceAll(RegExp(r'^[^\w가-힣]+'), ''),
+          'style': _styles[_style] ?? _style,
+          'phrase': _phrase.text.trim(),
+        }),
+      );
+      final res = await req.close().timeout(const Duration(seconds: 30));
+      final body = await utf8.decoder.bind(res).join();
+      client.close();
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      if (!mounted) return;
+      if (data['ok'] == true && data['greetings'] is List) {
+        final list = (data['greetings'] as List)
+            .whereType<String>()
+            .toList();
+        if (list.isNotEmpty) {
+          setState(() {
+            _aiGreetings = list;
+            _greetingIndex = 0;
+          });
+        }
+      }
+    } catch (_) {
+      // 실패 시 템플릿 유지
+    } finally {
+      if (mounted) setState(() => _greetingsLoading = false);
+    }
+  }
+
   int _step = 0;
   String _category = _categories.first;
   String _style = 'warm';
   int _greetingIndex = 0;
   bool _showAllStyles = false;
+  List<String> _aiGreetings = [];
+  bool _greetingsLoading = false;
 
   // Step2 입력값
   final _title = TextEditingController();
@@ -799,9 +842,23 @@ class _AiImageScreenState extends State<AiImageScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          '✨ AI 추천 인사말 (탭하여 적용)',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        Row(
+          children: [
+            const Text(
+              '✨ AI 추천 인사말 (탭하여 적용)',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            ),
+            if (_greetingsLoading) ...[
+              const SizedBox(width: 8),
+              const SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 4),
+              const Text('AI 생성 중', style: TextStyle(fontSize: 11, color: kSubText)),
+            ],
+          ],
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -1111,6 +1168,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
               style: primaryButtonStyle(),
               onPressed: () {
                 setState(() => _message = null);
+                if (_step == 1) _loadGreetings();
                 setState(() => _step++);
               },
               child: Text(_step == 0 ? '다음: 정보 입력' : 'AI 초대장 생성하기'),

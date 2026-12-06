@@ -1,0 +1,102 @@
+import { NextRequest, NextResponse } from "next/server";
+
+// Workers AI 텍스트 모델 — 키: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN
+const CF_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+
+const MAX_FIELD = 100;
+
+export async function POST(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as {
+    category?: string;
+    style?: string;
+    phrase?: string;
+  } | null;
+
+  const category = (typeof body?.category === "string" ? body.category : "")
+    .trim()
+    .slice(0, MAX_FIELD);
+  if (!category) {
+    return NextResponse.json({ ok: false, reason: "invalid" });
+  }
+  const style = (typeof body?.style === "string" ? body.style : "")
+    .trim()
+    .slice(0, MAX_FIELD);
+  const phrase = (typeof body?.phrase === "string" ? body.phrase : "")
+    .trim()
+    .slice(0, MAX_FIELD);
+
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !apiToken) {
+    return NextResponse.json({ ok: false, reason: "unavailable" });
+  }
+
+  const prompt = [
+    "당신은 오프라인 모임 초대장의 안내 인사말 작성가입니다.",
+    "조건:",
+    "- 한국어 존댓말, 따뜻하고 정중한 톤",
+    "- 각 문구 1~2문장, 60자 이내",
+    "- 인사말 본문만 JSON 문자열 배열 3개로 출력 (다른 텍스트/마크다운 금지)",
+    `- 모임 종류: ${category}`,
+    style ? `- desired illustration style: ${style}` : "",
+    phrase ? `- 분위기 키워드: ${phrase}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  try {
+    const res = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiToken}`,
+        },
+        body: JSON.stringify({
+          messages: [
+            {
+              role: "user",
+              content: prompt,
+            },
+          ],
+          max_tokens: 400,
+        }),
+      },
+    );
+
+    if (!res.ok) {
+      return NextResponse.json({ ok: false, reason: "generate" });
+    }
+
+    const data = (await res.json()) as {
+      result?: { response?: string };
+      success?: boolean;
+    };
+    const text = data.result?.response ?? "";
+    if (!data.success || !text) {
+      return NextResponse.json({ ok: false, reason: "generate" });
+    }
+
+    // JSON 배열 추출 — 모델이 코드블록/설명을 붙여도 배열 부분만 파싱
+    const match = text.match(/\[[\s\S]*\]/);
+    if (!match) {
+      return NextResponse.json({ ok: false, reason: "parse" });
+    }
+    const parsed = JSON.parse(match[0]) as unknown;
+    const greetings = Array.isArray(parsed)
+      ? parsed
+          .filter((s): s is string => typeof s === "string")
+          .map((s) => s.trim())
+          .filter((s) => s.length >= 5 && s.length <= 120)
+          .slice(0, 3)
+      : [];
+    if (greetings.length === 0) {
+      return NextResponse.json({ ok: false, reason: "parse" });
+    }
+
+    return NextResponse.json({ ok: true, greetings });
+  } catch {
+    return NextResponse.json({ ok: false, reason: "error" });
+  }
+}

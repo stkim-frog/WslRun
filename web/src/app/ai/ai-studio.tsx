@@ -185,6 +185,8 @@ export function AiStudio() {
 
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [loadingGallery, setLoadingGallery] = useState(true);
+  const [aiGreetings, setAiGreetings] = useState<string[]>([]);
+  const [greetingsLoading, setGreetingsLoading] = useState(false);
 
   const loadGallery = useCallback(async () => {
     try {
@@ -213,6 +215,42 @@ export function AiStudio() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 갤러리 1회 로드
     void loadGallery();
   }, [loadGallery]);
+
+  // 정보 입력(step 1) 진입 시 AI 인사말 생성 — 실패 시 템플릿 폴백
+  useEffect(() => {
+    if (step !== 1) return;
+    let cancelled = false;
+    setGreetingsLoading(true);
+    fetch("/api/generate-greeting", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        category: category.replace(/^[^\w가-힣]+/u, ""),
+        style: STYLES.find((s) => s.value === style)?.label ?? style,
+        phrase: phrase.trim(),
+      }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.ok === true && Array.isArray(data.greetings)) {
+          const list = (data.greetings as unknown[]).filter(
+            (s): s is string => typeof s === "string",
+          );
+          if (list.length > 0) {
+            setAiGreetings(list);
+            setGreetingIndex(0);
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setGreetingsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, category, style, phrase]);
 
   async function generate() {
     setPending(true);
@@ -417,11 +455,17 @@ export function AiStudio() {
 
       {step === 1 && (
         <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-          <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+          <p className="mb-2 flex items-center gap-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             ✨ AI 추천 인사말 (탭하여 적용)
+            {greetingsLoading && (
+              <span className="flex items-center gap-1 text-xs font-normal text-neutral-400">
+                <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-neutral-300 border-t-yellow-500" />
+                AI 생성 중
+              </span>
+            )}
           </p>
           <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-            {greetingList(category, phrase).map((g, i) => (
+            {(aiGreetings.length > 0 ? aiGreetings : greetingList(category, phrase)).map((g, i) => (
               <button
                 key={i}
                 type="button"
