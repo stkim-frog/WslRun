@@ -411,7 +411,7 @@ export function AiStudio() {
     <div className="flex flex-col gap-4">
       {/* 단계 표시 — 단계 사이 연결선 */}
       <div className="flex items-center px-1 text-base">
-        {["테마", "정보입력", "시안선택"].map((label, i) => (
+        {["테마", "정보입력", "확인"].map((label, i) => (
           <div key={label} className="contents">
             {i > 0 && (
               <div
