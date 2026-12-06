@@ -102,6 +102,15 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     '☕ 브런치/카페', '⚽ 운동/스포츠', '🎨 전시회/공연', '🏖️ 당일치기', '📚 독서모임',
   ];
   String _category = _categories.first;
+  // 사진 미첨부 시 보여줄 AI 일러스트 샘플 (카테고리 인덱스로 순환)
+  static const _sampleImages = [
+    'assets/samples/sample_1.webp',
+    'assets/samples/sample_2.webp',
+    'assets/samples/sample_3.webp',
+    'assets/samples/sample_4.webp',
+    'assets/samples/sample_5.webp',
+    'assets/samples/sample_6.webp',
+  ];
   List<String> _aiGreetings = [];
   bool _greetingsLoading = false;
   int _greetingIndex = -1;
@@ -722,7 +731,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          '🧩 테마 — 어떤 모임인가요?',
+                          '🧩 어떤 모임인가요?',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -864,7 +873,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                 const Text(
-                  '🖼️ 사진 — 모임 장소 사진을 올려주세요 (선택)',
+                  '🖼️ 사진을 올려주세요 (선택)',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
                 const SizedBox(height: 10),
@@ -974,7 +983,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     color: kSubText,
                   ),
                   label: Text(
-                    _image == null ? '장소 사진' : '사진 변경',
+                    _image == null ? '사진' : '사진 변경',
                     style: const TextStyle(color: kText, fontSize: 15),
                   ),
                   style: OutlinedButton.styleFrom(
@@ -996,6 +1005,26 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       width: double.infinity,
                       fit: BoxFit.cover,
                     ),
+                  ),
+                ],
+                // 사진 미첨부 시 — 카테고리별 AI 일러스트 샘플을 초대장 미리보기로 표시
+                if (_imageBytes == null && _aiImageUrl == null) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(kRadiusField),
+                    child: Image.asset(
+                      _sampleImages[
+                          _categories.indexOf(_category) %
+                              _sampleImages.length],
+                      height: 140,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    '사진이 없으면 AI가 생성한 일러스트가 초대장에 표시됩니다.',
+                    style: TextStyle(color: kSubText, fontSize: 12),
                   ),
                 ],
                 if (_aiImageUrl != null && _imageBytes == null) ...[

@@ -246,7 +246,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           {/* 테마 블록 — 2줄 가로 스크롤 */}
           <div className="rounded-lg border border-neutral-200 p-3.5 dark:border-neutral-800">
             <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
-              🧩 테마 — 어떤 모임인가요?
+              🧩 어떤 모임인가요?
             </p>
             <div className="flex gap-2 overflow-x-auto pb-1">
               {Array.from({ length: Math.ceil(CATEGORIES.length / 2) }, (_, i) => (
@@ -277,7 +277,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           {/* 사진 블록 */}
           <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-3.5 dark:border-neutral-800">
             <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
-              🖼️ 사진 — 모임 장소 사진을 올려주세요 (선택)
+              🖼️ 사진을 올려주세요 (선택)
             </p>
           {ai && (
             <>
@@ -293,6 +293,20 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             onModeChange={setImageMode}
             onFileChange={setImageFile}
           />
+          {!imageFile && !ai && (
+            <>
+              {/* 사진 미첨부 시 — 카테고리별 AI 일러스트 샘플 미리보기 */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/samples/sample_${(CATEGORIES.indexOf(category) % 6) + 1}.webp`}
+                alt="AI 일러스트 미리보기"
+                className="h-36 w-full rounded-lg object-cover"
+              />
+              <p className="text-xs text-neutral-400">
+                사진이 없으면 AI가 생성한 일러스트가 초대장에 표시됩니다.
+              </p>
+            </>
+          )}
           <p className="text-xs text-neutral-400">
             사진 없이도 초대장을 만들 수 있습니다. 다음 단계에서 정보를 입력하세요.
           </p>
