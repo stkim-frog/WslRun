@@ -53,7 +53,7 @@ class WslRunApp extends StatelessWidget {
   }
 }
 
-/// 하단 탭 셸 — 홈 / 추가하기 / 초대장 리스트 (05_App_UX_Design §3)
+/// 홈 단일 화면 셸 — 하단 탭 없이 홈에서 카드로 각 화면 진입 (v95~)
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -62,62 +62,32 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _tab = 0;
-  int _listTick = 0;
   int _homeTick = 0;
 
-  void _goTab(int i) {
-    setState(() {
-      _tab = i;
-      // 탭 진입 시마다 재조회 — 생성/응답 후 최신 상태 반영
-      // (0=홈, 1=만들기, 2=AI, 3=목록)
-      if (i == 3) _listTick++;
-      if (i == 0) _homeTick++;
-    });
+  /// 홈 카드 메뉴 — 1: 만들기 / 2: AI / 3: 목록
+  /// 각 화면을 뒤로가기 가능한 독립 페이지로 push, 복귀 시 홈 갱신
+  void _openMenu(int i) {
+    final (screen, title) = switch (i) {
+      1 => (const CreateInvitationScreen(), '초대장 만들기'),
+      2 => (const AiImageScreen(), 'AI 초대장'),
+      _ => (InvitationListScreen(refreshTick: 0), '초대장 목록'),
+    };
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => Scaffold(
+              appBar: AppBar(title: Text(title)),
+              body: screen,
+            ),
+          ),
+        )
+        .then((_) => setState(() => _homeTick++));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          HomeScreen(refreshTick: _homeTick),
-          const CreateInvitationScreen(),
-          const AiImageScreen(),
-          InvitationListScreen(refreshTick: _listTick),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        // 높이 축소 — 홈 화면 하단 개인정보 안내 링크가 첫 화면에 보이도록 (REQ-042)
-        height: 58,
-        selectedIndex: _tab,
-        onDestinationSelected: _goTab,
-        backgroundColor: kCard,
-        indicatorColor: kYellow.withValues(alpha: 0.4),
-        destinations: const [
-          NavigationDestination(
-            icon: Text('🏠', style: TextStyle(fontSize: 20)),
-            selectedIcon: Text('🏠', style: TextStyle(fontSize: 20)),
-            label: '홈',
-          ),
-          NavigationDestination(
-            icon: Text('📝', style: TextStyle(fontSize: 20)),
-            selectedIcon: Text('📝', style: TextStyle(fontSize: 20)),
-            label: '만들기',
-          ),
-          NavigationDestination(
-            icon: Text('✨', style: TextStyle(fontSize: 20)),
-            selectedIcon: Text('✨', style: TextStyle(fontSize: 20)),
-            label: 'AI',
-          ),
-          NavigationDestination(
-            icon: Text('📋', style: TextStyle(fontSize: 20)),
-            selectedIcon: Text('📋', style: TextStyle(fontSize: 20)),
-            label: '목록',
-          ),
-        ],
-      ),
+      body: HomeScreen(refreshTick: _homeTick, onOpenMenu: _openMenu),
     );
   }
 }

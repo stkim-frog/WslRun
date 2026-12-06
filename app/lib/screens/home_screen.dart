@@ -11,10 +11,13 @@ const _kDotOffWarm = Color(0xFFD8C9B2);
 /// 홈 탭 — Apple Invites 스타일 다크 메인 화면 (05_Reference/초대장 메인화면)
 /// 폐쇄형 전환 — 공개 "다가오는 모임" 섹션 삭제, 히어로+캐러셀만 표시 (REQ-035)
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, this.refreshTick = 0});
+  const HomeScreen({super.key, this.refreshTick = 0, this.onOpenMenu});
 
   /// 값이 바뀌면 다가오는 모임을 다시 로드
   final int refreshTick;
+
+  /// 카드 메뉴 탭 콜백 — 1: 만들기 / 2: AI / 3: 목록
+  final void Function(int)? onOpenMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -84,8 +87,16 @@ class HomeScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     hero,
-                    // ── 샘플 초대장 이미지 캐러셀 — 좌우 스와이프로 전환 ──
-                    const _SampleCarousel(),
+                    // ── 기능 카드 메뉴 — 만들기 / AI / 목록 ──
+                    Row(
+                      children: [
+                        _menuCard('📝', '만들기', 1),
+                        const SizedBox(width: 12),
+                        _menuCard('✨', 'AI', 2),
+                        const SizedBox(width: 12),
+                        _menuCard('📋', '목록', 3),
+                      ],
+                    ),
                     footer,
                   ],
                 ),
@@ -96,83 +107,44 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
-}
 
-/// 샘플 초대장 이미지 캐러셀 — 좌우 스와이프로 전환 + 페이지 인디케이터
-class _SampleCarousel extends StatefulWidget {
-  const _SampleCarousel();
-
-  static const _images = [
-    'assets/samples/sample_1.webp',
-    'assets/samples/sample_2.webp',
-    'assets/samples/sample_3.webp',
-    'assets/samples/sample_4.webp',
-    'assets/samples/sample_5.webp',
-    'assets/samples/sample_6.webp',
-  ];
-
-  @override
-  State<_SampleCarousel> createState() => _SampleCarouselState();
-}
-
-class _SampleCarouselState extends State<_SampleCarousel> {
-  final _controller = PageController(viewportFraction: 1.0);
-  int _page = 0;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // 카드 너비의 2:3 비율 — 세로 높이 (viewportFraction 1.0 — 좌우 이웃 노출 없음)
-        final cardWidth = constraints.maxWidth - 12;
-        final height = cardWidth * 2 / 3;
-        return Column(
-          children: [
-            SizedBox(
-              height: height,
-              child: PageView.builder(
-                controller: _controller,
-                onPageChanged: (i) => setState(() => _page = i),
-                itemCount: _SampleCarousel._images.length,
-                itemBuilder: (_, i) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: Image.asset(
-                      _SampleCarousel._images[i],
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                    ),
-                  ),
+  /// 홈 메뉴 카드 — 이모지 + 라벨, 탭하면 onOpenMenu(index) 호출
+  Widget _menuCard(String emoji, String label, int index) {
+    return Expanded(
+      child: InkWell(
+        onTap: () => onOpenMenu?.call(index),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          height: 92,
+          decoration: BoxDecoration(
+            color: kCard,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _kDotOffWarm),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black12,
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 26)),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: kInk,
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < _SampleCarousel._images.length; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: _page == i ? 20 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: _page == i ? kInk : _kDotOffWarm,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        );
-      },
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
