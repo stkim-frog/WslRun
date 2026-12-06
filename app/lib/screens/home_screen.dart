@@ -305,9 +305,9 @@ class _HomeScreenState extends State<HomeScreen>
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF8D6E63), Color(0xFF4E342E)],
+            colors: [Color(0xFFD9A21B), Color(0xFF8F5A1D)],
           ),
-          shadowColor: const Color(0xFF4E342E).withValues(alpha: 0.3),
+          shadowColor: const Color(0xFF8F5A1D).withValues(alpha: 0.3),
           padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
