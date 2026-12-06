@@ -69,7 +69,7 @@ export function PrivacyImageField({
           <p className="mt-1">
             사진이 기기에서 암호화되어 전송·저장됩니다. 초대장 링크를 아는
             참석자만 복호화해서 볼 수 있고, 카카오톡 링크 미리보기에는
-            픽셀화+워터마크가 적용된 별도 이미지가 노출됩니다. 서버와
+            워터마크가 적용된 별도 이미지가 노출됩니다. 서버와
             관리자도 원본을 볼 수 없습니다.
           </p>
           <p className="mt-2 font-bold text-neutral-800 dark:text-neutral-100">
@@ -86,7 +86,7 @@ export function PrivacyImageField({
 
       <p className="mb-2 text-xs text-neutral-500">
         {mode === "private"
-          ? "사진이 암호화되어 초대장 안에서만 보입니다. 카톡 미리보기는 픽셀화+워터마크 이미지입니다."
+          ? "사진이 암호화되어 초대장 안에서만 보입니다. 카톡 미리보기는 워터마크 이미지입니다."
           : "사진이 공개 이미지로 업로드됩니다. 누구나 볼 수 있습니다."}
       </p>
       <ImageField
