@@ -33,10 +33,34 @@ class _AiImageScreenState extends State<AiImageScreen> {
   ];
   static const _styles = {
     'warm': '따뜻한 일러스트',
-    'minimal': '깔끔한 플랫',
+    'minimal': '미니멀 플랫',
     'dreamy': '감성 수채화',
-    'modern': '모던한 모임',
+    'modern': '모던 지오메트릭',
     'festive': '화려한 축제',
+    'vintage': '빈티지 포스터',
+    'japanese': '일본풍 일러스트',
+    'oil': '유화풍',
+    'line': '라인 아트',
+    'cute': '귀여운 캐릭터',
+  };
+
+  // 카테고리별 추천 화풍 — 추천 목록을 먼저 보여주고 전체 화풍도 선택 가능
+  static const _recommended = {
+    '🎄 크리스마스': ['festive', 'vintage', 'warm'],
+    '🍻 팀 회식': ['warm', 'modern', 'minimal'],
+    '🥂 연말 파티': ['festive', 'modern', 'dreamy'],
+    '🎂 생일 축하': ['festive', 'cute', 'dreamy'],
+    '🏃 동호회 모임': ['dreamy', 'line', 'minimal'],
+    '🍱 소풍/피크닉': ['vintage', 'japanese', 'warm'],
+    '⛺ 캠핑': ['vintage', 'warm', 'minimal'],
+    '🥾 등산/트레킹': ['vintage', 'minimal', 'modern'],
+    '🎬 영화 감상': ['minimal', 'dreamy', 'line'],
+    '🎲 보드게임': ['modern', 'cute', 'minimal'],
+    '☕ 브런치/카페': ['japanese', 'minimal', 'warm'],
+    '⚽ 운동/스포츠': ['modern', 'minimal', 'line'],
+    '🎨 전시회/공연': ['minimal', 'oil', 'modern'],
+    '🏖️ 당일치기': ['japanese', 'festive', 'vintage'],
+    '📚 독서모임': ['line', 'dreamy', 'vintage'],
   };
 
   // Step2 — AI 추천 인사말 (탭하면 안내 메시지에 적용)
@@ -510,6 +534,33 @@ class _AiImageScreenState extends State<AiImageScreen> {
     );
   }
 
+  /// 화풍 선택 카드 — 추천 여부와 무관하게 탭하면 _style 변경
+  Widget _styleCard(String key, {bool star = false}) {
+    final selected = _style == key;
+    return InkWell(
+      onTap: () => setState(() => _style = key),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? kYellow.withValues(alpha: 0.18) : kBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? kYellowDark : kLine,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Text(
+          '${star ? '⭐ ' : ''}${_styles[key] ?? key}',
+          style: TextStyle(
+            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            color: selected ? kInk : kText,
+          ),
+        ),
+      ),
+    );
+  }
+
   // Step1 — 모임 종류 + 화풍 + 분위기 키워드
   Widget _buildStep1() {
     return Column(
@@ -538,8 +589,26 @@ class _AiImageScreenState extends State<AiImageScreen> {
           ),
         ),
         const SizedBox(height: 18),
+        // 카테고리별 추천 화풍 — 추천을 먼저 보여주고 전체 화풍도 선택 가능
+        Text(
+          '⭐ $_category 에 어울리는 화풍',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        ),
+        const SizedBox(height: 10),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          childAspectRatio: 2.6,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          children: (_recommended[_category] ?? const <String>[])
+              .map((key) => _styleCard(key, star: true))
+              .toList(),
+        ),
+        const SizedBox(height: 14),
         const Text(
-          '원하는 AI 일러스트 화풍을 골라주세요',
+          '전체 화풍',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
         const SizedBox(height: 10),
@@ -550,33 +619,9 @@ class _AiImageScreenState extends State<AiImageScreen> {
           childAspectRatio: 2.6,
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          children: _styles.entries.map((e) {
-            final selected = _style == e.key;
-            return InkWell(
-              onTap: () => setState(() => _style = e.key),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? kYellow.withValues(alpha: 0.18)
-                      : kBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: selected ? kYellowDark : kLine,
-                    width: selected ? 1.5 : 1,
-                  ),
-                ),
-                child: Text(
-                  e.value,
-                  style: TextStyle(
-                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                    color: selected ? kInk : kText,
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
+          children: _styles.entries
+              .map((e) => _styleCard(e.key))
+              .toList(),
         ),
         const SizedBox(height: 18),
         TextField(

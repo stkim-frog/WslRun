@@ -23,11 +23,35 @@ const CATEGORIES = [
 
 const STYLES = [
   { value: "warm", label: "따뜻한 일러스트" },
-  { value: "minimal", label: "깔끔한 플랫" },
+  { value: "minimal", label: "미니멀 플랫" },
   { value: "dreamy", label: "감성 수채화" },
-  { value: "modern", label: "모던한 모임" },
+  { value: "modern", label: "모던 지오메트릭" },
   { value: "festive", label: "화려한 축제" },
+  { value: "vintage", label: "빈티지 포스터" },
+  { value: "japanese", label: "일본풍 일러스트" },
+  { value: "oil", label: "유화풍" },
+  { value: "line", label: "라인 아트" },
+  { value: "cute", label: "귀여운 캐릭터" },
 ] as const;
+
+// 카테고리별 추천 화풍 — 추천 목록을 먼저 보여주고 전체 화풍도 선택 가능
+const RECOMMENDED: Record<string, string[]> = {
+  "🎄 크리스마스": ["festive", "vintage", "warm"],
+  "🍻 팀 회식": ["warm", "modern", "minimal"],
+  "🥂 연말 파티": ["festive", "modern", "dreamy"],
+  "🎂 생일 축하": ["festive", "cute", "dreamy"],
+  "🏃 동호회 모임": ["dreamy", "line", "minimal"],
+  "🍱 소풍/피크닉": ["vintage", "japanese", "warm"],
+  "⛺ 캠핑": ["vintage", "warm", "minimal"],
+  "🥾 등산/트레킹": ["vintage", "minimal", "modern"],
+  "🎬 영화 감상": ["minimal", "dreamy", "line"],
+  "🎲 보드게임": ["modern", "cute", "minimal"],
+  "☕ 브런치/카페": ["japanese", "minimal", "warm"],
+  "⚽ 운동/스포츠": ["modern", "minimal", "line"],
+  "🎨 전시회/공연": ["minimal", "oil", "modern"],
+  "🏖️ 당일치기": ["japanese", "festive", "vintage"],
+  "📚 독서모임": ["line", "dreamy", "vintage"],
+};
 
 const GREETINGS = [
   "올 한 해 고생 많으셨습니다. 따뜻한 자리에서 소중한 분들을 초대합니다.",
@@ -185,6 +209,24 @@ export function AiStudio() {
   const selectedUrl =
     selected >= 0 && selected < candidates.length ? candidates[selected] : null;
 
+  function styleButton(value: string, label: string) {
+    const isSelected = style === value;
+    return (
+      <button
+        key={value}
+        type="button"
+        onClick={() => setStyle(value)}
+        className={`rounded-md border px-3 py-3 text-sm ${
+          isSelected
+            ? "border-yellow-500 bg-yellow-50 font-bold text-neutral-900 dark:bg-yellow-950/40 dark:text-neutral-100"
+            : "border-neutral-200 text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
+        }`}
+      >
+        {label}
+      </button>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {/* 단계 표시 — 단계 사이 연결선 */}
@@ -234,24 +276,22 @@ export function AiStudio() {
               </button>
             ))}
           </div>
-          <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
-            원하는 AI 일러스트 화풍을 골라주세요
+          {/* 카테고리별 추천 화풍 */}
+          <p className="mb-2 mt-4 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+            ⭐ {category} 에 어울리는 화풍
           </p>
           <div className="mb-4 grid grid-cols-2 gap-2">
-            {STYLES.map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                onClick={() => setStyle(s.value)}
-                className={`rounded-md border px-3 py-3 text-sm ${
-                  style === s.value
-                    ? "border-yellow-500 bg-yellow-50 font-bold text-neutral-900 dark:bg-yellow-950/40 dark:text-neutral-100"
-                    : "border-neutral-200 text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
+            {(RECOMMENDED[category] ?? []).map((value) => {
+              const s = STYLES.find((t) => t.value === value);
+              if (!s) return null;
+              return styleButton(s.value, `⭐ ${s.label}`);
+            })}
+          </div>
+          <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+            전체 화풍
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {STYLES.map((s) => styleButton(s.value, s.label))}
           </div>
           <input
             value={phrase}

@@ -15,6 +15,11 @@ const THEMES: Record<string, string> = {
   festive: "vibrant festive party illustration with confetti, balloons and warm lights",
   dreamy: "dreamy soft watercolor-style illustration, gentle and emotional mood",
   modern: "modern geometric illustration with bold shapes and a fresh color palette",
+  vintage: "retro vintage poster illustration, muted warm colors, subtle grain texture",
+  japanese: "japanese anime-style illustration, soft colors, clean delicate lines",
+  oil: "oil painting style illustration, rich textured brushstrokes",
+  line: "elegant minimalist single-line art illustration, thin clean strokes",
+  cute: "cute cartoon character illustration, playful and friendly",
 };
 
 // FLUX는 한글을 거의 이해하지 못하므로 한글 키워드를 영어 장면 힌트로 변환.
