@@ -393,7 +393,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   /// 단계 표시기 — AI 탭 마법사와 동일 스타일
   Widget _buildStepIndicator() {
-    final steps = ['1. 모임', '2. 정보 입력', '3. 확인'];
+    final steps = ['모임', '정보 입력', '확인'];
     Widget stepItem(int index) {
       final isActive = index == _step;
       final isDone = index < _step;
@@ -426,7 +426,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 4),
       child: Row(
         children: [
           for (var i = 0; i < steps.length; i++) ...[
@@ -768,7 +768,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           child: ListView(
             controller: _scroll,
             // 하단 고정 제출 버튼(~90px)과 안 겹치도록 충분한 하단 여백
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             children: [
               // 폼 카드 — 하단 패딩 축소해 안내 메시지↔버튼 간격을 필드 간격(14)과 통일
               AppCard(

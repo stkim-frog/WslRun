@@ -23,7 +23,7 @@ const CATEGORIES = [
   "☕ 브런치/카페", "⚽ 운동/스포츠", "🎨 전시회/공연", "🏖️ 당일치기", "📚 독서모임",
 ];
 
-const STEPS = ["1. 모임", "2. 정보 입력", "3. 확인"];
+const STEPS = ["모임", "정보 입력", "확인"];
 
 // 카테고리 → AI 이미지 생성용 화풍 매핑 (generate-image API theme 키)
 const CATEGORY_STYLES: Record<string, string> = {
@@ -298,7 +298,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
       <form
         ref={formRef}
         action={createInvitation}
-        className="flex flex-1 flex-col gap-3 pt-3"
+        className="flex flex-1 flex-col gap-3 pt-1"
       >
         <RespKeyField />
 
