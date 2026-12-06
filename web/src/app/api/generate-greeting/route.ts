@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     "조건:",
     "- 한국어 존댓말, 따뜻하고 정중한 톤",
     "- 각 문구 1~2문장, 60자 이내",
-    "- 인사말 본문만 JSON 문자열 배열 3개로 출력 (다른 텍스트/마크다운 금지)",
+    '- 출력 형식: [{"text":"인사말1"},{"text":"인사말2"},{"text":"인사말3"}] 만 출력 (다른 텍스트/마크다운 금지)',
     `- 모임 종류: ${category}`,
     style ? `- desired illustration style: ${style}` : "",
     phrase ? `- 분위기 키워드: ${phrase}` : "",
@@ -88,7 +88,16 @@ export async function POST(req: NextRequest) {
 
     const toList = (arr: unknown[]) =>
       arr
-        .filter((s): s is string => typeof s === "string")
+        .map((item) => {
+          if (typeof item === "string") return item;
+          if (item && typeof item === "object") {
+            const o = item as Record<string, unknown>;
+            for (const k of ["text", "content", "message", "greeting"]) {
+              if (typeof o[k] === "string") return o[k] as string;
+            }
+          }
+          return "";
+        })
         .map(clean)
         .filter((s) => s.length >= 5 && s.length <= 120);
 
