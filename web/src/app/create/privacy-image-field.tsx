@@ -73,8 +73,12 @@ export function PrivacyImageField({
             관리자도 원본을 볼 수 없습니다.
           </p>
           <p className="mt-1">
-            카카오톡으로 공유할 때 ① 픽셀화+워터마크 미리보기 또는
-            ② 워터마크 이미지를 선택해 보낼 수 있습니다.
+            카카오톡으로 공유할 때 보낼 사진을 선택할 수 있습니다.
+          </p>
+          <p className="mt-1">
+            1. 픽셀화+워터마크 — 안전하지만 흐릿합니다
+            <br />
+            2. 워터마크 — 선명하지만 사진 원본에 가깝습니다
           </p>
           <p className="mt-2 font-bold text-neutral-800 dark:text-neutral-100">
             🌐 공개
