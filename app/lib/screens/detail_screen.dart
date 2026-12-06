@@ -359,6 +359,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
+        barrierDismissible: false,
         title: const Text(
           '비공개 사진 공유 이미지',
           style: TextStyle(color: kInk),
@@ -371,14 +372,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            style: TextButton.styleFrom(foregroundColor: kInk),
-            child: const Text('취소'),
-          ),
-          TextButton(
             onPressed: () => Navigator.of(ctx).pop('preview'),
             style: TextButton.styleFrom(foregroundColor: kInk),
-            child: const Text('① 미리보기'),
+            child: const Text('픽셀화 + 워터마크'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop('watermark'),
