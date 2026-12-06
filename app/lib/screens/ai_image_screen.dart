@@ -74,6 +74,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   String _category = _categories.first;
   String _style = 'warm';
   int _greetingIndex = 0;
+  bool _showAllStyles = false;
 
   // Step2 입력값
   final _title = TextEditingController();
@@ -616,37 +617,66 @@ class _AiImageScreenState extends State<AiImageScreen> {
               .toList(),
         ),
         const SizedBox(height: 14),
-        const Text(
-          '전체 화풍',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-        ),
-        const SizedBox(height: 10),
-        // 전체 화풍 — 2열 세로 그리드 (Row/Column으로 결정적 높이 보장)
-        Builder(
-          builder: (context) {
-            final entries = _styles.entries.toList();
-            return Column(
+        // 전체 화풍 — 접기/펼치기
+        InkWell(
+          onTap: () => setState(() => _showAllStyles = !_showAllStyles),
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
               children: [
-                for (var r = 0; r < (entries.length / 2).ceil(); r++)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: r < (entries.length / 2).ceil() - 1 ? 8 : 0),
-                    child: Row(
-                      children: [
-                        for (var c = 0; c < 2; c++)
-                          if (r * 2 + c < entries.length)
-                            Expanded(
-                              child: Padding(
-                                padding: EdgeInsets.only(right: c == 0 ? 8 : 0),
-                                child: _styleCard(entries[r * 2 + c].key),
-                              ),
-                            ),
-                      ],
-                    ),
-                  ),
+                const Text(
+                  '전체 화풍',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                const Spacer(),
+                Text(
+                  _showAllStyles ? '접기' : '보기 (${_styles.length})',
+                  style: const TextStyle(fontSize: 12, color: kSubText),
+                ),
+                Icon(
+                  _showAllStyles
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
+                  size: 18,
+                  color: kSubText,
+                ),
               ],
-            );
-          },
+            ),
+          ),
         ),
+        if (_showAllStyles) ...[
+          const SizedBox(height: 10),
+          Builder(
+            builder: (context) {
+              final entries = _styles.entries.toList();
+              return Column(
+                children: [
+                  for (var r = 0; r < (entries.length / 2).ceil(); r++)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: r < (entries.length / 2).ceil() - 1 ? 8 : 0,
+                      ),
+                      child: Row(
+                        children: [
+                          for (var c = 0; c < 2; c++)
+                            if (r * 2 + c < entries.length)
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                    right: c == 0 ? 8 : 0,
+                                  ),
+                                  child: _styleCard(entries[r * 2 + c].key),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
         const SizedBox(height: 24),
         TextField(
           controller: _phrase,

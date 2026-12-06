@@ -73,6 +73,7 @@ export function AiStudio() {
   const [style, setStyle] = useState<string>("warm");
   const [phrase, setPhrase] = useState("");
   const [greetingIndex, setGreetingIndex] = useState(0);
+  const [showAllStyles, setShowAllStyles] = useState(false);
 
   // Step2 입력값
   const [title, setTitle] = useState("");
@@ -294,13 +295,25 @@ export function AiStudio() {
               return styleButton(s.value, `⭐ ${s.label}`);
             })}
           </div>
-          <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
-            전체 화풍
-          </p>
-          {/* 2열 세로 그리드 */}
-          <div className="grid grid-cols-2 gap-2">
-            {STYLES.map((s) => styleButton(s.value, s.label))}
-          </div>
+          {/* 전체 화풍 — 접기/펼치기 */}
+          <button
+            type="button"
+            onClick={() => setShowAllStyles((v) => !v)}
+            className="mb-2 mt-3 flex w-full items-center justify-between rounded-md px-1 py-1 text-left"
+          >
+            <span className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+              전체 화풍
+            </span>
+            <span className="flex items-center gap-0.5 text-xs text-neutral-400">
+              {showAllStyles ? "접기" : `보기 (${STYLES.length})`}
+              <span>{showAllStyles ? "▲" : "▼"}</span>
+            </span>
+          </button>
+          {showAllStyles && (
+            <div className="mb-3 grid grid-cols-2 gap-2">
+              {STYLES.map((s) => styleButton(s.value, s.label))}
+            </div>
+          )}
           <input
             value={phrase}
             onChange={(e) => setPhrase(e.target.value)}
