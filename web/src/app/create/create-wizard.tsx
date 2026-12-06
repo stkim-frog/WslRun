@@ -43,40 +43,64 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const [stepError, setStepError] = useState<string | null>(null);
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [description, setDescription] = useState(DEFAULT_GUIDE);
+  const [keyword, setKeyword] = useState("");
   const [greetings, setGreetings] = useState<string[]>([]);
   const [greetingsLoading, setGreetingsLoading] = useState(false);
   const [greetingIndex, setGreetingIndex] = useState(-1);
   const formRef = useRef<HTMLFormElement>(null);
   const fetchedFor = useRef("");
+  // AI 자동 입력값 추적 — 사용자가 직접 수정했는지 판별 + 최신 description 참조
+  const autoGreeting = useRef("");
+  const descRef = useRef(description);
+  descRef.current = description;
 
-  // 테마·사진/정보 입력 단계에서 AI 추천 인사말 표시 — 카테고리별 1회만 생성
+  // 테마·사진/정보 입력 단계에서 AI 추천 인사말 표시 — 테마+키워드별 1회만 생성
+  // 키워드 입력 시 0.5초 디바운스, 결과는 안내 메시지란에 자동 입력
   useEffect(() => {
     if (step > 1) return;
     const cat = category.replace(/^[^\w가-힣]+/, "");
-    if (fetchedFor.current === cat) return;
-    fetchedFor.current = cat;
+    const phrase = keyword.trim();
+    const dedupe = `${cat}|${phrase}`;
+    if (fetchedFor.current === dedupe) return;
     let cancelled = false;
-    setGreetingsLoading(true);
-    fetch("/api/generate-greeting", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ category: cat, style: "", phrase: "" }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!cancelled && d?.ok && Array.isArray(d.greetings)) {
-          const list = d.greetings.filter((g: unknown) => typeof g === "string");
-          if (list.length) setGreetings(list);
-        }
+    const timer = setTimeout(() => {
+      fetchedFor.current = dedupe;
+      setGreetingsLoading(true);
+      fetch("/api/generate-greeting", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category: cat, style: "", phrase }),
       })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setGreetingsLoading(false);
-      });
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!cancelled && d?.ok && Array.isArray(d.greetings)) {
+            const list = d.greetings.filter(
+              (g: unknown) => typeof g === "string",
+            ) as string[];
+            if (list.length) {
+              setGreetings(list);
+              // 키워드 기반 생성 시 안내 메시지란 자동 입력 — 기본 문구/이전 AI값만 덮어씀
+              if (
+                phrase &&
+                (descRef.current === DEFAULT_GUIDE ||
+                  descRef.current === autoGreeting.current)
+              ) {
+                autoGreeting.current = list[0];
+                setDescription(list[0]);
+              }
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setGreetingsLoading(false);
+        });
+    }, phrase ? 500 : 0);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [step, category]);
+  }, [step, category, keyword]);
 
   function field(name: string): string {
     const el = formRef.current?.elements.namedItem(name);
@@ -131,6 +155,13 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             {greetingsLoading && " · 생성 중…"}
           </span>
         </p>
+        <input
+          className={`${input} mb-2`}
+          placeholder="분위기 키워드 (선택) — 예: 삼겹살, 불꽃놀이, 감성적인 밤"
+          aria-label="분위기 키워드"
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+        />
         {greetings.length > 0 && (
           <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
             {greetings.map((g, i) => (

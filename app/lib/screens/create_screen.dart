@@ -42,6 +42,11 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   final _description = TextEditingController(text: _kDefaultGuide);
   // 테마·사진 단계에도 표시되는 안내 메시지 입력란 — _description과 양방향 동기화
   final _descriptionTop = TextEditingController(text: _kDefaultGuide);
+  // 분위기 키워드 — 테마와 함께 AI 안내 메시지 생성을 위한 입력란
+  final _keyword = TextEditingController();
+  Timer? _keywordDebounce;
+  // AI가 자동 입력한 마지막 문구 — 사용자가 직접 수정했는지 판별용
+  String _autoGreeting = '';
   DateTime? _eventAt;
   bool _dateError = false;
   XFile? _image;
@@ -113,11 +118,13 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _placeUrl,
       _description,
       _descriptionTop,
+      _keyword,
     ]) {
       c.dispose();
     }
     _scroll.dispose();
     _greetingDebounce?.cancel();
+    _keywordDebounce?.cancel();
     super.dispose();
   }
 
@@ -419,11 +426,20 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     _greetingDebounce = Timer(const Duration(milliseconds: 500), _loadGreetings);
   }
 
+  /// 분위기 키워드 입력 — 0.6초 디바운스 후 테마+키워드로 AI 인사말 생성
+  void _onKeywordChanged(String _) {
+    _keywordDebounce?.cancel();
+    _keywordDebounce = Timer(const Duration(milliseconds: 600), _loadGreetings);
+  }
+
   /// AI 추천 인사말 — /api/generate-greeting (실패 시 기존 문구 유지)
+  /// 키워드가 있으면 생성 결과를 안내 메시지란에 자동 입력
   Future<void> _loadGreetings() async {
     final cat = _category.replaceAll(RegExp(r'^[^\w가-힣]+'), '');
-    if (_greetingsFor == cat && _aiGreetings.isNotEmpty) return;
-    _greetingsFor = cat;
+    final phrase = _keyword.text.trim();
+    final dedupeKey = '$cat|$phrase';
+    if (_greetingsFor == dedupeKey && _aiGreetings.isNotEmpty) return;
+    _greetingsFor = dedupeKey;
     setState(() => _greetingsLoading = true);
     try {
       final client = HttpClient();
@@ -435,7 +451,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         jsonEncode({
           'category': cat,
           'style': '',
-          'phrase': '',
+          'phrase': phrase,
         }),
       );
       final res = await req.close().timeout(const Duration(seconds: 30));
@@ -450,6 +466,14 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             _aiGreetings = list;
             _greetingIndex = -1;
           });
+          // 키워드 기반 생성 시 안내 메시지란에 자동 입력
+          // — 기본 문구 또는 이전 AI 자동 입력값일 때만 덮어씀 (사용자 수정 보존)
+          if (phrase.isNotEmpty &&
+              (_description.text == _kDefaultGuide ||
+                  _description.text == _autoGreeting)) {
+            _autoGreeting = list.first;
+            _description.text = list.first;
+          }
         }
       }
     } catch (_) {
@@ -493,6 +517,15 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
           ),
           const SizedBox(height: 8),
+          TextFormField(
+            controller: _keyword,
+            decoration: fieldDecoration(
+              '분위기 키워드 (선택)',
+              hint: '예: 삼겹살, 불꽃놀이, 감성적인 밤',
+            ),
+            onChanged: _onKeywordChanged,
+          ),
+          const SizedBox(height: 10),
           Row(
           children: [
             const Text(
