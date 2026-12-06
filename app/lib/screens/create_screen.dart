@@ -689,22 +689,28 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // 브랜드 헤더 — 노란 배경 강조 배지
-        Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: Center(
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: kYellow,
-                borderRadius: BorderRadius.all(Radius.circular(10)),
-              ),
-              child: Text(
-                '📝 안심 모바일 초대장 만들기',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: kInk,
+        // 브랜드 헤더 — 노란 배경 강조 배지 (상태바 겹침 방지 SafeArea)
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: kYellow,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  '📝 안심 모바일 초대장 만들기',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: kInk,
+                  ),
                 ),
               ),
             ),
@@ -755,6 +761,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           child: GridView.count(
                             scrollDirection: Axis.horizontal,
                             crossAxisCount: 2,
+                            mainAxisExtent: 120,
                             mainAxisSpacing: 8,
                             crossAxisSpacing: 8,
                             children: _categories.map((cat) {
@@ -887,9 +894,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
                 const SizedBox(height: 10),
-                // 사진 공개 범위 — Private(기본) / Public 토글 + 설명 말풍선
-                if (_image != null) ...[
-                  const SizedBox(height: 14),
+                // 사진 공개 범위 — Private(기본) / Public 토글 + 설명 말풍선 (사진 업로드 전에도 표시)
+                const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(
@@ -986,7 +992,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         ],
                       ),
                     ),
-                ],
                 // 사진 — 썸네일 프리뷰 포함
                 OutlinedButton.icon(
                   onPressed: _pickImage,

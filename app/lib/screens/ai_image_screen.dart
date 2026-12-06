@@ -452,22 +452,28 @@ class _AiImageScreenState extends State<AiImageScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // 브랜드 헤더 — 만들기 탭과 동일한 노란 배경 강조 배지
-        Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: Center(
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: kYellow,
-                borderRadius: BorderRadius.all(Radius.circular(10)),
-              ),
-              child: Text(
-                '✨ AI 초대장 만들기',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: kInk,
+        // 브랜드 헤더 — 만들기 탭과 동일한 노란 배경 강조 배지 (상태바 겹침 방지 SafeArea)
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: kYellow,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  '✨ AI 초대장 만들기',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: kInk,
+                  ),
                 ),
               ),
             ),
