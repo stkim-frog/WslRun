@@ -71,11 +71,16 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const fetchedFor = useRef("");
   // 카테고리별 AI 일러스트 — 버튼 클릭 시에만 생성, 세션 캐시
   const categoryRef = useRef(category);
-  categoryRef.current = category;
   // AI 자동 입력값 추적 — 사용자가 직접 수정했는지 판별 + 최신 description 참조
   const autoGreeting = useRef("");
   const descRef = useRef(description);
-  descRef.current = description;
+
+  useEffect(() => {
+    categoryRef.current = category;
+  }, [category]);
+  useEffect(() => {
+    descRef.current = description;
+  }, [description]);
 
   // 테마·사진/정보 입력 단계에서 AI 추천 인사말 표시 — 테마+키워드별 1회만 생성
   // 키워드 입력 시 0.5초 디바운스, 결과는 안내 메시지란에 자동 입력

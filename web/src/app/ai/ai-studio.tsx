@@ -192,12 +192,17 @@ export function AiStudio() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const previewImages = useRef<Record<string, string>>({});
   const previewKeyRef = useRef("");
-  previewKeyRef.current = `${category}|${style}`;
   // 안내 메시지 자동 입력 추적 — 기본 문구/이전 AI값일 때만 덮어씀 (사용자 수정 보존)
   const initialDesc = useRef(description);
   const descAuto = useRef("");
   const descRef = useRef(description);
-  descRef.current = description;
+
+  useEffect(() => {
+    previewKeyRef.current = `${category}|${style}`;
+  }, [category, style]);
+  useEffect(() => {
+    descRef.current = description;
+  }, [description]);
 
   const loadGallery = useCallback(async () => {
     try {
@@ -231,43 +236,46 @@ export function AiStudio() {
   useEffect(() => {
     if (step !== 1) return;
     let cancelled = false;
-    setGreetingsLoading(true);
-    fetch("/api/generate-greeting", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        category: category.replace(/^[^\w가-힣]+/u, ""),
-        style: STYLES.find((s) => s.value === style)?.label ?? style,
-        phrase: phrase.trim(),
-      }),
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled) return;
-        if (data?.ok === true && Array.isArray(data.greetings)) {
-          const list = (data.greetings as unknown[]).filter(
-            (s): s is string => typeof s === "string",
-          );
-          if (list.length > 0) {
-            setAiGreetings(list);
-            setGreetingIndex(0);
-            // 안내 메시지란 자동 입력 — 기본 문구/이전 AI 자동값일 때만
-            if (
-              descRef.current === initialDesc.current ||
-              descRef.current === descAuto.current
-            ) {
-              descAuto.current = list[0];
-              setDescription(list[0]);
+    const timer = setTimeout(() => {
+      setGreetingsLoading(true);
+      fetch("/api/generate-greeting", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: category.replace(/^[^\w가-힣]+/u, ""),
+          style: STYLES.find((s) => s.value === style)?.label ?? style,
+          phrase: phrase.trim(),
+        }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (cancelled) return;
+          if (data?.ok === true && Array.isArray(data.greetings)) {
+            const list = (data.greetings as unknown[]).filter(
+              (s): s is string => typeof s === "string",
+            );
+            if (list.length > 0) {
+              setAiGreetings(list);
+              setGreetingIndex(0);
+              // 안내 메시지란 자동 입력 — 기본 문구/이전 AI 자동값일 때만
+              if (
+                descRef.current === initialDesc.current ||
+                descRef.current === descAuto.current
+              ) {
+                descAuto.current = list[0];
+                setDescription(list[0]);
+              }
             }
           }
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setGreetingsLoading(false);
-      });
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setGreetingsLoading(false);
+        });
+    }, 0);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [step, category, style, phrase]);
 
