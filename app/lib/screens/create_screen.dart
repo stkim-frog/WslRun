@@ -72,10 +72,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
     sync(_description, _descriptionTop);
     sync(_descriptionTop, _description);
-    // 첫 단계 진입 시점부터 AI 인사말 + 테마 일러스트 생성
-    // (카테고리 변경 시 디바운스 재생성)
+    // 첫 단계 진입 시점부터 AI 인사말 생성 (카테고리 변경 시 디바운스 재생성)
     _loadGreetings();
-    _loadCategoryImage();
   }
 
   @override
@@ -104,29 +102,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     '☕ 브런치/카페', '⚽ 운동/스포츠', '🎨 전시회/공연', '🏖️ 당일치기', '📚 독서모임',
   ];
   String _category = _categories.first;
-  // 카테고리 → AI 이미지 생성용 화풍 매핑 (generate-image API theme 키)
-  static const _categoryStyles = {
-    '🎄 크리스마스': 'festive',
-    '🍻 팀 회식': 'warm',
-    '🥂 연말 파티': 'festive',
-    '🎂 생일 축하': 'cute',
-    '🏃 동호회 모임': 'modern',
-    '🍱 소풍/피크닉': 'japanese',
-    '⛺ 캠핑': 'vintage',
-    '🥾 등산/트레킹': 'minimal',
-    '🎬 영화 감상': 'line',
-    '🎲 보드게임': 'cute',
-    '☕ 브런치/카페': 'japanese',
-    '⚽ 운동/스포츠': 'modern',
-    '🎨 전시회/공연': 'oil',
-    '🏖️ 당일치기': 'dreamy',
-    '📚 독서모임': 'sketch',
-  };
-  // 카테고리별 AI 생성 일러스트 — 세션 내 URL 캐시
-  final _categoryImages = <String, String>{};
-  String? _categoryImageUrl;
-  bool _categoryImageLoading = false;
-  Timer? _imageDebounce;
   List<String> _aiGreetings = [];
   bool _greetingsLoading = false;
   int _greetingIndex = -1;
@@ -150,7 +125,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     _scroll.dispose();
     _greetingDebounce?.cancel();
     _keywordDebounce?.cancel();
-    _imageDebounce?.cancel();
     super.dispose();
   }
 
@@ -445,13 +419,11 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     );
   }
 
-  /// 카테고리 변경 — 0.5초 디바운스 후 AI 인사말 재생성 + 테마 일러스트 생성
+  /// 카테고리 변경 — 0.5초 디바운스 후 AI 인사말 재생성
   void _onCategorySelected(String cat) {
     setState(() => _category = cat);
     _greetingDebounce?.cancel();
     _greetingDebounce = Timer(const Duration(milliseconds: 500), _loadGreetings);
-    _imageDebounce?.cancel();
-    _imageDebounce = Timer(const Duration(milliseconds: 500), _loadCategoryImage);
   }
 
   /// 분위기 키워드 입력 — 0.6초 디바운스 후 테마+키워드로 AI 인사말 생성
@@ -507,50 +479,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       // 실패 시 기본 안내 문구 유지
     } finally {
       if (mounted) setState(() => _greetingsLoading = false);
-    }
-  }
-
-  /// 카테고리 테마에 맞는 AI 일러스트 생성 — /api/generate-image (세션 캐시)
-  Future<void> _loadCategoryImage() async {
-    final cat = _category.replaceAll(RegExp(r'^[^\w가-힣]+'), '');
-    final key = _category;
-    final cached = _categoryImages[key];
-    if (cached != null) {
-      if (_categoryImageUrl != cached) {
-        setState(() => _categoryImageUrl = cached);
-      }
-      return;
-    }
-    setState(() {
-      _categoryImageLoading = true;
-      _categoryImageUrl = null;
-    });
-    try {
-      final client = HttpClient();
-      final req = await client.postUrl(
-        Uri.parse('$siteUrl/api/generate-image'),
-      );
-      req.headers.contentType = ContentType.json;
-      req.write(
-        jsonEncode({
-          'theme': _categoryStyles[_category] ?? 'warm',
-          'phrase': cat,
-        }),
-      );
-      final res = await req.close().timeout(const Duration(seconds: 60));
-      final body = await utf8.decoder.bind(res).join();
-      client.close();
-      final data = jsonDecode(body) as Map<String, dynamic>;
-      if (!mounted) return;
-      if (data['ok'] == true && data['url'] is String) {
-        final url = data['url'] as String;
-        _categoryImages[key] = url;
-        if (_category == key) setState(() => _categoryImageUrl = url);
-      }
-    } catch (_) {
-      // 생성 실패 시 미리보기 없음
-    } finally {
-      if (mounted) setState(() => _categoryImageLoading = false);
     }
   }
 
@@ -1069,55 +997,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       fit: BoxFit.cover,
                     ),
                   ),
-                ],
-                // 사진 미첨부 시 — 선택한 테마로 AI가 생성한 일러스트 미리보기
-                if (_imageBytes == null && _aiImageUrl == null) ...[
-                  if (_categoryImageUrl != null) ...[
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(kRadiusField),
-                      child: Image.network(
-                        _categoryImageUrl!,
-                        height: 140,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      '✨ 테마에 맞게 AI가 생성한 일러스트입니다.',
-                      style: TextStyle(color: kSubText, fontSize: 12),
-                    ),
-                  ] else if (_categoryImageLoading) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      height: 140,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: kBg,
-                        borderRadius: BorderRadius.circular(kRadiusField),
-                        border: Border.all(color: kLine),
-                      ),
-                      child: const Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'AI 일러스트 생성 중',
-                              style: TextStyle(color: kSubText, fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
                 if (_aiImageUrl != null && _imageBytes == null) ...[
                   const SizedBox(height: 10),
