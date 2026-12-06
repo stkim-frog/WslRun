@@ -620,16 +620,22 @@ class _AiImageScreenState extends State<AiImageScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
         const SizedBox(height: 10),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          childAspectRatio: 2.6,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          children: _styles.entries
-              .map((e) => _styleCard(e.key))
-              .toList(),
+        // 전체 화풍 — 카테고리와 동일한 3줄 가로 스크롤
+        SizedBox(
+          height: 136,
+          child: GridView.count(
+            scrollDirection: Axis.horizontal,
+            crossAxisCount: 3,
+            mainAxisExtent: 124,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            children: _styles.entries
+                .map((e) => Align(
+                      alignment: Alignment.centerLeft,
+                      child: _styleCard(e.key),
+                    ))
+                .toList(),
+          ),
         ),
         const SizedBox(height: 18),
         TextField(

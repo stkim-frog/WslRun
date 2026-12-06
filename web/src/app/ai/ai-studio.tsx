@@ -297,7 +297,14 @@ export function AiStudio() {
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             전체 화풍
           </p>
-          <div className="grid grid-cols-2 gap-2">
+          {/* 3줄 가로 스크롤 그리드 — 카테고리와 동일 */}
+          <div
+            className="grid gap-2 overflow-x-auto pb-1"
+            style={{
+              gridAutoFlow: "column",
+              gridTemplateRows: "repeat(3, auto)",
+            }}
+          >
             {STYLES.map((s) => styleButton(s.value, s.label))}
           </div>
           <input
