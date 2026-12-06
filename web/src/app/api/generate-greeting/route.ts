@@ -70,27 +70,47 @@ export async function POST(req: NextRequest) {
     }
 
     const data = (await res.json()) as {
-      result?: { response?: string };
+      result?: {
+        response?: unknown;
+        choices?: { message?: { content?: string } }[];
+      };
       success?: boolean;
     };
-    const text = data.result?.response ?? "";
-    if (!data.success || !text) {
+    if (!data.success) {
       return NextResponse.json({ ok: false, reason: "generate" });
     }
 
-    // JSON 배열 추출 — 모델이 코드블록/설명을 붙여도 배열 부분만 파싱
-    const match = text.match(/\[[\s\S]*\]/);
-    if (!match) {
-      return NextResponse.json({ ok: false, reason: "parse" });
+    // Workers AI instruct 모델 응답은 두 형태:
+    // 1) result.choices[0].message.content — JSON 문자열
+    // 2) result.response — string[] (분할 응답)
+    const clean = (s: string) => s.trim().replace(/^["'“”]+|["'“”]+$/g, "");
+    let greetings: string[] = [];
+
+    const toList = (arr: unknown[]) =>
+      arr
+        .filter((s): s is string => typeof s === "string")
+        .map(clean)
+        .filter((s) => s.length >= 5 && s.length <= 120);
+
+    // 1) choices[0].message.content — 모델 원문(JSON 배열 문자열)
+    const content = data.result?.choices?.[0]?.message?.content ?? "";
+    const match = content.match(/\[[\s\S]*\]/);
+    if (match) {
+      try {
+        const parsed = JSON.parse(match[0]) as unknown;
+        if (Array.isArray(parsed)) greetings = toList(parsed);
+      } catch {
+        // 아래 fallback으로 진행
+      }
     }
-    const parsed = JSON.parse(match[0]) as unknown;
-    const greetings = Array.isArray(parsed)
-      ? parsed
-          .filter((s): s is string => typeof s === "string")
-          .map((s) => s.trim())
-          .filter((s) => s.length >= 5 && s.length <= 120)
-          .slice(0, 3)
-      : [];
+
+    // 2) result.response — string[] 형태의 분할 응답
+    if (greetings.length === 0) {
+      const resp = data.result?.response;
+      if (Array.isArray(resp)) greetings = toList(resp);
+    }
+
+    greetings = greetings.slice(0, 3);
     if (greetings.length === 0) {
       return NextResponse.json({ ok: false, reason: "parse" });
     }
