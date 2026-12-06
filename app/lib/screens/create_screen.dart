@@ -1271,7 +1271,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           style: primaryButtonStyle(),
                           onPressed: _submitting ? null : _submit,
                           child: Text(
-                            _submitting ? '생성 중...' : '초대장 만들기',
+                            _submitting ? '생성 중...' : '만들기',
                           ),
                         ),
                       ),

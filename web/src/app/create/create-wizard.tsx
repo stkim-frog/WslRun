@@ -501,7 +501,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               type="submit"
               className="flex-[3] rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900"
             >
-              초대장 만들기
+              만들기
             </button>
           )}
         </div>

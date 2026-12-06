@@ -1079,7 +1079,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
-              '생성된 AI 초대장 시안',
+              '생성된 AI 시안',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
             ),
             TextButton.icon(
@@ -1269,7 +1269,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                 if (_step == 1) _loadGreetings();
                 setState(() => _step++);
               },
-              child: Text(_step == 0 ? '다음: 정보 입력' : 'AI 초대장 생성하기'),
+              child: Text(_step == 0 ? '다음: 정보 입력' : 'AI 생성하기'),
             ),
           ),
         ],
@@ -1293,7 +1293,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
             onPressed: _submitting ? null : _submit,
             icon: const Icon(Icons.chat_bubble, color: kInk, size: 18),
             label: Text(
-              _submitting ? '생성 중...' : '초대장 만들기',
+              _submitting ? '생성 중...' : '만들기',
               style: const TextStyle(color: kInk, fontWeight: FontWeight.bold),
             ),
             style: ElevatedButton.styleFrom(
