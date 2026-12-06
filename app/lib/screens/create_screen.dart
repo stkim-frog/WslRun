@@ -803,17 +803,17 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        // 4줄 가로 스크롤 그리드 — 옆으로 밀어 전체 카테고리 탐색
+                        // 3줄 가로 스크롤 그리드 — 옆으로 밀어 전체 카테고리 탐색
                         // 스크롤바 항상 표시로 스크롤 가능 여부를 알 수 있게 함
                         Scrollbar(
                           controller: _catScroll,
                           thumbVisibility: true,
                           child: SizedBox(
-                            height: 180,
+                            height: 140,
                             child: GridView.count(
                               controller: _catScroll,
                               scrollDirection: Axis.horizontal,
-                              crossAxisCount: 4,
+                              crossAxisCount: 3,
                               mainAxisExtent: 140,
                               mainAxisSpacing: 4,
                               crossAxisSpacing: 4,
