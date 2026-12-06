@@ -1171,6 +1171,14 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     style: TextStyle(color: kSubText, fontSize: 12),
                   ),
                 ],
+                // 사진 미첨부 시 AI 일러스트 활용 안내
+                if (_imageBytes == null) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    '사진을 올리지 않으시면 AI 일러스트 사진을 활용하세요.',
+                    style: TextStyle(color: kSubText, fontSize: 12),
+                  ),
+                ],
                       ],
                     ),
                   ),

@@ -391,6 +391,9 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                     ? "AI 일러스트 다시 생성"
                     : "AI 일러스트 미리보기"}
               </button>
+              <p className="text-xs text-neutral-400">
+                사진을 올리지 않으시면 AI 일러스트 사진을 활용하세요.
+              </p>
             </>
           )}
           <p className="text-xs text-neutral-400">
