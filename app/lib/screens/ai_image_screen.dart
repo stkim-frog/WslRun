@@ -26,7 +26,11 @@ class _AiImageScreenState extends State<AiImageScreen> {
   static const _aiPrefix = 'ai/';
 
   // Step1 — 모임 종류 칩 + 화풍(테마) 2열 그리드
-  static const _categories = ['🎄 크리스마스', '🍻 팀 회식', '🥂 연말 파티', '🎂 생일 축하', '🏃 동호회 모임'];
+  static const _categories = [
+    '🎄 크리스마스', '🍻 팀 회식', '🥂 연말 파티', '🎂 생일 축하', '🏃 동호회 모임',
+    '🍱 소풍/피크닉', '⛺ 캠핑', '🥾 등산/트레킹', '🎬 영화 감상', '🎲 보드게임',
+    '☕ 브런치/카페', '⚽ 운동/스포츠', '🎨 전시회/공연', '🏖️ 당일치기', '📚 독서모임',
+  ];
   static const _styles = {
     'warm': '따뜻한 일러스트',
     'minimal': '깔끔한 플랫',
@@ -516,18 +520,22 @@ class _AiImageScreenState extends State<AiImageScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _categories.map((cat) {
-            final selected = _category == cat;
-            return ChoiceChip(
-              label: Text(cat),
-              selected: selected,
-              selectedColor: kYellow.withValues(alpha: 0.4),
-              onSelected: (_) => setState(() => _category = cat),
-            );
-          }).toList(),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: _categories.map((cat) {
+              final selected = _category == cat;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text(cat),
+                  selected: selected,
+                  selectedColor: kYellow.withValues(alpha: 0.4),
+                  onSelected: (_) => setState(() => _category = cat),
+                ),
+              );
+            }).toList(),
+          ),
         ),
         const SizedBox(height: 18),
         const Text(

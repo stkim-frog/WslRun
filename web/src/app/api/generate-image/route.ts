@@ -127,6 +127,9 @@ const KO_EN_HINTS: [string, string][] = [
   ["저녁", "evening dinner"],
   ["점심", "lunch gathering"],
   ["영화", "movie night with popcorn"],
+  ["운동", "sports exercise activity"],
+  ["스포츠", "sports activity"],
+  ["공연", "live performance stage"],
 
   // ── 장소 ──
   ["한강", "han river night view"],

@@ -15,7 +15,11 @@ import { createInvitation } from "../actions";
 const BUCKET = "place-images";
 const AI_PREFIX = "ai/";
 
-const CATEGORIES = ["🎄 크리스마스", "🍻 팀 회식", "🥂 연말 파티", "🎂 생일 축하", "🏃 동호회 모임"];
+const CATEGORIES = [
+  "🎄 크리스마스", "🍻 팀 회식", "🥂 연말 파티", "🎂 생일 축하", "🏃 동호회 모임",
+  "🍱 소풍/피크닉", "⛺ 캠핑", "🥾 등산/트레킹", "🎬 영화 감상", "🎲 보드게임",
+  "☕ 브런치/카페", "⚽ 운동/스포츠", "🎨 전시회/공연", "🏖️ 당일치기", "📚 독서모임",
+];
 
 const STYLES = [
   { value: "warm", label: "따뜻한 일러스트" },
@@ -214,13 +218,13 @@ export function AiStudio() {
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             어떤 모임인가요?
           </p>
-          <div className="mb-4 flex flex-wrap gap-2">
+          <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
                   category === cat
                     ? "bg-yellow-400 text-neutral-900"
                     : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
