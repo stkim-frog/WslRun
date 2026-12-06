@@ -70,6 +70,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   bool _submitting = false;
   String? _message;
+  // 단계 — 0: 사진 / 1: 정보 입력 / 2: 확인
+  int _step = 0;
 
   @override
   void dispose() {
@@ -293,6 +295,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         _imagePrivate = true;
         _aiImageUrl = null;
         _dateError = false;
+        _step = 0;
       });
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('초대장이 생성되었습니다.')));
@@ -323,10 +326,165 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     return withScheme;
   }
 
+  /// 단계 표시기 — AI 탭 마법사와 동일 스타일
+  Widget _buildStepIndicator() {
+    final steps = ['1. 사진', '2. 정보 입력', '3. 확인'];
+    Widget stepItem(int index) {
+      final isActive = index == _step;
+      final isDone = index < _step;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 12,
+            backgroundColor: isActive || isDone ? kYellowDark : Colors.grey.shade300,
+            child: Text(
+              '${index + 1}',
+              style: const TextStyle(
+                color: kInk,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            steps[index],
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+              color: isActive ? kInk : kSubText,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 24),
+      child: Row(
+        children: [
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0)
+              Expanded(
+                child: Container(
+                  height: 2,
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                  color: _step >= i ? kYellowDark : kLine,
+                ),
+              ),
+            stepItem(i),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 다음 단계 — 정보 입력에서 넘어갈 때 필수값 검증
+  void _next() {
+    if (_step == 1) {
+      final ok = _formKey.currentState!.validate();
+      if (_eventAt == null) setState(() => _dateError = true);
+      if (!ok || _eventAt == null) {
+        _scrollToTop();
+        return;
+      }
+      setState(() => _dateError = false);
+    }
+    setState(() => _step++);
+  }
+
+  /// 3단계 — 입력 내용 확인 카드
+  Widget _buildConfirmCard() {
+    Widget row(String label, String value) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 64,
+              child: Text(
+                label,
+                style: const TextStyle(color: kSubText, fontSize: 13),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                value.isEmpty ? '-' : value,
+                style: const TextStyle(fontSize: 14),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final hasUpload = _imageBytes != null;
+    final hasAi = !hasUpload && _aiImageUrl != null;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '📋 초대장 미리보기',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
+          const SizedBox(height: 10),
+          if (hasUpload)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(kRadiusField),
+              child: Image.memory(
+                _imageBytes!,
+                height: 140,
+                width: double.infinity,
+                fit: BoxFit.cover,
+              ),
+            )
+          else if (hasAi)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(kRadiusField),
+              child: Image.network(
+                _aiImageUrl!,
+                height: 140,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          const SizedBox(height: 10),
+          row('모임 이름', _title.text.trim()),
+          row(
+            '일시',
+            _eventAt == null ? '' : formatEventAt(_eventAt!.toIso8601String()),
+          ),
+          row('정원', _capacity.text.trim()),
+          row('장소', _placeName.text.trim()),
+          row('주소', _placeAddress.text.trim()),
+          row('링크', _placeUrl.text.trim()),
+          row(
+            '사진',
+            hasUpload
+                ? (_imagePrivate ? '🔒 비공개 (암호화)' : '공개')
+                : hasAi
+                    ? '✨ AI 이미지'
+                    : '없음',
+          ),
+          const Divider(height: 20),
+          Text(
+            _description.text.trim().isEmpty ? '-' : _description.text.trim(),
+            style: const TextStyle(fontSize: 13, color: kSubText, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
+        _buildStepIndicator(),
         // 폼 영역 — 길면 내부 스크롤
         Expanded(
           child: ListView(
@@ -364,6 +522,13 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
+                // Step1 — 정보 입력
+                Visibility(
+                  visible: _step == 1,
+                  maintainState: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                 TextFormField(
                   controller: _title,
                   decoration: fieldDecoration('모임 이름 *'),
@@ -442,6 +607,21 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   keyboardType: TextInputType.url,
                 ),
                 const SizedBox(height: 14),
+                    ],
+                  ),
+                ),
+                // Step0 — 사진 업로드/미리보기/공개 범위
+                Visibility(
+                  visible: _step == 0,
+                  maintainState: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                const Text(
+                  '모임 장소 사진을 올려주세요 (선택)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                const SizedBox(height: 10),
                 // 사진 공개 범위 — Private(기본) / Public 토글
                 if (_image != null) ...[
                   const SizedBox(height: 14),
@@ -505,13 +685,45 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     ),
                   ),
                 ],
+                if (_aiImageUrl != null && _imageBytes == null) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(kRadiusField),
+                    child: Image.network(
+                      _aiImageUrl!,
+                      height: 140,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    '✨ AI 스튜디오에서 선택한 이미지가 적용됩니다. 사진을 업로드하면 업로드한 사진이 우선합니다.',
+                    style: TextStyle(color: kSubText, fontSize: 12),
+                  ),
+                ],
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 14),
+                // Step1(계속) — 안내 메시지
+                Visibility(
+                  visible: _step == 1,
+                  maintainState: true,
+                  child: TextFormField(
+                    controller: _description,
+                    decoration: fieldDecoration(null),
+                    maxLines: 6,
+                    minLines: 4,
+                  ),
+                ),
                 const SizedBox(height: 14),
-                TextFormField(
-                  controller: _description,
-                  decoration: fieldDecoration(null),
-                  maxLines: 6,
-                  minLines: 4,
+                // Step2 — 확인
+                Visibility(
+                  visible: _step == 2,
+                  maintainState: true,
+                  child: _buildConfirmCard(),
                 ),
               ],
             ),
@@ -520,7 +732,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             ],
           ),
         ),
-        // 제출 버튼 — 항상 하단 고정으로 화면에 표시
+        // 하단 버튼 — 단계별 이전/다음, 마지막 단계에서 제출
         SafeArea(
           top: false,
           child: Padding(
@@ -528,11 +740,59 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                FilledButton(
-                  style: primaryButtonStyle(),
-                  onPressed: _submitting ? null : _submit,
-                  child: Text(_submitting ? '생성 중...' : '초대장 만들기'),
-                ),
+                if (_step < 2)
+                  Row(
+                    children: [
+                      if (_step > 0)
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => setState(() => _step--),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                            child: const Text('이전'),
+                          ),
+                        ),
+                      if (_step > 0) const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton(
+                          style: primaryButtonStyle(),
+                          onPressed: _next,
+                          child: Text(
+                            _step == 0 ? '다음: 정보 입력' : '다음: 확인',
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _submitting
+                              ? null
+                              : () => setState(() => _step--),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: const Text('수정'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton(
+                          style: primaryButtonStyle(),
+                          onPressed: _submitting ? null : _submit,
+                          child: Text(
+                            _submitting ? '생성 중...' : '초대장 만들기',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 if (_message != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),

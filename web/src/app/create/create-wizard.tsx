@@ -1,0 +1,264 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { createInvitation } from "../actions";
+import { RespKeyField } from "./resp-key-field";
+import { PrivacyImageField } from "./privacy-image-field";
+
+// 만들기 3단계 위저드 — 사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
+// 비활성 단계는 hidden으로 숨기되 DOM에는 유지 — required 검증/폼 제출값 보존
+
+const input =
+  "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-base dark:border-neutral-700 dark:bg-neutral-900";
+const label = "block text-sm font-medium mb-1";
+
+const DEFAULT_GUIDE =
+  "소중한 사람들과 따뜻한 시간 나누고 싶어 작은 자리를 준비했습니다.\n맛있는 음식과 즐거운 이야기가 가득한 밤, 가벼운 마음으로 오셔서 함께 즐겨주세요!";
+
+const STEPS = ["1. 사진", "2. 정보 입력", "3. 확인"];
+
+interface Summary {
+  title: string;
+  eventAt: string;
+  capacity: string;
+  placeName: string;
+  placeUrl: string;
+  placeAddress: string;
+  description: string;
+}
+
+export function CreateWizard({ ai }: { ai?: string | null }) {
+  const [step, setStep] = useState(0);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [imageMode, setImageMode] = useState<"private" | "public">("private");
+  const [imageFile, setImageFile] = useState<string | null>(null);
+  const [stepError, setStepError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function field(name: string): string {
+    const el = formRef.current?.elements.namedItem(name);
+    return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+      ? el.value.trim()
+      : "";
+  }
+
+  function infoValid(): boolean {
+    if (!field("title")) return false;
+    if (!field("event_at")) return false;
+    const cap = Number(field("capacity"));
+    return Number.isInteger(cap) && cap > 0;
+  }
+
+  function goNext() {
+    setStepError(null);
+    if (step === 1 && !infoValid()) {
+      setStepError("모임 이름, 일시, 정원(1 이상)을 확인해주세요.");
+      return;
+    }
+    if (step === 1 && formRef.current) {
+      const f = new FormData(formRef.current);
+      const v = (k: string) => String(f.get(k) ?? "").trim();
+      setSummary({
+        title: v("title"),
+        eventAt: v("event_at"),
+        capacity: v("capacity"),
+        placeName: v("place_name"),
+        placeUrl: v("place_url"),
+        placeAddress: v("place_address"),
+        description: v("description"),
+      });
+    }
+    setStep((s) => s + 1);
+  }
+
+  const photoLabel = imageFile
+    ? `업로드됨 (${imageFile}) · ${imageMode === "private" ? "🔒 비공개" : "공개"}`
+    : ai
+      ? "✨ AI 이미지"
+      : "없음";
+
+  function row(k: string, v: string) {
+    return (
+      <div key={k} className="flex gap-2 py-1 text-sm">
+        <span className="w-16 shrink-0 text-neutral-400">{k}</span>
+        <span className="min-w-0 flex-1 break-words text-neutral-700 dark:text-neutral-200">
+          {v || "-"}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      {/* 단계 표시 — 단계 사이 연결선 */}
+      <div className="mt-2 flex items-center px-1 text-base">
+        {STEPS.map((s, i) => (
+          <div key={s} className="contents">
+            {i > 0 && (
+              <div
+                className={`mx-2 h-0.5 flex-1 ${
+                  i <= step ? "bg-yellow-500" : "bg-neutral-300 dark:bg-neutral-700"
+                }`}
+              />
+            )}
+            <span
+              className={
+                i === step
+                  ? "font-bold text-neutral-900 dark:text-neutral-100"
+                  : i < step
+                    ? "font-bold text-yellow-600"
+                    : "text-neutral-400"
+              }
+            >
+              {s}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <form
+        ref={formRef}
+        action={createInvitation}
+        className="flex flex-1 flex-col gap-3 pt-3"
+      >
+        <RespKeyField />
+        {/* 브랜드 — 회색 pill 탭 형태 */}
+        <div className="mx-auto w-fit rounded-full bg-neutral-200 px-4 py-1.5 text-sm font-extrabold text-neutral-900 dark:bg-neutral-700 dark:text-neutral-100">
+          안심 모바일 초대장
+        </div>
+
+        {/* Step0 — 사진 업로드 (미리보기 내장) + AI 이미지 적용 */}
+        <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
+          {ai && (
+            <>
+              <input type="hidden" name="ai_image_url" value={ai} />
+              <p className="rounded-md bg-yellow-50 px-3 py-2 text-xs text-neutral-700 dark:bg-yellow-950 dark:text-neutral-300">
+                ✨ AI 이미지 스튜디오에서 선택한 이미지가 적용됩니다. 사진을
+                업로드하면 업로드한 사진이 우선합니다.
+              </p>
+            </>
+          )}
+          <PrivacyImageField
+            className="w-full text-sm"
+            onModeChange={setImageMode}
+            onFileChange={setImageFile}
+          />
+          <p className="text-xs text-neutral-400">
+            사진 없이도 초대장을 만들 수 있습니다. 다음 단계에서 정보를 입력하세요.
+          </p>
+        </div>
+
+        {/* Step1 — 정보 입력 */}
+        <div className={step === 1 ? "flex flex-col gap-3" : "hidden"}>
+          <div>
+            <label className={label} htmlFor="title">모임 이름 *</label>
+            <input id="title" name="title" required className={input} placeholder="토요일 저녁 BBQ" />
+          </div>
+          <div>
+            <label className={label} htmlFor="event_at">일시 *</label>
+            <input id="event_at" name="event_at" type="datetime-local" required className={input} />
+          </div>
+          <div>
+            <label className={label} htmlFor="capacity">정원 *</label>
+            <input id="capacity" name="capacity" type="number" min={1} required className={input} placeholder="20" />
+          </div>
+          <div>
+            <label className={label} htmlFor="place_name">장소</label>
+            <input id="place_name" name="place_name" className={input} placeholder="강남역 근처 OO" />
+          </div>
+          <div>
+            <label className={label} htmlFor="place_url">홈페이지 링크</label>
+            <input id="place_url" name="place_url" type="url" className={input} placeholder="https://example.com" />
+          </div>
+          <div>
+            <label className={label} htmlFor="place_address">주소</label>
+            <input id="place_address" name="place_address" className={input} placeholder="서울 강남구 ..." />
+            <p className="mt-1 text-xs text-neutral-500">
+              입력한 주소는 카카오지도와 자동링크 됩니다
+            </p>
+          </div>
+          <div>
+            <textarea
+              id="description"
+              name="description"
+              aria-label="안내 메시지"
+              rows={6}
+              className={input}
+              defaultValue={DEFAULT_GUIDE}
+            />
+          </div>
+        </div>
+
+        {/* Step2 — 확인 */}
+        <div className={step === 2 ? "rounded-md border border-neutral-200 p-3 dark:border-neutral-800" : "hidden"}>
+          <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+            📋 초대장 미리보기
+          </p>
+          <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+            {summary && (
+              <>
+                {row("모임 이름", summary.title)}
+                {row(
+                  "일시",
+                  summary.eventAt
+                    ? new Date(summary.eventAt).toLocaleString("ko-KR", {
+                        month: "long",
+                        day: "numeric",
+                        weekday: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : "",
+                )}
+                {row("정원", summary.capacity ? `${summary.capacity}명` : "")}
+                {row("장소", summary.placeName)}
+                {row("주소", summary.placeAddress)}
+                {row("링크", summary.placeUrl)}
+                {row("사진", photoLabel)}
+              </>
+            )}
+          </div>
+          {summary?.description && (
+            <p className="mt-2 whitespace-pre-line border-t border-neutral-100 pt-2 text-xs leading-relaxed text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+              {summary.description}
+            </p>
+          )}
+        </div>
+
+        {stepError && <p className="text-xs text-red-600">{stepError}</p>}
+
+        {/* 하단 네비게이션 */}
+        <div className="mt-4 flex gap-2">
+          {step > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setStepError(null);
+                setStep((s) => s - 1);
+              }}
+              className="rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 dark:border-neutral-700 dark:text-neutral-200"
+            >
+              이전
+            </button>
+          )}
+          {step < 2 ? (
+            <button
+              type="button"
+              onClick={goNext}
+              className="flex-1 rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900"
+            >
+              {step === 0 ? "다음: 정보 입력" : "다음: 확인"}
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="flex-[3] rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900"
+            >
+              초대장 만들기
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}

@@ -27,6 +27,7 @@ export function ImageField({
   keyStorageRef,
   title,
   mode = "private",
+  onFileChange,
 }: {
   className?: string;
   id?: string;
@@ -36,6 +37,8 @@ export function ImageField({
   title?: string;
   // 이미지 경로 — private(기본): E2EE+픽셀화 미리보기 / public: 서버 워터마크 공개 업로드
   mode?: "private" | "public";
+  // 선택된 파일명 변경 알림 (만들기 위저드 확인 단계용)
+  onFileChange?: (name: string | null) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const urlRef = useRef<HTMLInputElement>(null);
@@ -109,6 +112,7 @@ export function ImageField({
     const onClear = () => {
       fileRef.current = null;
       setFileName(null);
+      onFileChange?.(null);
       setBlocked(false);
       clearHidden();
       void removeUploaded();
@@ -116,7 +120,7 @@ export function ImageField({
     };
     input.addEventListener("wslrun:clear-image", onClear);
     return () => input.removeEventListener("wslrun:clear-image", onClear);
-  }, [clearHidden, removeUploaded]);
+  }, [clearHidden, removeUploaded, onFileChange]);
 
   // E2EE 처리 + 업로드. 성공 시 true, 실패 시 false (호출부에서 폴백 처리)
   const runE2ee = useCallback(
@@ -277,6 +281,7 @@ export function ImageField({
     const file = input.files?.[0];
     fileRef.current = file ?? null;
     setFileName(file?.name ?? null);
+    onFileChange?.(file?.name ?? null);
     if (!file) {
       setBlocked(false);
       return;
