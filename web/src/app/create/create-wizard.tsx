@@ -305,8 +305,10 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
               🧩 어떤 모임인가요?
             </p>
+            {/* 스크롤바가 칩 아래 별도 줄(4번째)에 표시되도록 하단 여백 분리 */}
+            <div className="pb-2">
             <div
-              className="flex gap-1 overflow-x-auto pb-1"
+              className="flex gap-1 overflow-x-auto"
               style={{ scrollbarWidth: "thin" }}
             >
               {Array.from({ length: Math.ceil(CATEGORIES.length / 3) }, (_, i) => (
@@ -335,6 +337,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                   })}
                 </div>
               ))}
+            </div>
             </div>
             <p className="mt-1 text-right text-[11px] text-neutral-400">
               ‹ 좌우로 밀어 전체 테마 보기 ›

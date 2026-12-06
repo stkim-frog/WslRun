@@ -804,34 +804,41 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         ),
                         const SizedBox(height: 10),
                         // 3줄 가로 스크롤 그리드 — 옆으로 밀어 전체 카테고리 탐색
-                        // 스크롤바 항상 표시로 스크롤 가능 여부를 알 수 있게 함
+                        // 스크롤바는 칩 아래 별도 줄(4번째)에 표시
                         Scrollbar(
                           controller: _catScroll,
                           thumbVisibility: true,
                           child: SizedBox(
-                            height: 140,
-                            child: GridView.count(
-                              controller: _catScroll,
-                              scrollDirection: Axis.horizontal,
-                              crossAxisCount: 3,
-                              mainAxisExtent: 140,
-                              mainAxisSpacing: 4,
-                              crossAxisSpacing: 4,
-                              children: _categories.map((cat) {
-                              final selected = _category == cat;
-                              return Align(
-                                alignment: Alignment.centerLeft,
-                                child: ChoiceChip(
-                                  label: Text(cat),
-                                  selected: selected,
-                                  selectedColor: kYellow.withValues(
-                                    alpha: 0.4,
+                            height: 152,
+                            child: Column(
+                              children: [
+                                SizedBox(
+                                  height: 140,
+                                  child: GridView.count(
+                                    controller: _catScroll,
+                                    scrollDirection: Axis.horizontal,
+                                    crossAxisCount: 3,
+                                    mainAxisExtent: 140,
+                                    mainAxisSpacing: 4,
+                                    crossAxisSpacing: 4,
+                                    children: _categories.map((cat) {
+                                      final selected = _category == cat;
+                                      return Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: ChoiceChip(
+                                          label: Text(cat),
+                                          selected: selected,
+                                          selectedColor: kYellow.withValues(
+                                            alpha: 0.4,
+                                          ),
+                                          onSelected: (_) =>
+                                              _onCategorySelected(cat),
+                                        ),
+                                      );
+                                    }).toList(),
                                   ),
-                                  onSelected: (_) =>
-                                      _onCategorySelected(cat),
                                 ),
-                              );
-                            }).toList(),
+                              ],
                             ),
                           ),
                         ),
