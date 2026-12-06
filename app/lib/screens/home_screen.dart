@@ -94,25 +94,11 @@ class _HomeScreenState extends State<HomeScreen>
         Row(
           children: [
             const Text(
-              '반가워요 👋 ',
+              '반가워요 👋',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w500,
                 color: Color(0xFF4E5968),
-              ),
-            ),
-            ShaderMask(
-              shaderCallback: (bounds) => const LinearGradient(
-                colors: [Color(0xFF6366F1), Color(0xFFEC4899)],
-              ).createShader(bounds),
-              child: const Text(
-                '초대합니다',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.2,
-                  color: Colors.white,
-                ),
               ),
             ),
           ],
