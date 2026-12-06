@@ -72,10 +72,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
     sync(_description, _descriptionTop);
     sync(_descriptionTop, _description);
-    // 첫 단계 진입 시점부터 AI 인사말 + 테마 일러스트 생성
-    // (카테고리 변경 시 디바운스 재생성)
+    // 첫 단계 진입 시점부터 AI 인사말 생성 (카테고리 변경 시 디바운스 재생성)
     _loadGreetings();
-    _loadCategoryImage();
   }
 
   @override
@@ -126,7 +124,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   final _categoryImages = <String, String>{};
   String? _categoryImageUrl;
   bool _categoryImageLoading = false;
-  Timer? _imageDebounce;
   // 테마 칩 가로 스크롤바 컨트롤러
   final _catScroll = ScrollController();
   List<String> _aiGreetings = [];
@@ -153,7 +150,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     _catScroll.dispose();
     _greetingDebounce?.cancel();
     _keywordDebounce?.cancel();
-    _imageDebounce?.cancel();
     super.dispose();
   }
 
@@ -448,13 +444,15 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     );
   }
 
-  /// 카테고리 변경 — 0.5초 디바운스 후 AI 인사말 재생성 + 테마 일러스트 생성
+  /// 카테고리 변경 — 0.5초 디바운스 후 AI 인사말 재생성
   void _onCategorySelected(String cat) {
-    setState(() => _category = cat);
+    setState(() {
+      _category = cat;
+      // 테마 변경 시 미리보기는 해당 테마의 캐시 이미지로 교체 (없으면 숨김)
+      _categoryImageUrl = _categoryImages[cat];
+    });
     _greetingDebounce?.cancel();
     _greetingDebounce = Timer(const Duration(milliseconds: 500), _loadGreetings);
-    _imageDebounce?.cancel();
-    _imageDebounce = Timer(const Duration(milliseconds: 500), _loadCategoryImage);
   }
 
   /// 분위기 키워드 입력 — 0.6초 디바운스 후 테마+키워드로 AI 인사말 생성
@@ -514,12 +512,12 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   }
 
   /// 카테고리 테마에 맞는 AI 일러스트 생성 — /api/generate-image (세션 캐시)
-  /// 사진 미첨부 시에만 미리보기로 표시됨
-  Future<void> _loadCategoryImage() async {
+  /// 사진 미첨부 시에만 미리보기로 표시됨. [force]면 캐시 무시하고 재생성
+  Future<void> _loadCategoryImage({bool force = false}) async {
     final cat = _category.replaceAll(RegExp(r'^[^\w가-힣]+'), '');
     final key = _category;
     final cached = _categoryImages[key];
-    if (cached != null) {
+    if (!force && cached != null) {
       if (_categoryImageUrl != cached) {
         setState(() => _categoryImageUrl = cached);
       }
@@ -527,7 +525,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     }
     setState(() {
       _categoryImageLoading = true;
-      _categoryImageUrl = null;
+      if (!force) _categoryImageUrl = null;
     });
     try {
       final client = HttpClient();
@@ -1080,7 +1078,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     ),
                   ),
                 ],
-                // 사진·AI스튜디오 이미지 미첨부 시 — 선택한 테마로 AI가 생성한 일러스트 미리보기
+                // 사진·AI스튜디오 이미지 미첨부 시 — AI 일러스트 미리보기 버튼 + 결과
                 if (_imageBytes == null && _aiImageUrl == null) ...[
                   if (_categoryImageUrl != null) ...[
                     const SizedBox(height: 10),
@@ -1099,7 +1097,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       '✨ 테마에 맞게 AI가 생성한 일러스트입니다. 사진을 올리면 업로드한 사진이 우선합니다.',
                       style: TextStyle(color: kSubText, fontSize: 12),
                     ),
-                  ] else if (_categoryImageLoading) ...[
+                  ],
+                  if (_categoryImageLoading && _categoryImageUrl == null) ...[
                     const SizedBox(height: 10),
                     Container(
                       height: 140,
@@ -1128,6 +1127,36 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 10),
+                  // AI 일러스트 미리보기 — 탭하면 선택한 테마로 생성 (사진 첨부 시 숨김)
+                  OutlinedButton.icon(
+                    onPressed: _categoryImageLoading
+                        ? null
+                        : () => _loadCategoryImage(
+                            force: _categoryImageUrl != null,
+                          ),
+                    icon: const Icon(
+                      Icons.auto_awesome,
+                      color: kSubText,
+                      size: 18,
+                    ),
+                    label: Text(
+                      _categoryImageLoading
+                          ? 'AI 일러스트 생성 중…'
+                          : _categoryImageUrl != null
+                          ? 'AI 일러스트 다시 생성'
+                          : 'AI 일러스트 미리보기',
+                      style: const TextStyle(color: kText, fontSize: 15),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      alignment: Alignment.centerLeft,
+                      side: const BorderSide(color: kLine),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(kRadiusField),
+                      ),
+                    ),
+                  ),
                 ],
                 if (_aiImageUrl != null && _imageBytes == null) ...[
                   const SizedBox(height: 10),

@@ -72,6 +72,9 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const categoryImages = useRef<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const fetchedFor = useRef("");
+  // 카테고리별 AI 일러스트 — 버튼 클릭 시에만 생성, 세션 캐시
+  const categoryRef = useRef(category);
+  categoryRef.current = category;
   // AI 자동 입력값 추적 — 사용자가 직접 수정했는지 판별 + 최신 description 참조
   const autoGreeting = useRef("");
   const descRef = useRef(description);
@@ -124,43 +127,36 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     };
   }, [step, category, keyword]);
 
-  // 선택한 테마로 AI 일러스트 생성 — 카테고리 변경 시 0.5초 디바운스, 세션 캐시
-  useEffect(() => {
-    const cached = categoryImages.current[category];
-    if (cached) {
+  // AI 일러스트 미리보기 — 버튼 클릭 시 선택한 테마로 생성 (캐시 재사용, force면 재생성)
+  // 사진/AI 이미지 첨부 시 미리보기 영역 자체가 숨겨짐
+  function generateCategoryImage(force = false) {
+    const catKey = category;
+    const cached = categoryImages.current[catKey];
+    if (!force && cached) {
       setCategoryImage(cached);
       return;
     }
-    let cancelled = false;
-    setCategoryImage(null);
-    const timer = setTimeout(() => {
-      setCategoryImageLoading(true);
-      const cat = category.replace(/^[^\w가-힣]+/, "");
-      fetch("/api/generate-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          theme: CATEGORY_STYLES[category] ?? "warm",
-          phrase: cat,
-        }),
+    setCategoryImageLoading(true);
+    if (!force) setCategoryImage(null);
+    const cat = catKey.replace(/^[^\w가-힣]+/, "");
+    fetch("/api/generate-image", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        theme: CATEGORY_STYLES[catKey] ?? "warm",
+        phrase: cat,
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok && typeof d.url === "string") {
+          categoryImages.current[catKey] = d.url;
+          if (categoryRef.current === catKey) setCategoryImage(d.url);
+        }
       })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (!cancelled && d?.ok && typeof d.url === "string") {
-            categoryImages.current[category] = d.url;
-            setCategoryImage(d.url);
-          }
-        })
-        .catch(() => {})
-        .finally(() => {
-          if (!cancelled) setCategoryImageLoading(false);
-        });
-    }, 500);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [category]);
+      .catch(() => {})
+      .finally(() => setCategoryImageLoading(false));
+  }
 
   function field(name: string): string {
     const el = formRef.current?.elements.namedItem(name);
@@ -322,7 +318,11 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                       <button
                         key={c}
                         type="button"
-                        onClick={() => setCategory(c)}
+                        onClick={() => {
+                          setCategory(c);
+                          // 테마 변경 시 미리보기는 해당 테마의 캐시 이미지로 교체
+                          setCategoryImage(categoryImages.current[c] ?? null);
+                        }}
                         className={`${chip} whitespace-nowrap ${
                           category === c
                             ? "border-yellow-500 bg-yellow-100 font-bold text-neutral-900 dark:bg-yellow-950 dark:text-neutral-100"
@@ -360,25 +360,42 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             onModeChange={setImageMode}
             onFileChange={setImageFile}
           />
-          {!imageFile && !ai && categoryImage && (
+          {!imageFile && !ai && (
             <>
-              {/* 사진 미첨부 시 — 선택한 테마로 AI가 생성한 일러스트 미리보기 */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={categoryImage}
-                alt="AI 일러스트 미리보기"
-                className="h-36 w-full rounded-lg object-cover"
-              />
-              <p className="text-xs text-neutral-400">
-                ✨ 테마에 맞게 AI가 생성한 일러스트입니다. 사진을 올리면
-                업로드한 사진이 우선합니다.
-              </p>
+              {/* 사진 미첨부 시 — AI 일러스트 미리보기 버튼 + 생성 결과 */}
+              {categoryImage && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={categoryImage}
+                    alt="AI 일러스트 미리보기"
+                    className="h-36 w-full rounded-lg object-cover"
+                  />
+                  <p className="text-xs text-neutral-400">
+                    ✨ 테마에 맞게 AI가 생성한 일러스트입니다. 사진을 올리면
+                    업로드한 사진이 우선합니다.
+                  </p>
+                </>
+              )}
+              {!categoryImage && categoryImageLoading && (
+                <div className="flex h-36 w-full items-center justify-center rounded-lg border border-neutral-200 text-xs text-neutral-400 dark:border-neutral-800">
+                  AI 일러스트 생성 중…
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => generateCategoryImage(!!categoryImage)}
+                disabled={categoryImageLoading}
+                className="flex w-full items-center gap-2 rounded-md border border-neutral-300 px-3 py-2.5 text-left text-sm text-neutral-700 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200"
+              >
+                <span>✨</span>
+                {categoryImageLoading
+                  ? "AI 일러스트 생성 중…"
+                  : categoryImage
+                    ? "AI 일러스트 다시 생성"
+                    : "AI 일러스트 미리보기"}
+              </button>
             </>
-          )}
-          {!imageFile && !ai && !categoryImage && categoryImageLoading && (
-            <div className="flex h-36 w-full items-center justify-center rounded-lg border border-neutral-200 text-xs text-neutral-400 dark:border-neutral-800">
-              AI 일러스트 생성 중…
-            </div>
           )}
           <p className="text-xs text-neutral-400">
             사진 없이도 초대장을 만들 수 있습니다. 다음 단계에서 정보를 입력하세요.
