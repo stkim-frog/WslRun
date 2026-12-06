@@ -309,10 +309,10 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               className="flex gap-1 overflow-x-auto pb-1"
               style={{ scrollbarWidth: "thin" }}
             >
-              {Array.from({ length: Math.ceil(CATEGORIES.length / 2) }, (_, i) => (
+              {Array.from({ length: Math.ceil(CATEGORIES.length / 4) }, (_, i) => (
                 <div key={i} className="flex shrink-0 flex-col gap-1">
-                  {[0, 1].map((r) => {
-                    const c = CATEGORIES[i * 2 + r];
+                  {[0, 1, 2, 3].map((r) => {
+                    const c = CATEGORIES[i * 4 + r];
                     if (!c) return null;
                     return (
                       <button
