@@ -260,27 +260,27 @@ export function AiStudio() {
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             어떤 모임인가요?
           </p>
-          {/* 3줄 가로 스크롤 그리드 — 옆으로 밀어 전체 카테고리 탐색 */}
+          {/* 3줄 가로 스크롤 그리드 — 3개 컬럼을 가로로 나열 */}
           <div
-            className="mb-4 grid gap-2 overflow-x-auto pb-1"
-            style={{
-              gridAutoFlow: "column",
-              gridTemplateRows: "repeat(3, auto)",
-            }}
+            className="mb-4 flex gap-2 overflow-x-auto pb-1"
           >
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
-                  category === cat
-                    ? "bg-yellow-400 text-neutral-900"
-                    : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
-                }`}
-              >
-                {cat}
-              </button>
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="flex shrink-0 flex-col gap-2">
+                {CATEGORIES.filter((_, i) => i % 3 === row).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
+                      category === cat
+                        ? "bg-yellow-400 text-neutral-900"
+                        : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
             ))}
           </div>
           {/* 카테고리별 추천 화풍 */}
@@ -298,14 +298,14 @@ export function AiStudio() {
             전체 화풍
           </p>
           {/* 3줄 가로 스크롤 그리드 — 카테고리와 동일 */}
-          <div
-            className="grid gap-2 overflow-x-auto pb-1"
-            style={{
-              gridAutoFlow: "column",
-              gridTemplateRows: "repeat(3, auto)",
-            }}
-          >
-            {STYLES.map((s) => styleButton(s.value, s.label))}
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="flex shrink-0 flex-col gap-2">
+                {STYLES.filter((_, i) => i % 3 === row).map((s) =>
+                  styleButton(s.value, s.label),
+                )}
+              </div>
+            ))}
           </div>
           <input
             value={phrase}
