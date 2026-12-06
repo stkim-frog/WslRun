@@ -72,6 +72,10 @@ export function PrivacyImageField({
             워터마크가 적용된 별도 이미지가 노출됩니다. 서버와
             관리자도 원본을 볼 수 없습니다.
           </p>
+          <p className="mt-1">
+            카카오톡으로 공유할 때 ① 픽셀화+워터마크 미리보기를 포함하거나
+            ② 미포함(기본 일러스트) 중 선택할 수 있습니다.
+          </p>
           <p className="mt-2 font-bold text-neutral-800 dark:text-neutral-100">
             🌐 공개
           </p>

@@ -919,7 +919,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            '사진이 기기에서 암호화되어 전송·저장됩니다. 초대장 링크를 아는 참석자만 복호화해서 볼 수 있고, 카카오톡 링크 미리보기에는 워터마크가 적용된 별도 이미지가 노출됩니다. 서버와 관리자도 원본을 볼 수 없습니다.',
+                            '사진이 기기에서 암호화되어 전송·저장됩니다. 초대장 링크를 아는 참석자만 복호화해서 볼 수 있고, 카카오톡 링크 미리보기에는 워터마크가 적용된 별도 이미지가 노출됩니다. 서버와 관리자도 원본을 볼 수 없습니다.\n\n카카오톡으로 공유할 때 ① 픽셀화+워터마크 미리보기를 포함하거나 ② 미포함(기본 일러스트) 중 선택할 수 있습니다.',
                             style: TextStyle(
                               fontSize: 12,
                               color: kSubText,
