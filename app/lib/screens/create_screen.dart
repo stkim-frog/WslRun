@@ -809,7 +809,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           controller: _catScroll,
                           thumbVisibility: true,
                           child: SizedBox(
-                            height: 148,
+                            height: 160,
                             child: Column(
                               children: [
                                 SizedBox(
