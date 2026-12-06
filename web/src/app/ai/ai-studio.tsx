@@ -468,34 +468,6 @@ export function AiStudio() {
 
       {step === 1 && (
         <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-          <p className="mb-2 flex items-center gap-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
-            ✨ AI 추천 인사말 (탭하여 적용)
-            {greetingsLoading && (
-              <span className="flex items-center gap-1 text-xs font-normal text-neutral-400">
-                <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-neutral-300 border-t-yellow-500" />
-                AI 생성 중
-              </span>
-            )}
-          </p>
-          <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-            {(aiGreetings.length > 0 ? aiGreetings : greetingList(category, phrase)).map((g, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => {
-                  setGreetingIndex(i);
-                  setDescription(g);
-                }}
-                className={`w-56 shrink-0 rounded-md border p-3 text-left text-xs leading-relaxed ${
-                  greetingIndex === i
-                    ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-950/40"
-                    : "border-neutral-200 dark:border-neutral-700"
-                }`}
-              >
-                {g}
-              </button>
-            ))}
-          </div>
           <div className="flex flex-col gap-2">
             <input
               value={title}
@@ -536,14 +508,51 @@ export function AiStudio() {
               placeholder="홈페이지 링크 (선택)"
               className={input}
             />
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="안내 메시지"
-              rows={3}
-              className={input}
-            />
           </div>
+
+          {/* 💬 안내 메시지 — 만들기 탭과 동일 구성: 키워드 + AI 추천 인사말 + 입력란 */}
+          <p className="mb-1 mt-3 flex items-center gap-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+            💬 안내 메시지
+            <span className="text-xs font-normal text-neutral-400">
+              ✨ AI 추천 (탭하여 적용)
+              {greetingsLoading && " · 생성 중…"}
+            </span>
+          </p>
+          <input
+            value={phrase}
+            onChange={(e) => setPhrase(e.target.value)}
+            placeholder="인사말 키워드 (선택) — 예: 삼겹살, 불꽃놀이, 감성적인 밤"
+            aria-label="인사말 키워드"
+            maxLength={100}
+            className={`${input} mb-2`}
+          />
+          <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+            {(aiGreetings.length > 0 ? aiGreetings : greetingList(category, phrase)).map((g, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  setGreetingIndex(i);
+                  setDescription(g);
+                }}
+                className={`w-56 shrink-0 rounded-md border p-3 text-left text-xs leading-relaxed ${
+                  greetingIndex === i
+                    ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-950/40"
+                    : "border-neutral-200 dark:border-neutral-700"
+                }`}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="안내 메시지"
+            aria-label="안내 메시지"
+            rows={3}
+            className={input}
+          />
         </div>
       )}
 

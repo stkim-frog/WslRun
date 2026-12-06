@@ -759,65 +759,12 @@ class _AiImageScreenState extends State<AiImageScreen> {
     );
   }
 
-  // Step2 — AI 인사말 추천 + 제목/일시/정원/장소/안내 메시지
+  // Step2 — 제목/일시/정원/장소 + 💬 안내 메시지(키워드·AI 추천·입력란)
   Widget _buildStep2() {
     final greetings = _greetingList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Text(
-              '✨ AI 추천 인사말 (탭하여 적용)',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-            ),
-            if (_greetingsLoading) ...[
-              const SizedBox(width: 8),
-              const SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              const SizedBox(width: 4),
-              const Text('AI 생성 중', style: TextStyle(fontSize: 11, color: kSubText)),
-            ],
-          ],
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 86,
-          child: PageView.builder(
-            controller: PageController(viewportFraction: 0.9),
-            itemCount: greetings.length,
-            onPageChanged: (idx) => setState(() => _greetingIndex = idx),
-            itemBuilder: (context, idx) {
-              final isSelected = _greetingIndex == idx;
-              return GestureDetector(
-                onTap: () => setState(() {
-                  _greetingIndex = idx;
-                  _description.text = greetings[idx];
-                }),
-                child: Container(
-                  margin: const EdgeInsets.only(right: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFFFFF8E7) : kBg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected ? const Color(0xFFFFB703) : kLine,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Text(
-                    greetings[idx],
-                    style: const TextStyle(fontSize: 13, height: 1.35),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 14),
         TextField(
           controller: _title,
           decoration: fieldDecoration('모임 이름 *'),
@@ -880,9 +827,81 @@ class _AiImageScreenState extends State<AiImageScreen> {
           keyboardType: TextInputType.url,
         ),
         const SizedBox(height: 14),
+        // 💬 안내 메시지 — 만들기 탭과 동일 구성: 키워드 + AI 추천 인사말 + 입력란
+        const Text(
+          '💬 안내 메시지',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _phrase,
+          decoration: fieldDecoration(
+            '인사말 키워드 (선택)',
+            hint: '예: 삼겹살, 불꽃놀이, 감성적인 밤',
+          ),
+          maxLength: 100,
+          onChanged: (_) {
+            setState(() {});
+            _scheduleGreetings();
+          },
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const Text(
+              '✨ AI 추천 인사말 (탭하여 적용)',
+              style: TextStyle(fontSize: 12, color: kSubText),
+            ),
+            if (_greetingsLoading) ...[
+              const SizedBox(width: 8),
+              const SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 4),
+              const Text('AI 생성 중', style: TextStyle(fontSize: 11, color: kSubText)),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 86,
+          child: PageView.builder(
+            controller: PageController(viewportFraction: 0.9),
+            itemCount: greetings.length,
+            onPageChanged: (idx) => setState(() => _greetingIndex = idx),
+            itemBuilder: (context, idx) {
+              final isSelected = _greetingIndex == idx;
+              return GestureDetector(
+                onTap: () => setState(() {
+                  _greetingIndex = idx;
+                  _description.text = greetings[idx];
+                }),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFFFFF8E7) : kBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isSelected ? const Color(0xFFFFB703) : kLine,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Text(
+                    greetings[idx],
+                    style: const TextStyle(fontSize: 13, height: 1.35),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 10),
         TextField(
           controller: _description,
-          decoration: fieldDecoration(null, hint: '안내 메시지'),
+          decoration: fieldDecoration('안내 메시지'),
           maxLines: 3,
           minLines: 2,
           onChanged: (_) => setState(() {}),
