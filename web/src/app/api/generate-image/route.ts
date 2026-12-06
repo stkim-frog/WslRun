@@ -20,6 +20,16 @@ const THEMES: Record<string, string> = {
   oil: "oil painting style illustration, rich textured brushstrokes",
   line: "elegant minimalist single-line art illustration, thin clean strokes",
   cute: "cute cartoon character illustration, playful and friendly",
+  neon: "neon cyberpunk-style illustration, glowing neon signs and lights, dark background with vivid neon colors",
+  clay: "claymation stop-motion style illustration, handmade clay textures, soft studio lighting",
+  pixel: "retro pixel art illustration, 16-bit game style, limited color palette",
+  sketch: "hand-drawn pencil sketch illustration, soft graphite lines, minimalist",
+  pop: "bold pop art illustration, vibrant contrasting colors, comic halftone dots",
+  blueprint: "architectural blueprint style illustration, white line art on deep blue background",
+  webtoon: "korean webtoon comic style illustration, clean bold lines, vibrant colors",
+  render3d: "cute 3d rendered illustration, soft lighting, smooth clay-like textures",
+  papercut: "paper cutout collage illustration, layered craft paper textures, warm tones",
+  chalk: "chalkboard chalk art illustration, hand-drawn chalk strokes on dark green-black board",
 };
 
 // FLUX는 한글을 거의 이해하지 못하므로 한글 키워드를 영어 장면 힌트로 변환.

@@ -32,6 +32,16 @@ const STYLES = [
   { value: "oil", label: "유화풍" },
   { value: "line", label: "라인 아트" },
   { value: "cute", label: "귀여운 캐릭터" },
+  { value: "neon", label: "네온 사이버" },
+  { value: "clay", label: "클레이 공예" },
+  { value: "pixel", label: "픽셀 아트" },
+  { value: "sketch", label: "연필 스케치" },
+  { value: "pop", label: "팝아트" },
+  { value: "blueprint", label: "블루프린트" },
+  { value: "webtoon", label: "만화풍" },
+  { value: "render3d", label: "3D 일러스트" },
+  { value: "papercut", label: "페이퍼컷" },
+  { value: "chalk", label: "칠판 아트" },
 ] as const;
 
 // 카테고리별 추천 화풍 — 추천 목록을 먼저 보여주고 전체 화풍도 선택 가능

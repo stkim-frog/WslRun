@@ -42,6 +42,16 @@ class _AiImageScreenState extends State<AiImageScreen> {
     'oil': '유화풍',
     'line': '라인 아트',
     'cute': '귀여운 캐릭터',
+    'neon': '네온 사이버',
+    'clay': '클레이 공예',
+    'pixel': '픽셀 아트',
+    'sketch': '연필 스케치',
+    'pop': '팝아트',
+    'blueprint': '블루프린트',
+    'webtoon': '만화풍',
+    'render3d': '3D 일러스트',
+    'papercut': '페이퍼컷',
+    'chalk': '칠판 아트',
   };
 
   // 카테고리별 추천 화풍 — 추천 목록을 먼저 보여주고 전체 화풍도 선택 가능
@@ -368,6 +378,16 @@ class _AiImageScreenState extends State<AiImageScreen> {
       'oil' => (const Color(0xFF3E2F23), Colors.white),
       'line' => (const Color(0xFFF2F2F2), kInk),
       'cute' => (const Color(0xFFFFF3D6), kInk),
+      'neon' => (const Color(0xFF141432), Colors.white),
+      'clay' => (const Color(0xFFE8C4B8), kInk),
+      'pixel' => (const Color(0xFF23233D), Colors.white),
+      'sketch' => (const Color(0xFFF7F2EC), kInk),
+      'pop' => (const Color(0xFFFFE066), kInk),
+      'blueprint' => (const Color(0xFF1D4E89), Colors.white),
+      'webtoon' => (const Color(0xFFE8F4FF), kInk),
+      'render3d' => (const Color(0xFFE6F0E8), kInk),
+      'papercut' => (const Color(0xFFF3E0BE), kInk),
+      'chalk' => (const Color(0xFF2E3B33), Colors.white),
       _ => (const Color(0xFF4A3B2A), Colors.white),
     };
     return Padding(
