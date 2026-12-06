@@ -246,7 +246,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
       req.headers.contentType = ContentType.json;
       req.write(
         jsonEncode({
-          'theme': _styles[_style] ?? _style,
+          'theme': _style,
           'phrase': _category.replaceAll(RegExp(r'^[^\w가-힣]+'), ''),
         }),
       );
