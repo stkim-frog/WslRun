@@ -358,8 +358,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     if (!mounted) return null;
     final choice = await showDialog<String>(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        barrierDismissible: false,
         title: const Text(
           '비공개 사진 공유 이미지',
           style: TextStyle(color: kInk),
