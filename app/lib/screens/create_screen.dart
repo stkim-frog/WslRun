@@ -689,16 +689,23 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // 브랜드 헤더 — AI 탭 상단 타이틀과 동일한 위치
+        // 브랜드 헤더 — 노란 배경 강조 배지
         const Padding(
           padding: EdgeInsets.only(bottom: 8),
           child: Center(
-            child: Text(
-              '📝 안심 모바일 초대장 만들기',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: kInk,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: kYellow,
+                borderRadius: BorderRadius.all(Radius.circular(10)),
+              ),
+              child: Text(
+                '📝 안심 모바일 초대장 만들기',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: kInk,
+                ),
               ),
             ),
           ),
