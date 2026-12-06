@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { trackShare } from "../../actions";
-import { imgKeyStorageKey } from "@/lib/e2ee";
+import { getBrowserSupabase } from "@/lib/browser-supabase";
+import {
+  decryptBytes,
+  imgKeyStorageKey,
+  PUBLIC_BUCKET,
+  resolveImageKey,
+} from "@/lib/e2ee";
 
 declare global {
   interface Window {
@@ -24,16 +30,21 @@ export function ShareButton({
   title,
   description,
   imageUrl,
+  encImageUrl,
   shareUrl,
 }: {
   invitationId: string;
   title: string;
   description: string;
   imageUrl: string | null;
+  // 비공개(E2EE) 이미지 암호문 서명 URL — 있으면 공유 시 이미지 2택 제공
+  encImageUrl?: string | null;
   shareUrl: string;
 }) {
   const [ready, setReady] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     const key = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
@@ -65,7 +76,7 @@ export function ShareButton({
     return key ? `${base}#k=${key}` : base;
   }
 
-  function shareViaKakao() {
+  function sendKakao(img: string | null | undefined) {
     const link = shareLink();
     // 피드 템플릿 직접 전송 — OG 스크랩 없이 사진/제목/설명/링크를 즉시 전송 (앱 shareDefault와 동일)
     void trackShare(invitationId);
@@ -74,7 +85,7 @@ export function ShareButton({
       content: {
         title,
         description: description || undefined,
-        imageUrl: imageUrl || undefined,
+        imageUrl: img || undefined,
         link: {
           mobileWebUrl: link,
           webUrl: link,
@@ -90,6 +101,54 @@ export function ShareButton({
         },
       ],
     });
+  }
+
+  // 비공개 사진 워터마크 원본 — 복호화 후 공개 버킷에 임시 업로드해 카카오 imageUrl로 사용
+  async function watermarkedShareUrl(): Promise<string | null> {
+    if (!encImageUrl) return null;
+    const keyB64 = resolveImageKey(invitationId);
+    if (!keyB64) return null;
+    try {
+      const res = await fetch(encImageUrl);
+      if (!res.ok) return null;
+      const enc = new Uint8Array(await res.arrayBuffer());
+      const plain = await decryptBytes(enc, keyB64);
+      const supabase = getBrowserSupabase();
+      const path = `share-${Date.now()}.jpg`;
+      const blob = new Blob([plain], { type: "image/jpeg" });
+      const { error } = await supabase.storage
+        .from(PUBLIC_BUCKET)
+        .upload(path, blob, { contentType: "image/jpeg", upsert: false });
+      if (error) return null;
+      return supabase.storage.from(PUBLIC_BUCKET).getPublicUrl(path).data
+        .publicUrl;
+    } catch {
+      return null;
+    }
+  }
+
+  async function pickShareImage(choice: "preview" | "watermark") {
+    setPicking(true);
+    try {
+      if (choice === "preview") {
+        sendKakao(imageUrl);
+      } else {
+        const url = await watermarkedShareUrl();
+        sendKakao(url);
+      }
+    } finally {
+      setPicking(false);
+      setPickerOpen(false);
+    }
+  }
+
+  function shareViaKakao() {
+    // 비공개 이미지가 있으면 카톡에 보낼 사진을 먼저 선택 (① 픽셀화+워터마크 / ② 워터마크)
+    if (encImageUrl) {
+      setPickerOpen(true);
+      return;
+    }
+    sendKakao(imageUrl);
   }
 
   async function copyLink() {
@@ -129,6 +188,54 @@ export function ShareButton({
         >
           {copied ? "복사됨" : "링크"}
         </button>
+      )}
+
+      {/* 비공개 사진 공유 이미지 선택 — ① 픽셀화+워터마크 / ② 워터마크 */}
+      {pickerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => !picking && setPickerOpen(false)}
+        >
+          <div
+            className="w-full max-w-xs rounded-xl bg-white p-4 shadow-xl dark:bg-neutral-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="mb-1 text-sm font-bold text-neutral-900 dark:text-neutral-100">
+              비공개 사진 공유 이미지
+            </p>
+            <p className="mb-3 text-xs leading-relaxed text-neutral-500">
+              ① 픽셀화+워터마크 미리보기 — 안전하지만 흐릿합니다
+              <br />
+              ② 워터마크 이미지 — 선명하지만 사진 원본에 가깝습니다
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={picking}
+                onClick={() => void pickShareImage("preview")}
+                className="rounded-md border border-neutral-300 py-2 text-sm font-bold text-neutral-700 disabled:opacity-50 dark:border-neutral-600 dark:text-neutral-200"
+              >
+                {picking ? "처리 중..." : "① 픽셀화+워터마크"}
+              </button>
+              <button
+                type="button"
+                disabled={picking}
+                onClick={() => void pickShareImage("watermark")}
+                className="rounded-md bg-[#FEE500] py-2 text-sm font-bold text-[#3C1E1E] disabled:opacity-50"
+              >
+                {picking ? "복호화+업로드 중..." : "② 워터마크 이미지"}
+              </button>
+              <button
+                type="button"
+                disabled={picking}
+                onClick={() => setPickerOpen(false)}
+                className="py-1 text-xs text-neutral-400"
+              >
+                취소
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

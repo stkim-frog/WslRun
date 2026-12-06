@@ -292,8 +292,45 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     }
   }
 
-  /// Private(E2EE) 이미지가 있으면 카톡 미리보기 포함 여부를 묻는다 (REQ-035 2단계).
-  /// true=픽셀화+워터마크 미리보기 사용, false/취소=일러스트(og-default) 사용.
+  /// Private(E2EE) 이미지 공유용 워터마크 원본 — 복호화 결과를 공개 버킷에
+  /// 임시 업로드해 카카오 imageUrl로 사용. 복호화 실패/키 없음 시 null.
+  Future<String?> _uploadWatermarkedShareImage(Map<String, dynamic> inv) async {
+    var plain = _decryptedImage;
+    if (plain == null) {
+      final encPath = inv['place_image_enc_path'] as String?;
+      final key = await loadImageKey(inv['id'] as String);
+      if (encPath == null || encPath.isEmpty || key == null) return null;
+      try {
+        final client = Supabase.instance.client;
+        final encBytes = await client.storage
+            .from(encBucket)
+            .download(encPath);
+        plain = await decryptPlaceImage(encBytes, key);
+        if (plain != null) _decryptedImage = plain;
+      } catch (_) {
+        return null;
+      }
+    }
+    if (plain == null) return null;
+    try {
+      final client = Supabase.instance.client;
+      final path = 'share-${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await client.storage.from(publicBucket).uploadBinary(
+        path,
+        plain,
+        fileOptions: FileOptions(contentType: 'image/jpeg', upsert: false),
+      );
+      return client.storage
+          .from(publicBucket)
+          .getPublicUrl(path);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Private(E2EE) 이미지가 있으면 카톡 공유 이미지 2택을 묻는다 (REQ-035).
+  /// ① 픽셀화+워터마크 미리보기 / ② 워터마크 원본(복호화 후 임시 공개 업로드).
+  /// 취소 시 이미지 없이 공유. Public 이미지는 place_image_url 그대로.
   Future<Uri?> _kakaoImageUri(Map<String, dynamic> inv) async {
     final encPath = inv['place_image_enc_path'] as String?;
     final isPrivate = encPath != null && encPath.isNotEmpty;
@@ -302,44 +339,46 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       return u != null ? Uri.tryParse(u) : null;
     }
     if (!mounted) return null;
-    final include = await showDialog<bool>(
+    final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text(
-          '비공개 사진 미리보기',
+          '비공개 사진 공유 이미지',
           style: TextStyle(color: kInk),
         ),
         content: const Text(
-          '이 초대장에는 비공개 사진이 있습니다.\n'
-          '카톡에 픽셀화+워터마크 미리보기를 포함할까요?\n\n'
-          '포함하지 않으면 일러스트 이미지가 표시됩니다.',
+          '카톡에 보낼 사진을 선택해주세요.\n\n'
+          '① 픽셀화+워터마크 미리보기 — 안전하지만 흐릿합니다\n'
+          '② 워터마크 이미지 — 선명하지만 사진 원본에 가깝습니다',
           style: TextStyle(color: kInk),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            // TextButton 기본 글자색이 primary(노랑) — 가독성을 위해 검정 지정
+            onPressed: () => Navigator.of(ctx).pop(),
             style: TextButton.styleFrom(foregroundColor: kInk),
-            child: const Text('포함 안 함'),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('preview'),
+            style: TextButton.styleFrom(foregroundColor: kInk),
+            child: const Text('① 미리보기'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('미리보기 포함'),
+            onPressed: () => Navigator.of(ctx).pop('watermark'),
+            child: const Text('② 워터마크'),
           ),
         ],
       ),
     );
-    if (include == true) {
+    if (choice == 'preview') {
       final u = inv['place_image_url'] as String?;
-      if (u != null) return Uri.tryParse(u);
+      return u != null ? Uri.tryParse(u) : null;
     }
-    // 안전 모드 — 일러스트 플레이스홀더 (웹 OG 기본 이미지와 동일)
-    // ?v=3 — 카카오 썸네일 캐시(이미지 URL 키, 최대 100일) 무력화.
-    // 웹 og:image의 버전과 동일하게 유지할 것
-    final client = Supabase.instance.client;
-    return Uri.tryParse(
-      '${client.storage.from(publicBucket).getPublicUrl('og-default.png')}?v=4',
-    );
+    if (choice == 'watermark') {
+      final url = await _uploadWatermarkedShareImage(inv);
+      return url != null ? Uri.tryParse(url) : null;
+    }
+    return null;
   }
 
   /// 히어로 이미지 표시 여부 — Public이거나 복호화 성공 시에만 실제 이미지

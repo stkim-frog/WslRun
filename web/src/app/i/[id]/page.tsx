@@ -340,6 +340,7 @@ export default async function InvitationPage({
             .filter(Boolean)
             .join("\n")}
           imageUrl={ogImageUrl}
+          encImageUrl={encImageUrl}
           shareUrl={shareUrl}
         />
       </div>
