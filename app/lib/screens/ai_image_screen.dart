@@ -446,13 +446,13 @@ class _AiImageScreenState extends State<AiImageScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           CircleAvatar(
-            radius: 11,
+            radius: 12,
             backgroundColor: isActive || isDone ? kYellowDark : Colors.grey.shade300,
             child: Text(
               '${index + 1}',
               style: const TextStyle(
                 color: kInk,
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -461,7 +461,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
           Text(
             steps[index],
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
               color: isActive ? kInk : kSubText,
             ),
