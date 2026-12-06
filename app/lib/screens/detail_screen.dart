@@ -347,18 +347,20 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
 
   /// Private(E2EE) 이미지가 있으면 카톡 공유 이미지 2택을 묻는다 (REQ-035).
   /// ① 픽셀화+워터마크 미리보기 / ② 워터마크 원본(복호화 후 임시 공개 업로드).
-  /// 취소 시 이미지 없이 공유. Public 이미지는 place_image_url 그대로.
-  Future<Uri?> _kakaoImageUri(Map<String, dynamic> inv) async {
+  /// 취소 시 공유를 중단하고 상세 화면으로 복귀. Public 이미지는 place_image_url 그대로.
+  /// 반환: image=공유할 이미지 URI(없으면 null), cancelled=사용자가 취소했는지
+  Future<({Uri? image, bool cancelled})> _kakaoImageUri(
+    Map<String, dynamic> inv,
+  ) async {
     final encPath = inv['place_image_enc_path'] as String?;
     final isPrivate = encPath != null && encPath.isNotEmpty;
     if (!isPrivate) {
       final u = inv['place_image_url'] as String?;
-      return u != null ? Uri.tryParse(u) : null;
+      return (image: u != null ? Uri.tryParse(u) : null, cancelled: false);
     }
-    if (!mounted) return null;
+    if (!mounted) return (image: null, cancelled: true);
     final choice = await showDialog<String>(
       context: context,
-      barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         title: const Text(
           '비공개 사진 공유 이미지',
@@ -371,6 +373,11 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
           style: TextStyle(color: kInk),
         ),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            style: TextButton.styleFrom(foregroundColor: kInk),
+            child: const Text('취소'),
+          ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop('preview'),
             style: TextButton.styleFrom(foregroundColor: kInk),
@@ -385,13 +392,16 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     );
     if (choice == 'preview') {
       final u = inv['place_image_url'] as String?;
-      return u != null ? Uri.tryParse(u) : null;
+      return (image: u != null ? Uri.tryParse(u) : null, cancelled: false);
     }
     if (choice == 'watermark') {
       final url = await _uploadWatermarkedShareImage(inv);
-      return url != null ? Uri.tryParse(url) : null;
+      return (
+        image: url != null ? Uri.tryParse(url) : null,
+        cancelled: false,
+      );
     }
-    return null;
+    return (image: null, cancelled: true);
   }
 
   /// 히어로 이미지 표시 여부 — Public이거나 복호화 성공 시에만 실제 이미지
@@ -481,12 +491,6 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     var shareUrl = '$siteUrl/i/$ref/r/$ref';
     final imageKey = await loadImageKey(inv['id'] as String);
     if (imageKey != null) shareUrl = '$shareUrl#k=$imageKey';
-    // 공유 카운트 증가 (실패해도 공유는 진행)
-    unawaited(
-      Supabase.instance.client
-          .rpc('increment_share_count', params: {'p_invitation': inv['id']})
-          .then((_) {}, onError: (_) {}),
-    );
     try {
       // 카카오톡 네이티브 공유 — 피드 템플릿으로 사진+제목+설명+링크 직접 전송 (스크랩 지연/타임아웃 회피)
       final description = (inv['description'] as String?)?.trim();
@@ -498,7 +502,15 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         if (info.isNotEmpty) info,
         if (description != null && description.isNotEmpty) '안내: $description',
       ].join('\n');
-      final imageUrl = await _kakaoImageUri(inv);
+      final imageResult = await _kakaoImageUri(inv);
+      if (imageResult.cancelled) return; // 취소 — 공유 중단, 상세 화면 유지
+      final imageUrl = imageResult.image;
+      // 공유 카운트 증가 (실패해도 공유는 진행)
+      unawaited(
+        Supabase.instance.client
+            .rpc('increment_share_count', params: {'p_invitation': inv['id']})
+            .then((_) {}, onError: (_) {}),
+      );
       final template = FeedTemplate(
         content: Content(
           title: inv['title'] as String? ?? '오프라인 초대장',
