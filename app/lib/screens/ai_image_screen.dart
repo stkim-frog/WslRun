@@ -225,6 +225,50 @@ class _AiImageScreenState extends State<AiImageScreen> {
         Timer(const Duration(milliseconds: 600), _loadGreetings);
   }
 
+  /// 테마+화풍에 맞는 AI 일러스트 미리보기 생성 — /api/generate-image
+  /// 버튼 클릭 시에만 호출, 조합별 세션 캐시. [force]면 캐시 무시하고 재생성
+  Future<void> _loadPreviewImage({bool force = false}) async {
+    final key = '$_category|$_style';
+    final cached = _previewImages[key];
+    if (!force && cached != null) {
+      setState(() => _previewImageUrl = cached);
+      return;
+    }
+    setState(() {
+      _previewLoading = true;
+      if (!force) _previewImageUrl = null;
+    });
+    try {
+      final client = HttpClient();
+      final req = await client.postUrl(
+        Uri.parse('$siteUrl/api/generate-image'),
+      );
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode({
+          'theme': _styles[_style] ?? _style,
+          'phrase': _category.replaceAll(RegExp(r'^[^\w가-힣]+'), ''),
+        }),
+      );
+      final res = await req.close().timeout(const Duration(seconds: 60));
+      final body = await utf8.decoder.bind(res).join();
+      client.close();
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      if (!mounted) return;
+      if (data['ok'] == true && data['url'] is String) {
+        final url = data['url'] as String;
+        _previewImages[key] = url;
+        if ('$_category|$_style' == key) {
+          setState(() => _previewImageUrl = url);
+        }
+      }
+    } catch (_) {
+      // 생성 실패 시 미리보기 없음
+    } finally {
+      if (mounted) setState(() => _previewLoading = false);
+    }
+  }
+
   int _step = 0;
   String _category = _categories.first;
   String _style = 'warm';
@@ -237,6 +281,10 @@ class _AiImageScreenState extends State<AiImageScreen> {
   String _greetingsFor = '';
   String _autoDesc = '';
   String _initialDesc = '';
+  // AI 일러스트 미리보기 — 테마 단계 버튼 클릭 시 생성 (테마+화풍 조합별 캐시)
+  String? _previewImageUrl;
+  bool _previewLoading = false;
+  final _previewImages = <String, String>{};
 
   // Step2 입력값
   final _title = TextEditingController();
@@ -607,7 +655,11 @@ class _AiImageScreenState extends State<AiImageScreen> {
     final selected = _style == key;
     return InkWell(
       onTap: () {
-        setState(() => _style = key);
+        setState(() {
+          _style = key;
+          // 화풍 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
+          _previewImageUrl = _previewImages['$_category|$key'];
+        });
         _scheduleGreetings();
       },
       borderRadius: BorderRadius.circular(12),
@@ -661,7 +713,11 @@ class _AiImageScreenState extends State<AiImageScreen> {
                   selected: selected,
                   selectedColor: kYellow.withValues(alpha: 0.4),
                   onSelected: (_) {
-                    setState(() => _category = cat);
+                    setState(() {
+                      _category = cat;
+                      // 테마 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
+                      _previewImageUrl = _previewImages['$cat|$_style'];
+                    });
                     _scheduleGreetings();
                   },
                 ),
@@ -760,6 +816,77 @@ class _AiImageScreenState extends State<AiImageScreen> {
             setState(() {});
             _scheduleGreetings();
           },
+        ),
+        const SizedBox(height: 16),
+        // AI 일러스트 미리보기 — 탭하면 테마+화풍으로 생성
+        if (_previewImageUrl != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(kRadiusField),
+            child: Image.network(
+              _previewImageUrl!,
+              height: 160,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            '✨ 테마+화풍에 맞게 AI가 생성한 일러스트입니다. 실제 초대장 시안은 다음 단계에서 만듭니다.',
+            style: TextStyle(color: kSubText, fontSize: 12),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (_previewLoading && _previewImageUrl == null) ...[
+          Container(
+            height: 160,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: kBg,
+              borderRadius: BorderRadius.circular(kRadiusField),
+              border: Border.all(color: kLine),
+            ),
+            child: const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'AI 일러스트 생성 중',
+                    style: TextStyle(color: kSubText, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        OutlinedButton.icon(
+          onPressed: _previewLoading
+              ? null
+              : () => _loadPreviewImage(force: _previewImageUrl != null),
+          icon: const Icon(Icons.auto_awesome, color: kSubText, size: 18),
+          label: Text(
+            _previewLoading
+                ? 'AI 일러스트 생성 중…'
+                : _previewImageUrl != null
+                ? 'AI 일러스트 다시 생성'
+                : 'AI 일러스트 미리보기',
+            style: const TextStyle(color: kText, fontSize: 15),
+          ),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            alignment: Alignment.centerLeft,
+            side: const BorderSide(color: kLine),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(kRadiusField),
+            ),
+          ),
         ),
       ],
     );

@@ -187,6 +187,12 @@ export function AiStudio() {
   const [loadingGallery, setLoadingGallery] = useState(true);
   const [aiGreetings, setAiGreetings] = useState<string[]>([]);
   const [greetingsLoading, setGreetingsLoading] = useState(false);
+  // AI 일러스트 미리보기 — 테마 단계 버튼 클릭 시 생성 (테마+화풍 조합별 캐시)
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const previewImages = useRef<Record<string, string>>({});
+  const previewKeyRef = useRef("");
+  previewKeyRef.current = `${category}|${style}`;
   // 안내 메시지 자동 입력 추적 — 기본 문구/이전 AI값일 때만 덮어씀 (사용자 수정 보존)
   const initialDesc = useRef(description);
   const descAuto = useRef("");
@@ -352,13 +358,44 @@ export function AiStudio() {
   const selectedUrl =
     selected >= 0 && selected < candidates.length ? candidates[selected] : null;
 
+  // 테마+화풍에 맞는 AI 일러스트 미리보기 — 버튼 클릭 시에만 생성, 조합별 캐시
+  function generatePreview(force = false) {
+    const key = `${category}|${style}`;
+    const cached = previewImages.current[key];
+    if (!force && cached) {
+      setPreviewImage(cached);
+      return;
+    }
+    setPreviewLoading(true);
+    if (!force) setPreviewImage(null);
+    const cat = category.replace(/^[^\w가-힣]+/u, "");
+    fetch("/api/generate-image", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: style, phrase: cat.slice(0, 100) }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok && typeof d.url === "string") {
+          previewImages.current[key] = d.url;
+          if (previewKeyRef.current === key) setPreviewImage(d.url);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setPreviewLoading(false));
+  }
+
   function styleButton(value: string, label: string) {
     const isSelected = style === value;
     return (
       <button
         key={value}
         type="button"
-        onClick={() => setStyle(value)}
+        onClick={() => {
+          setStyle(value);
+          // 화풍 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
+          setPreviewImage(previewImages.current[`${category}|${value}`] ?? null);
+        }}
         className={`rounded-md border px-2 py-1.5 text-xs ${
           isSelected
             ? "border-yellow-500 bg-yellow-50 font-bold text-neutral-900 dark:bg-yellow-950/40 dark:text-neutral-100"
@@ -413,7 +450,11 @@ export function AiStudio() {
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setCategory(cat)}
+                    onClick={() => {
+                      setCategory(cat);
+                      // 테마 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
+                      setPreviewImage(previewImages.current[`${cat}|${style}`] ?? null);
+                    }}
                     className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
                       category === cat
                         ? "bg-yellow-400 text-neutral-900"
@@ -463,6 +504,40 @@ export function AiStudio() {
             maxLength={100}
             className={`${input} mt-3`}
           />
+
+          {/* AI 일러스트 미리보기 — 탭하면 테마+화풍으로 생성 */}
+          {previewImage && (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewImage}
+                alt="AI 일러스트 미리보기"
+                className="mt-3 h-40 w-full rounded-lg object-cover"
+              />
+              <p className="mt-1 text-xs text-neutral-400">
+                ✨ 테마+화풍에 맞게 AI가 생성한 일러스트입니다. 실제 초대장
+                시안은 다음 단계에서 만듭니다.
+              </p>
+            </>
+          )}
+          {!previewImage && previewLoading && (
+            <div className="mt-3 flex h-40 w-full items-center justify-center rounded-lg border border-neutral-200 text-xs text-neutral-400 dark:border-neutral-800">
+              AI 일러스트 생성 중…
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => generatePreview(!!previewImage)}
+            disabled={previewLoading}
+            className="mt-3 flex w-full items-center gap-2 rounded-md border border-neutral-300 px-3 py-2.5 text-left text-sm text-neutral-700 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200"
+          >
+            <span>✨</span>
+            {previewLoading
+              ? "AI 일러스트 생성 중…"
+              : previewImage
+                ? "AI 일러스트 다시 생성"
+                : "AI 일러스트 미리보기"}
+          </button>
         </div>
       )}
 
