@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -173,7 +173,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   /// 성공 시 안내 메시지란에 첫 문구 자동 입력 — 기본 문구/이전 AI값일 때만
   /// (사용자가 직접 수정했거나 카루셀에서 선택한 문구는 보존)
   Future<void> _loadGreetings() async {
-    final key = '${_category}|${_style}|${_phrase.text.trim()}';
+    final key = '$_category|$_style|${_phrase.text.trim()}';
     if (_greetingsFor == key && _aiGreetings.isNotEmpty) return;
     _greetingsFor = key;
     setState(() => _greetingsLoading = true);
@@ -827,7 +827,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
               height: 160,
               width: double.infinity,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
           const SizedBox(height: 6),
@@ -1018,7 +1018,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: greetings.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (context, idx) {
                       final isSelected = _greetingIndex == idx;
                       return GestureDetector(
@@ -1137,7 +1137,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _candidates.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) {
                 final selected = i == _selected;
                 return GestureDetector(
@@ -1156,7 +1156,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                       child: Image.network(
                         _candidates[i],
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
+                        errorBuilder: (_, _, _) => Container(
                           color: kLine,
                           child: const Icon(Icons.broken_image_outlined),
                         ),
@@ -1217,7 +1217,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _gallery.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              separatorBuilder: (_, _) => const SizedBox(width: 6),
               itemBuilder: (_, i) => GestureDetector(
                 onTap: () => setState(() {
                   _candidates.add(_gallery[i]);
@@ -1230,7 +1230,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                     width: 72,
                     height: 72,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
+                    errorBuilder: (_, _, _) => Container(
                       width: 72,
                       color: kLine,
                       child: const Icon(Icons.broken_image_outlined),

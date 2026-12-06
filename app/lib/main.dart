@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -15,7 +15,7 @@ Future<void> main() async {
   if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
     throw StateError('SUPABASE_URL / SUPABASE_ANON_KEY dart-define이 필요합니다.');
   }
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
   // 카카오톡 공유 SDK — 네이티브 앱 키 (카카오 콘솔 앱 1672688)
   try {
     await KakaoSdk.init(

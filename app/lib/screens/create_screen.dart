@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -285,9 +285,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       }
       // AI 생성 이미지 — 업로드 사진이 없을 때만 적용
       // (AI 스튜디오 이미지 > 테마 일러스트 미리보기 순)
-      if (imageUrl == null) {
-        imageUrl = _aiImageUrl ?? _categoryImageUrl;
-      }
+      imageUrl ??= _aiImageUrl ?? _categoryImageUrl;
 
       // 응답 E2EE 키쌍 — 공개키만 서버에 등록, 개인키는 이 기기에만 저장
       ResponseKeyPair? respKeyPair;
@@ -628,7 +626,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _aiGreetings.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, idx) {
                 final isSelected = _greetingIndex == idx;
                 return GestureDetector(
@@ -731,7 +729,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 height: 140,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             )
           else if (hasIllust)
@@ -742,7 +740,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 height: 140,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),
           const SizedBox(height: 10),
@@ -1101,7 +1099,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         height: 140,
                         width: double.infinity,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1179,7 +1177,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       height: 140,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -1312,6 +1310,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 /// 일시 선택 단일 팝업 — 월력 + 시간 선택을 한 화면에 (웹 datetime-local 대응)
 class DateTimePickerDialog extends StatefulWidget {
   const DateTimePickerDialog({
+    super.key,
     required this.initial,
     required this.firstDate,
     required this.lastDate,

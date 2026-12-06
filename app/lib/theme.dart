@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // ── 디자인 토큰 (M3 스케일 기준, 05_App_UX_Design.md §2) ──────
 const kYellow = Color(0xFFFEE500); // 카카오 옐로우 — primary

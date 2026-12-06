@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 import 'package:share_plus/share_plus.dart';
@@ -530,7 +529,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         buffer.write('\n안내: $description');
       }
       buffer.write('\n$shareUrl');
-      await Share.share(buffer.toString());
+      await SharePlus.instance.share(
+        ShareParams(text: buffer.toString()),
+      );
     }
   }
 
@@ -1172,7 +1173,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: _shareGreetings.length,
-                        separatorBuilder: (_, __) =>
+                        separatorBuilder: (_, _) =>
                             const SizedBox(width: 8),
                         itemBuilder: (context, i) {
                           final g = _shareGreetings[i];
