@@ -10,6 +10,14 @@ const CF_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 // Cloudflare 한도 초과/실패 시 폴백 — Pollinations.ai(무료, 키 불필요)
 // 그래도 실패하면 OpenRouter FLUX 3.1 Image(fast 모드, 유료) 최후 폴백
 const OR_MODEL = "black-forest-labs/flux-3-1-image";
+// OpenRouter 유료 폴백 일일 호출 상한 — api-usage 버킷의 카운터로 관리.
+// 환경변수 OPENROUTER_DAILY_LIMIT로 조정 (기본 30회/일).
+const OR_DAILY_LIMIT = Math.max(
+  0,
+  parseInt(process.env.OPENROUTER_DAILY_LIMIT ?? "30", 10) || 30,
+);
+const USAGE_BUCKET = "api-usage";
+const USAGE_PATH = "openrouter-image-daily.json";
 const MAX_PHRASE = 100;
 
 const THEMES: Record<string, string> = {
@@ -319,6 +327,46 @@ async function pollinationsImageBytes(prompt: string): Promise<Buffer | null> {
   }
 }
 
+// OpenRouter 유료 호출 일일 상한 체크 — api-usage 버킷의 JSON 카운터.
+// 날짜가 바뀌면 리셋. 동시 요청 시 근사치로 집계됨(비용 상한 용도로 충분).
+async function openRouterQuotaLeft(
+  supabase: ReturnType<typeof createServiceClient>,
+): Promise<boolean> {
+  if (OR_DAILY_LIMIT <= 0) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    const { data, error } = await supabase.storage
+      .from(USAGE_BUCKET)
+      .download(USAGE_PATH);
+    let count = 0;
+    let date = "";
+    if (!error && data) {
+      const parsed = JSON.parse(await data.text()) as {
+        date?: string;
+        count?: number;
+      };
+      date = parsed.date ?? "";
+      count = typeof parsed.count === "number" ? parsed.count : 0;
+    }
+    if (date !== today) {
+      date = today;
+      count = 0;
+    }
+    if (count >= OR_DAILY_LIMIT) return false;
+    await supabase.storage.from(USAGE_BUCKET).upload(USAGE_PATH, JSON.stringify({
+      date,
+      count: count + 1,
+    }), {
+      contentType: "application/json",
+      upsert: true,
+    });
+    return true;
+  } catch {
+    // 카운터 오류 시 과금 방지를 위해 차단
+    return false;
+  }
+}
+
 // 이미지 바이트 생성 — 1순위 Cloudflare Workers AI(FLUX.1 schnell),
 // 2순위 Pollinations.ai(무료), 최후 OpenRouter FLUX 3.1 Image(fast 모드, 유료).
 // 모두 불가하면 null.
@@ -358,6 +406,8 @@ async function generateImageBytes(prompt: string): Promise<Buffer | null> {
 
   const orKey = process.env.OPENROUTER_API_KEY;
   if (!orKey) return null;
+  // 유료 폴백 — 일일 상한 초과 시 호출하지 않음
+  if (!(await openRouterQuotaLeft(createServiceClient()))) return null;
   try {
     const res = await fetch("https://openrouter.ai/api/v1/images", {
       method: "POST",
