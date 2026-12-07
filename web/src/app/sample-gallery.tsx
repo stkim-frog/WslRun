@@ -16,7 +16,7 @@ export interface SampleCard {
 }
 
 const KIND_BADGE: Record<string, string> = {
-  photo: "✍️ 직접 만들기",
+  photo: "✍️ 직접 제작",
   ai: "✨ AI 일러스트",
 };
 
@@ -29,8 +29,11 @@ export function SampleGallery({ samples }: { samples: SampleCard[] }) {
 
   return (
     <section className="mt-4.5">
-      <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+      <p className="mb-0.5 text-sm font-bold text-neutral-700 dark:text-neutral-300">
         🖼️ 이런 모임도 만들 수 있어요
+      </p>
+      <p className="mb-2 text-xs text-neutral-400 dark:text-neutral-500">
+        나만의 스타일로, 직접든 AI든
       </p>
       {/* 테마 칩 — 가로 스크롤 */}
       <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">

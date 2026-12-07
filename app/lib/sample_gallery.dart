@@ -77,6 +77,11 @@ class _SampleGalleryState extends State<SampleGallery> {
             color: kText,
           ),
         ),
+        const SizedBox(height: 2),
+        const Text(
+          '나만의 스타일로, 직접든 AI든',
+          style: TextStyle(fontSize: 11.5, color: kSubText),
+        ),
         const SizedBox(height: 10),
         // 테마 칩 — 가로 스크롤
         SizedBox(
@@ -146,7 +151,7 @@ class _SampleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isAi = ref.kind == 'ai';
     final imageUrl = row['place_image_url'] as String? ?? '';
-    final badge = isAi ? '✨ AI 일러스트' : '✍️ 직접 만들기';
+    final badge = isAi ? '✨ AI 일러스트' : '✍️ 직접 제작';
 
     return GestureDetector(
       onTap: () => Navigator.of(context).push(
