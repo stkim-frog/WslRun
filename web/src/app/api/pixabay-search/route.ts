@@ -44,8 +44,8 @@ export async function GET(req: NextRequest) {
       }) => ({
         id: h.id,
         thumb: h.previewURL,
-        // 업로드용은 webformat(640px) — largeImage는 과도하게 큼
-        full: h.webformatURL,
+        // 업로드용은 largeImage(1280px) — 모바일 상세 표시 화질 확보
+        full: h.largeImageURL,
       }),
     );
     return NextResponse.json({
