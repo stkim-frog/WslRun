@@ -135,6 +135,11 @@ class _SampleGalleryState extends State<SampleGallery> {
             ],
           ],
         ),
+        const SizedBox(height: 8),
+        const Text(
+          '※ 샘플 이미지는 예시입니다 · 내 사진 업로드, Pixabay 검색, AI 생성 지원',
+          style: TextStyle(fontSize: 10.5, height: 1.4, color: kSubText),
+        ),
       ],
     );
   }

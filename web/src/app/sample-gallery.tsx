@@ -93,6 +93,9 @@ export function SampleGallery({ samples }: { samples: SampleCard[] }) {
           </Link>
         ))}
       </div>
+      <p className="mt-2 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+        ※ 샘플 이미지는 예시입니다 · 내 사진 업로드, Pixabay 검색, AI 생성 지원
+      </p>
     </section>
   );
 }
