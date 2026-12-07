@@ -18,6 +18,14 @@ export const BGM_GENRES: { id: string; label: string }[] = [
   { id: "emotional", label: "감성/오케스트라" },
   { id: "kids", label: "어린이/파티" },
   { id: "special", label: "생일/이벤트" },
+  { id: "lofi", label: "로파이/칩텝" },
+  { id: "classical", label: "클래식" },
+  { id: "rock", label: "록/밴드" },
+  { id: "latin", label: "라틴/살사" },
+  { id: "cinematic", label: "시네마틱" },
+  { id: "spa", label: "명상/스파" },
+  { id: "holiday", label: "크리스마스/홀리데이" },
+  { id: "wedding", label: "웨딩/로맨스" },
 ];
 
 export const BGM_TRACKS: BgmTrack[] = [

@@ -21,6 +21,14 @@ const bgmGenres = [
   ('emotional', '감성/오케스트라'),
   ('kids', '어린이/파티'),
   ('special', '생일/이벤트'),
+  ('lofi', '로파이/칩텝'),
+  ('classical', '클래식'),
+  ('rock', '록/밴드'),
+  ('latin', '라틴/살사'),
+  ('cinematic', '시네마틱'),
+  ('spa', '명상/스파'),
+  ('holiday', '크리스마스/홀리데이'),
+  ('wedding', '웨딩/로맨스'),
 ];
 
 const bgmTracks = [
