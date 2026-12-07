@@ -510,21 +510,16 @@ function registerCachedImage(
   const bucketEntries = Object.entries(index).filter(
     ([, e]) => e.bucket === rest.bucket,
   );
-  if (bucketEntries.length > MAX_ENTRIES_PER_BUCKET) {
-    // 유료(paid) 이미지를 우선 보존 — free부터 오래된 순으로 밀어내고,
-    // 그래도 초과면 paid 중 가장 오래된 것을 제거한다.
-    const byAge = (a: [string, CacheEntry], b: [string, CacheEntry]) =>
-      a[1].created - b[1].created;
-    const freeEntries = bucketEntries
-      .filter(([, e]) => e.quality !== "paid")
-      .sort(byAge);
-    const paidEntries = bucketEntries
-      .filter(([, e]) => e.quality === "paid")
-      .sort(byAge);
-    const evictOrder = [...freeEntries, ...paidEntries];
-    for (const [k, e] of evictOrder.slice(
+  // 무료(free) 이미지만 버킷당 MAX_ENTRIES_PER_BUCKET으로 제한하고
+  // 오래된 순으로 밀어낸다. 유료(paid) 이미지는 상한 없이 보존해
+  // 고비용 이미지를 계속 재사용 가능 상태로 유지한다.
+  const freeEntries = bucketEntries
+    .filter(([, e]) => e.quality !== "paid")
+    .sort((a, b) => a[1].created - b[1].created);
+  if (freeEntries.length > MAX_ENTRIES_PER_BUCKET) {
+    for (const [k, e] of freeEntries.slice(
       0,
-      bucketEntries.length - MAX_ENTRIES_PER_BUCKET,
+      freeEntries.length - MAX_ENTRIES_PER_BUCKET,
     )) {
       delete index[k];
       evicted.push(e);
