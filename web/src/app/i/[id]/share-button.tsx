@@ -46,6 +46,7 @@ export function ShareButton({
   const [ready, setReady] = useState(false);
   const [copied, setCopied] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [noImageConfirm, setNoImageConfirm] = useState(false);
   const [picking, setPicking] = useState(false);
 
   useEffect(() => {
@@ -143,6 +144,11 @@ export function ShareButton({
   }
 
   function shareViaKakao() {
+    // 사진/일러스트 미첨부 시 확인 팝업 — 없으면 OG 기본 이미지로 공유됨
+    if (!imageUrl && !encImageUrl) {
+      setNoImageConfirm(true);
+      return;
+    }
     // 비공개 이미지가 있으면 카톡에 보낼 사진을 먼저 선택 (① 픽셀화+워터마크 / ② 워터마크)
     if (encImageUrl) {
       setPickerOpen(true);
@@ -188,6 +194,47 @@ export function ShareButton({
         >
           {copied ? "복사됨" : "링크"}
         </button>
+      )}
+
+      {/* 사진/일러스트 미첨부 공유 확인 */}
+      {noImageConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setNoImageConfirm(false)}
+        >
+          <div
+            className="w-full max-w-xs rounded-xl bg-white p-4 shadow-xl dark:bg-neutral-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="mb-1 text-sm font-bold text-neutral-900 dark:text-neutral-100">
+              사진/일러스트가 없습니다
+            </p>
+            <p className="mb-3 text-xs leading-relaxed text-neutral-500">
+              이 초대장에는 사진 또는 일러스트가 첨부되어 있지 않습니다.
+              <br />
+              사진·일러스트 없이 카카오톡으로 전송하시겠습니까?
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setNoImageConfirm(false);
+                  sendKakao(imageUrl);
+                }}
+                className="rounded-md bg-[#FEE500] py-2 text-sm font-bold text-[#3C1E1E]"
+              >
+                전송하기
+              </button>
+              <button
+                type="button"
+                onClick={() => setNoImageConfirm(false)}
+                className="py-1 text-xs text-neutral-400"
+              >
+                취소
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* 비공개 사진 공유 이미지 선택 — ① 픽셀화+워터마크 / ② 워터마크 */}

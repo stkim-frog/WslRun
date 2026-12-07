@@ -502,6 +502,38 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
 
   Future<void> _share() async {
     final inv = _inv!;
+    // 사진/일러스트 미첨부 시 확인 팝업 — 없으면 OG 기본 이미지로 공유됨
+    final hasShareImage =
+        (inv['place_image_url'] as String?)?.isNotEmpty == true ||
+        (inv['place_image_enc_path'] as String?)?.isNotEmpty == true;
+    if (!hasShareImage) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text(
+            '사진/일러스트가 없습니다',
+            style: TextStyle(color: kInk),
+          ),
+          content: const Text(
+            '이 초대장에는 사진 또는 일러스트가 첨부되어 있지 않습니다.\n'
+            '사진·일러스트 없이 카카오톡으로 전송하시겠습니까?',
+            style: TextStyle(color: kInk),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              style: TextButton.styleFrom(foregroundColor: kInk),
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('전송하기'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
     final ref = (inv['slug'] ?? inv['id']) as String;
     // 카카오 스크랩 호환 — 쿼리/프래그먼트 대신 /r/ 경로로 유입 추적 (next.config rewrite → ?ref=)
     // E2EE 키가 이 기기에 있으면 #k= fragment로 함께 전달 (서버 미전송)
