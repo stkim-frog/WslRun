@@ -13,6 +13,11 @@ export const BGM_TRACKS: BgmTrack[] = [
   { id: "violins-in-the-mist", label: "감성적인 바이올린" },
   { id: "upbeat-corporate", label: "경쾌한 팝" },
   { id: "upbeat-music", label: "신나는 비트" },
+  { id: "jazz-club", label: "한잔의 재즈" },
+  { id: "garden-party", label: "가든 파티" },
+  { id: "family-picnic", label: "가족 소풍" },
+  { id: "exhibition", label: "전시회 산책" },
+  { id: "happy-birthday", label: "생일 축하" },
 ];
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";

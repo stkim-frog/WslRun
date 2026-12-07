@@ -13,6 +13,11 @@ const bgmTracks = [
   BgmTrack('violins-in-the-mist', '감성적인 바이올린'),
   BgmTrack('upbeat-corporate', '경쾌한 팝'),
   BgmTrack('upbeat-music', '신나는 비트'),
+  BgmTrack('jazz-club', '한잔의 재즈'),
+  BgmTrack('garden-party', '가든 파티'),
+  BgmTrack('family-picnic', '가족 소풍'),
+  BgmTrack('exhibition', '전시회 산책'),
+  BgmTrack('happy-birthday', '생일 축하'),
 ];
 
 /// Supabase 프로젝트 URL — main.dart의 SUPABASE_URL dart-define과 동일 값
