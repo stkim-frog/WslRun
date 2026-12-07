@@ -945,19 +945,34 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   keyboardType: TextInputType.url,
                 ),
                 const SizedBox(height: 14),
-                // 배경음악 — 선택 사항 (상세 페이지에서 방문자가 재생)
-                DropdownButtonFormField<String>(
-                  initialValue: _bgm,
-                  decoration: fieldDecoration('배경음악 (선택)'),
-                  items: [
-                    const DropdownMenuItem<String>(
-                      value: null,
-                      child: Text('없음'),
+                // 배경음악 — 선택 사항 (상세 페이지에서 방문자가 재생) + 미리듣기
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _bgm,
+                        decoration: fieldDecoration('배경음악 (선택)'),
+                        items: [
+                          const DropdownMenuItem<String>(
+                            value: null,
+                            child: Text('없음'),
+                          ),
+                          for (final t in bgmTracks)
+                            DropdownMenuItem(
+                              value: t.id,
+                              child: Text('🎵 ${t.label}'),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() => _bgm = v),
+                      ),
                     ),
-                    for (final t in bgmTracks)
-                      DropdownMenuItem(value: t.id, child: Text('🎵 ${t.label}')),
+                    const SizedBox(width: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: BgmPreviewButton(trackId: _bgm),
+                    ),
                   ],
-                  onChanged: (v) => setState(() => _bgm = v),
                 ),
                 const SizedBox(height: 14),
                     ],

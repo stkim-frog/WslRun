@@ -6,7 +6,7 @@ import {
   generateResponseKeyPair,
 } from "@/lib/resp-crypto";
 import { getBrowserSupabase } from "@/lib/browser-supabase";
-import { BGM_TRACKS } from "@/lib/bgm";
+import { BgmSelect } from "../bgm-select";
 import { createInvitation } from "../actions";
 
 // AI 초대장 만들기 — 3단계 마법사 (앱 99_Template/AI.모바일 화면 시안과 동일 흐름)
@@ -604,17 +604,11 @@ export function AiStudio() {
               placeholder="홈페이지 링크 (선택)"
               className={input}
             />
-            <select
+            <BgmSelect
               value={bgm}
-              onChange={(e) => setBgm(e.target.value)}
+              onChange={setBgm}
               className={input}
-              aria-label="배경음악"
-            >
-              <option value="">배경음악: 없음</option>
-              {BGM_TRACKS.map((t) => (
-                <option key={t.id} value={t.id}>🎵 {t.label}</option>
-              ))}
-            </select>
+            />
           </div>
 
           {/* 💬 안내 메시지 — 만들기 탭과 동일 구성: 키워드 + AI 추천 인사말 + 입력란 */}

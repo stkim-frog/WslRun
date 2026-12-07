@@ -1,3 +1,6 @@
+import 'package:audioplayers/audioplayers.dart';
+import 'package:material_ui/material_ui.dart';
+
 /// 초대장 배경음악(BGM) 카탈로그 — Supabase Storage `bgm` public 버킷의 mp3.
 /// Pixabay Content License 음원 (출처 표기 불필요, 상업적 사용 가능).
 /// web/src/lib/bgm.ts와 동일한 트랙 id/라벨을 유지해야 한다.
@@ -31,4 +34,68 @@ String? bgmUrl(String? id) {
     return null;
   }
   return '$_supabaseUrl/storage/v1/object/public/bgm/$id.mp3';
+}
+
+/// BGM 미리듣기 버튼 — 생성 폼의 드롭다운 옆에 배치.
+/// [trackId]가 바뀌거나 위젯이 사라지면 재생을 멈춘다.
+class BgmPreviewButton extends StatefulWidget {
+  const BgmPreviewButton({super.key, required this.trackId});
+  final String? trackId;
+
+  @override
+  State<BgmPreviewButton> createState() => _BgmPreviewButtonState();
+}
+
+class _BgmPreviewButtonState extends State<BgmPreviewButton> {
+  final AudioPlayer _player = AudioPlayer();
+  bool _playing = false;
+
+  @override
+  void didUpdateWidget(covariant BgmPreviewButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.trackId != widget.trackId) _stop();
+  }
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _stop() async {
+    await _player.stop();
+    if (mounted) setState(() => _playing = false);
+  }
+
+  Future<void> _toggle() async {
+    final url = bgmUrl(widget.trackId);
+    if (url == null) return;
+    try {
+      if (_playing) {
+        await _stop();
+      } else {
+        await _player.setReleaseMode(ReleaseMode.loop);
+        await _player.play(UrlSource(url));
+        if (mounted) setState(() => _playing = true);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _playing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: widget.trackId == null ? null : _toggle,
+      icon: Icon(
+        _playing ? Icons.pause_circle_outline : Icons.play_circle_outline,
+        size: 18,
+      ),
+      label: Text(_playing ? '정지' : '듣기'),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+      ),
+    );
+  }
 }
