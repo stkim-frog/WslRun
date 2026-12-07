@@ -94,6 +94,7 @@ done
    - 정본: `web/src/app/actions.ts` + `pg_get_function_arguments` / `information_schema.columns`
 3. **IndexedStack 탭은 상태 유지** — 생성/응답 성공 후 명시적 초기화 필요 (create_screen `_submit`, detail `_submitResponse`, list `_open` 참조)
 4. **release 검증**: 빌드 후 Supabase MCP `query_logs`(edge_logs)로 실제 요청 도달 확인 권장
+5. **Storage DELETE에 `Content-Type: application/json` 금지** — 본문 없는 DELETE에 JSON CT 헤더를 붙이면 Supabase가 400 반환. `deploy-apk.sh` prune이 이 문제로 계속 실패했던 사례 (`33dc229`에서 수정). list POST에는 CT 필요, DELETE에는 apikey/Authorization만
 
 ## 검증 체크리스트
 
