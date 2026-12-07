@@ -2,8 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 
 // 1순위: Cloudflare Workers AI — 키: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN
 const CF_MODEL = "@cf/meta/llama-3.1-8b-instruct";
-// 2순위(폴백): OpenRouter — OPENROUTER_API_KEY (CF 실패/한도 초과 시)
-const OR_MODEL = "openai/gpt-4o-mini";
+// 2순위(폴백): OpenRouter 무료 모델 — OPENROUTER_API_KEY (CF 실패/한도 초과 시)
+// 순서대로 시도, rate-limit/실패 시 다음 모델로 폴백
+const OR_MODELS = [
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "google/gemma-4-31b-it:free",
+  "google/gemma-4-26b-a4b-it:free",
+  "baidu/ernie-5.5-flash-preview:free",
+];
+// reasoning 계열 무료 모델은 사고 과정 토큰을 쓰므로 여유 있게 설정
+const OR_MAX_TOKENS = 1500;
 
 const MAX_FIELD = 100;
 
@@ -86,29 +94,32 @@ async function cfGreetings(prompt: string): Promise<string[] | null> {
 async function openRouterGreetings(prompt: string): Promise<string[] | null> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return null;
-  try {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: OR_MODEL,
-        messages: [{ role: "user", content: prompt }],
-        max_tokens: 400,
-      }),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      choices?: { message?: { content?: string } }[];
-    };
-    const content = data.choices?.[0]?.message?.content ?? "";
-    const list = parseGreetingsFromContent(content);
-    return list.length > 0 ? list : null;
-  } catch {
-    return null;
+  for (const model of OR_MODELS) {
+    try {
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: "user", content: prompt }],
+          max_tokens: OR_MAX_TOKENS,
+        }),
+      });
+      if (!res.ok) continue;
+      const data = (await res.json()) as {
+        choices?: { message?: { content?: string } }[];
+      };
+      const content = data.choices?.[0]?.message?.content ?? "";
+      const list = parseGreetingsFromContent(content);
+      if (list.length > 0) return list;
+    } catch {
+      // 다음 모델로 폴백
+    }
   }
+  return null;
 }
 
 export async function POST(req: NextRequest) {
