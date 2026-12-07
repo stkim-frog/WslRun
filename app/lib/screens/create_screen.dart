@@ -49,6 +49,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   Timer? _keywordDebounce;
   // AI가 자동 입력한 마지막 문구 — 사용자가 직접 수정했는지 판별용
   String _autoGreeting = '';
+  // 사용자가 안내 메시지를 직접 수정했는지 — true면 AI 자동 입력 차단 (수정 내용 보존)
+  bool _descTouched = false;
   DateTime? _eventAt;
   bool _dateError = false;
   XFile? _image;
@@ -346,6 +348,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _placeUrl.clear();
       _description.text = _kDefaultGuide;
       setState(() {
+        _descTouched = false;
+        _autoGreeting = '';
         _eventAt = null;
         _image = null;
         _imageBytes = null;
@@ -565,10 +569,12 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             _aiGreetings = list;
             _greetingIndex = -1;
           });
-          // 안내 메시지란에 자동 입력 — 기본 문구 또는 이전 AI 자동 입력값일 때만
-          // 덮어씀 (사용자가 직접 수정한 문구는 보존)
-          if (_description.text == _kDefaultGuide ||
-              _description.text == _autoGreeting) {
+          // 안내 메시지란에 자동 입력 — 확인 단계(_step<2)가 아니고 사용자가
+          // 직접 수정하지 않았으며 기본 문구/이전 AI 자동 입력값일 때만 덮어씀
+          if (_step < 2 &&
+              !_descTouched &&
+              (_description.text == _kDefaultGuide ||
+                  _description.text == _autoGreeting)) {
             _autoGreeting = list.first;
             _description.text = list.first;
           }
@@ -691,6 +697,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             decoration: fieldDecoration(null),
             maxLines: 6,
             minLines: 4,
+            onChanged: (_) => _descTouched = true,
           ),
         ],
       ),

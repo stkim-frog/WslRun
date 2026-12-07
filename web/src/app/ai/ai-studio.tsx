@@ -197,6 +197,8 @@ export function AiStudio() {
   const initialDesc = useRef(description);
   const descAuto = useRef("");
   const descRef = useRef(description);
+  // 사용자가 안내 메시지를 직접 수정했는지 — true면 AI 자동 입력 차단 (수정 내용 보존)
+  const descTouched = useRef(false);
 
   useEffect(() => {
     previewKeyRef.current = `${category}|${style}`;
@@ -255,10 +257,12 @@ export function AiStudio() {
             if (list.length > 0) {
               setAiGreetings(list);
               setGreetingIndex(0);
-              // 안내 메시지란 자동 입력 — 기본 문구/이전 AI 자동값일 때만
+              // 안내 메시지란 자동 입력 — 사용자가 직접 수정하지 않았고
+              // 기본 문구/이전 AI 자동값일 때만 덮어씀
               if (
-                descRef.current === initialDesc.current ||
-                descRef.current === descAuto.current
+                !descTouched.current &&
+                (descRef.current === initialDesc.current ||
+                  descRef.current === descAuto.current)
               ) {
                 descAuto.current = list[0];
                 setDescription(list[0]);
@@ -647,7 +651,10 @@ export function AiStudio() {
           </div>
           <textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              descTouched.current = true;
+              setDescription(e.target.value);
+            }}
             placeholder="안내 메시지"
             aria-label="안내 메시지"
             rows={3}

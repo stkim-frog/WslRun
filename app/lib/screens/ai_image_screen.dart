@@ -205,8 +205,12 @@ class _AiImageScreenState extends State<AiImageScreen> {
             _aiGreetings = list;
             _greetingIndex = 0;
           });
-          if (_description.text == _initialDesc ||
-              _description.text == _autoDesc) {
+          // 안내 메시지란 자동 입력 — 정보입력 단계(_step<2)이고 사용자가 직접
+          // 수정하지 않았으며 기본 문구/이전 AI값일 때만 덮어씀
+          if (_step < 2 &&
+              !_descTouched &&
+              (_description.text == _initialDesc ||
+                  _description.text == _autoDesc)) {
             _autoDesc = list.first;
             _description.text = list.first;
           }
@@ -291,6 +295,8 @@ class _AiImageScreenState extends State<AiImageScreen> {
   String _greetingsFor = '';
   String _autoDesc = '';
   String _initialDesc = '';
+  // 사용자가 안내 메시지를 직접 수정했는지 — true면 AI 자동 입력 차단 (수정 내용 보존)
+  bool _descTouched = false;
   // AI 일러스트 미리보기 — 테마 단계 버튼 클릭 시 생성 (테마+화풍 조합별 캐시)
   String? _previewImageUrl;
   bool _previewLoading = false;
@@ -1109,7 +1115,10 @@ class _AiImageScreenState extends State<AiImageScreen> {
                 decoration: fieldDecoration('안내 메시지'),
                 maxLines: 5,
                 minLines: 3,
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) {
+                  _descTouched = true;
+                  setState(() {});
+                },
               ),
             ],
           ),
