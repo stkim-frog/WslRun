@@ -7,14 +7,22 @@ import { createServiceClient } from "@/lib/supabase";
 
 const IMAGE_BUCKET = "place-images";
 const CF_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-// Cloudflare 한도 초과/실패 시 폴백 — Pollinations.ai(무료, 키 불필요)
-// 그래도 실패하면 OpenRouter FLUX 3.1 Image(fast 모드, 유료) 최후 폴백
+// 생성 체인: pool 미구축(<AI_IMAGE_POOL_TARGET)이면 OpenRouter FLUX 3.1
+// Image(유료, high/1K)를 1순위로 사용해 고품질 pool 확보 → 실패 시
+// Cloudflare Workers AI → Pollinations.ai(무료) 폴백.
+// pool 구축 완료 후에는 무료 경로만 사용 (OpenRouter 호출 안 함).
 const OR_MODEL = "black-forest-labs/flux-3-1-image";
 // OpenRouter 유료 폴백 일일 호출 상한 — api-usage 버킷의 카운터로 관리.
 // 환경변수 OPENROUTER_DAILY_LIMIT로 조정 (기본 30회/일).
 const OR_DAILY_LIMIT = Math.max(
   0,
   parseInt(process.env.OPENROUTER_DAILY_LIMIT ?? "30", 10) || 30,
+);
+// AI 이미지 pool 구축 목표 — 이 수량 미만이면 OpenRouter 유료를 1순위로 사용해
+// 고품질 이미지를 확보하고, 도달 후에는 무료 경로만 사용한다.
+const POOL_TARGET = Math.max(
+  1,
+  parseInt(process.env.AI_IMAGE_POOL_TARGET ?? "2000", 10) || 2000,
 );
 const USAGE_BUCKET = "api-usage";
 const USAGE_PATH = "openrouter-image-daily.json";
@@ -499,46 +507,41 @@ function registerCachedImage(
   }
 }
 
-// 이미지 바이트 생성 — 1순위 Cloudflare Workers AI(FLUX.1 schnell),
-// 2순위 Pollinations.ai(무료), 최후 OpenRouter FLUX 3.1 Image(fast 모드, 유료).
-// 모두 불가하면 null.
-async function generateImageBytes(prompt: string): Promise<Buffer | null> {
+// Cloudflare Workers AI(FLUX.1 schnell) — 무료 티어
+async function cloudflareImageBytes(prompt: string): Promise<Buffer | null> {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-  if (accountId && apiToken) {
-    try {
-      const res = await fetch(
-        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apiToken}`,
-          },
-          body: JSON.stringify({ prompt, steps: 4 }),
+  if (!accountId || !apiToken) return null;
+  try {
+    const res = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiToken}`,
         },
-      );
-      if (res.ok) {
-        const data = (await res.json()) as {
-          result?: { image?: string };
-          success?: boolean;
-        };
-        if (data.success && data.result?.image) {
-          return Buffer.from(data.result.image, "base64");
-        }
-      }
-    } catch {
-      // CF 실패 → Pollinations 폴백
+        body: JSON.stringify({ prompt, steps: 4 }),
+      },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      result?: { image?: string };
+      success?: boolean;
+    };
+    if (data.success && data.result?.image) {
+      return Buffer.from(data.result.image, "base64");
     }
+  } catch {
+    // 실패 시 다음 경로로
   }
+  return null;
+}
 
-  // 2순위 — Pollinations.ai 무료 이미지 API
-  const polli = await pollinationsImageBytes(prompt);
-  if (polli) return polli;
-
+// OpenRouter FLUX 3.1 Image — 유료. 일일 상한 초과/키 미설정/실패 시 null.
+async function openRouterImageBytes(prompt: string): Promise<Buffer | null> {
   const orKey = process.env.OPENROUTER_API_KEY;
   if (!orKey) return null;
-  // 유료 폴백 — 일일 상한 초과 시 호출하지 않음
   if (!(await openRouterQuotaLeft(createServiceClient()))) return null;
   try {
     const res = await fetch("https://openrouter.ai/api/v1/images", {
@@ -551,7 +554,7 @@ async function generateImageBytes(prompt: string): Promise<Buffer | null> {
         model: OR_MODEL,
         prompt,
         quality: "high",
-        resolution: "2K",
+        resolution: "1K",
         aspect_ratio: "9:16", // 초대장 세로형
         output_format: "jpeg",
         response_format: "b64_json",
@@ -567,6 +570,32 @@ async function generateImageBytes(prompt: string): Promise<Buffer | null> {
   } catch {
     return null;
   }
+}
+
+// 이미지 바이트 생성.
+// - pool 미구축(orFirst=true, 총 이미지 < POOL_TARGET): OpenRouter 유료를
+//   1순위로 사용해 고품질 pool을 채우고, 실패 시 CF → Pollinations 폴백.
+// - pool 구축 완료(orEnabled=false): 무료 경로만 사용, OpenRouter 호출 안 함.
+// 모두 불가하면 null.
+async function generateImageBytes(
+  prompt: string,
+  opts: { orFirst: boolean; orEnabled: boolean },
+): Promise<Buffer | null> {
+  if (opts.orEnabled && opts.orFirst) {
+    const or = await openRouterImageBytes(prompt);
+    if (or) return or;
+  }
+
+  const cf = await cloudflareImageBytes(prompt);
+  if (cf) return cf;
+
+  const polli = await pollinationsImageBytes(prompt);
+  if (polli) return polli;
+
+  if (opts.orEnabled && !opts.orFirst) {
+    return openRouterImageBytes(prompt);
+  }
+  return null;
 }
 
 export async function POST(req: NextRequest) {
@@ -633,8 +662,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, url: hit.url, cached: true });
     }
 
-    // 2) 캐시 미스 — 생성 체인 (CF → Pollinations → OpenRouter 유료)
-    const bytes = await generateImageBytes(prompt);
+    // 2) 캐시 미스 — 생성 체인. pool 미구축(<POOL_TARGET)이면 유료 OR을
+    // 1순위로 사용해 고품질 이미지를 확보하고, 구축 완료 후엔 무료만 사용.
+    const poolSize = Object.keys(index).length;
+    const orEnabled = poolSize < POOL_TARGET;
+    const bytes = await generateImageBytes(prompt, {
+      orFirst: orEnabled,
+      orEnabled,
+    });
     if (!bytes) {
       return NextResponse.json({ ok: false, reason: "generate" });
     }
