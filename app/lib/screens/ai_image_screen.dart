@@ -244,10 +244,16 @@ class _AiImageScreenState extends State<AiImageScreen> {
         Uri.parse('$siteUrl/api/generate-image'),
       );
       req.headers.contentType = ContentType.json;
+      final cat = _category.replaceAll(RegExp(r'^[^\w가-힣]+'), '');
       req.write(
         jsonEncode({
           'theme': _style,
-          'phrase': _category.replaceAll(RegExp(r'^[^\w가-힣]+'), ''),
+          'phrase': cat,
+          'category': cat,
+          'fresh': force,
+          'exclude': [
+            if (_previewImageUrl != null) _previewImageUrl,
+          ],
         }),
       );
       final res = await req.close().timeout(const Duration(seconds: 60));
@@ -381,11 +387,15 @@ class _AiImageScreenState extends State<AiImageScreen> {
         _category.replaceAll(RegExp(r'^[^\w가-힣]+'), ''),
         _phrase.text.trim(),
       ].where((s) => s.isNotEmpty).join(', ');
+      final cat = _category.replaceAll(RegExp(r'^[^\w가-힣]+'), '');
       req.write(
         jsonEncode({
           'theme': _style,
           'phrase': phraseParts,
           'title': _title.text.trim(),
+          'category': cat,
+          'fresh': true,
+          'exclude': _candidates,
         }),
       );
       final res = await req.close().timeout(const Duration(seconds: 60));

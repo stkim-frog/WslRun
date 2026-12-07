@@ -289,6 +289,7 @@ export function AiStudio() {
       ]
         .filter(Boolean)
         .join(", ");
+      const cat = category.replace(/^[^\w가-힣]+/u, "");
       const res = await fetch("/api/generate-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -296,6 +297,9 @@ export function AiStudio() {
           theme: style,
           phrase: phraseParts.slice(0, 100),
           title: title.trim().slice(0, 60),
+          category: cat,
+          fresh: true,
+          exclude: candidates,
         }),
       });
       const data = (await res.json()) as { ok?: boolean; url?: string };
@@ -380,7 +384,13 @@ export function AiStudio() {
     fetch("/api/generate-image", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: style, phrase: cat.slice(0, 100) }),
+      body: JSON.stringify({
+        theme: style,
+        phrase: cat.slice(0, 100),
+        category: cat,
+        fresh: force,
+        exclude: previewImage ? [previewImage] : [],
+      }),
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {

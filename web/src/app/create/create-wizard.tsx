@@ -147,6 +147,9 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
       body: JSON.stringify({
         theme: CATEGORY_STYLES[catKey] ?? "warm",
         phrase: cat,
+        category: cat,
+        fresh: force,
+        exclude: categoryImage ? [categoryImage] : [],
       }),
     })
       .then((r) => (r.ok ? r.json() : null))

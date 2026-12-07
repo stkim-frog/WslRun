@@ -296,7 +296,7 @@ const KO_EN_HINTS: [string, string][] = [
   ["일출", "sunrise"],
 ];
 
-function translatePhrase(phrase: string): string {
+function translateHints(phrase: string): string[] {
   const hints: string[] = [];
   for (const [ko, en] of KO_EN_HINTS) {
     if (phrase.includes(ko) && !hints.includes(en)) hints.push(en);
@@ -306,7 +306,7 @@ function translatePhrase(phrase: string): string {
   // 매칭된 힌트가 없고 영어가 섞여 있으면 원문 유지, 전부 한글이면 힌트 없이 진행
   const hasLatin = /[a-zA-Z]/.test(phrase);
   if (hints.length === 0 && hasLatin) hints.push(phrase);
-  return hints.join(", ");
+  return hints;
 }
 
 // Pollinations.ai — 무료 이미지 API (키 불필요, 공유 레이트리밋 있음)
@@ -364,6 +364,138 @@ async function openRouterQuotaLeft(
   } catch {
     // 카운터 오류 시 과금 방지를 위해 차단
     return false;
+  }
+}
+
+// ── AI 이미지 서버 캐시 ─────────────────────────────────────────────
+// api-usage 버킷의 ai-image-index.json에 {sig → entry} 매니페스트 저장.
+// 버킷 단위 = category|theme, sig = 버킷 + 번역 힌트 조합.
+// - fresh=false: 정확 일치(sig) → 같은 버킷 내 키워드 유사 이미지 순으로 재사용
+// - fresh=true ("다시 생성"): 정확 일치 제외, 유사 이미지 재사용 → 없으면 생성
+// 이미지 파일 자체는 place-images/ai/ 아래 기존 경로 그대로 사용.
+
+type CacheEntry = {
+  bucket: string;
+  hints: string[];
+  phrase: string;
+  url: string;
+  path: string;
+  created: number;
+  uses: number;
+};
+
+const IMAGE_INDEX_PATH = "ai-image-index.json";
+const MAX_ENTRIES_PER_BUCKET = 15;
+
+async function loadImageIndex(
+  supabase: ReturnType<typeof createServiceClient>,
+): Promise<Record<string, CacheEntry>> {
+  try {
+    const { data, error } = await supabase.storage
+      .from(USAGE_BUCKET)
+      .download(IMAGE_INDEX_PATH);
+    if (error || !data) return {};
+    const parsed = JSON.parse(await data.text()) as Record<
+      string,
+      CacheEntry
+    >;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+async function saveImageIndex(
+  supabase: ReturnType<typeof createServiceClient>,
+  index: Record<string, CacheEntry>,
+): Promise<void> {
+  try {
+    await supabase.storage.from(USAGE_BUCKET).upload(
+      IMAGE_INDEX_PATH,
+      JSON.stringify(index),
+      { contentType: "application/json", upsert: true },
+    );
+  } catch {
+    // 인덱스 저장 실패는 치명적이지 않음 — 다음 요청이 재생성으로 폴백
+  }
+}
+
+function hintOverlap(a: string[], b: string[]): number {
+  const set = new Set(b);
+  return a.filter((h) => set.has(h)).length;
+}
+
+// 캐시 조회 — 히트 시 entry 반환, 미스 시 null.
+// exclude: 클라이언트가 이미 표시 중인 이미지 URL (재생성 중복 방지)
+function pickCachedImage(
+  index: Record<string, CacheEntry>,
+  args: {
+    sig: string;
+    bucket: string;
+    hints: string[];
+    fresh: boolean;
+    exclude: Set<string>;
+    publicUrl: (path: string) => string;
+  },
+): CacheEntry | null {
+  const { sig, bucket, hints, fresh, exclude, publicUrl } = args;
+  const avail = Object.values(index).filter(
+    (e) => e.bucket === bucket && !exclude.has(publicUrl(e.path)),
+  );
+  if (avail.length === 0) return null;
+
+  if (!fresh) {
+    const exact = avail.find((e) => {
+      const k = `${e.bucket}::${[...e.hints].sort().join("|")}`;
+      return k === sig;
+    });
+    if (exact) return exact;
+  }
+
+  // 유사 이미지: 키워드 힌트 겹침 수 내림차순, 최고 점수군에서 랜덤 선택
+  let best: CacheEntry[] = [];
+  let bestScore = 0;
+  for (const e of avail) {
+    // fresh 재생성 시 같은 조합(sig)의 기존 이미지는 제외 — 새 이미지 필요
+    if (fresh) {
+      const k = `${e.bucket}::${[...e.hints].sort().join("|")}`;
+      if (k === sig) continue;
+    }
+    const score = hintOverlap(hints, e.hints);
+    if (score > bestScore) {
+      bestScore = score;
+      best = [e];
+    } else if (score === bestScore && score > 0) {
+      best.push(e);
+    }
+  }
+  if (best.length === 0) return null;
+  return best[Math.floor(Math.random() * best.length)];
+}
+
+function registerCachedImage(
+  index: Record<string, CacheEntry>,
+  entry: Omit<CacheEntry, "created" | "uses"> & { sig: string },
+): void {
+  const { sig, ...rest } = entry;
+  const prev = index[sig];
+  index[sig] = {
+    ...rest,
+    created: Date.now(),
+    uses: (prev?.uses ?? 0) + 1,
+  };
+  // 버킷당 최대 개수 초과 시 가장 오래된 항목 제거
+  const bucketEntries = Object.entries(index).filter(
+    ([, e]) => e.bucket === rest.bucket,
+  );
+  if (bucketEntries.length > MAX_ENTRIES_PER_BUCKET) {
+    bucketEntries.sort((a, b) => a[1].created - b[1].created);
+    for (const [k] of bucketEntries.slice(
+      0,
+      bucketEntries.length - MAX_ENTRIES_PER_BUCKET,
+    )) {
+      delete index[k];
+    }
   }
 }
 
@@ -442,6 +574,9 @@ export async function POST(req: NextRequest) {
     theme?: string;
     phrase?: string;
     title?: string;
+    category?: string;
+    fresh?: boolean;
+    exclude?: unknown;
   } | null;
 
   const theme = typeof body?.theme === "string" ? body.theme : "";
@@ -450,13 +585,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, reason: "invalid" });
   }
 
-  // Pollinations는 키 불필요 — 항상 생성 시도 가능 (env 없어도 동작)
-
   const phrase = (typeof body?.phrase === "string" ? body.phrase : "")
     .trim()
     .slice(0, MAX_PHRASE);
+  const category = (typeof body?.category === "string" ? body.category : "")
+    .replace(/^[^\w가-힣]+/u, "")
+    .trim()
+    .slice(0, 30);
+  const fresh = body?.fresh === true;
+  const exclude = new Set(
+    Array.isArray(body?.exclude)
+      ? body.exclude.filter((u): u is string => typeof u === "string")
+      : [],
+  );
 
-  const scene = translatePhrase(phrase);
+  const hints = translateHints(phrase);
+  const scene = hints.join(", ");
   // schnell은 ~256 토큰 제한 + negative prompt 미지원 → 텍스트 금지 문구를
   // 앞쪽에 배치해 잘리지 않게 하고, title(한글)은 문자 렌더링 유발로 제외
   const prompt = [
@@ -466,15 +610,36 @@ export async function POST(req: NextRequest) {
     .filter(Boolean)
     .join(" ");
 
+  const supabase = createServiceClient();
+  const publicUrl = (path: string) =>
+    supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+  const bucket = `${category}|${theme}`;
+  const sig = `${bucket}::${[...hints].sort().join("|")}`;
+
   try {
+    // 1) 서버 캐시 조회 — 히트 시 생성 API 호출 없이 기존 이미지 URL 반환
+    const index = await loadImageIndex(supabase);
+    const hit = pickCachedImage(index, {
+      sig,
+      bucket,
+      hints,
+      fresh,
+      exclude,
+      publicUrl,
+    });
+    if (hit) {
+      hit.uses += 1;
+      await saveImageIndex(supabase, index);
+      return NextResponse.json({ ok: true, url: hit.url, cached: true });
+    }
+
+    // 2) 캐시 미스 — 생성 체인 (CF → Pollinations → OpenRouter 유료)
     const bytes = await generateImageBytes(prompt);
     if (!bytes) {
       return NextResponse.json({ ok: false, reason: "generate" });
     }
 
     const path = `ai/${crypto.randomUUID()}.jpg`;
-
-    const supabase = createServiceClient();
     const { error: uploadError } = await supabase.storage
       .from(IMAGE_BUCKET)
       .upload(path, bytes, { contentType: "image/jpeg", upsert: false });
@@ -482,11 +647,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, reason: "upload" });
     }
 
-    return NextResponse.json({
-      ok: true,
-      url: supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data
-        .publicUrl,
+    const url = publicUrl(path);
+    // 3) 캐시 인덱스 등록 — 실패해도 응답은 정상 반환
+    registerCachedImage(index, {
+      sig,
+      bucket,
+      hints,
+      phrase,
+      url,
+      path,
     });
+    await saveImageIndex(supabase, index);
+
+    return NextResponse.json({ ok: true, url });
   } catch {
     return NextResponse.json({ ok: false, reason: "generate" });
   }

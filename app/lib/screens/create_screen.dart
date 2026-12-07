@@ -536,6 +536,11 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         jsonEncode({
           'theme': _categoryStyles[_category] ?? 'warm',
           'phrase': cat,
+          'category': cat,
+          'fresh': force,
+          'exclude': [
+            if (_categoryImageUrl != null) _categoryImageUrl,
+          ],
         }),
       );
       final res = await req.close().timeout(const Duration(seconds: 60));
