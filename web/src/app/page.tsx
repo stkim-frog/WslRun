@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { createServiceClient } from "@/lib/supabase";
+import { SAMPLE_INVITATIONS } from "@/lib/samples";
+import { SampleGallery, type SampleCard } from "./sample-gallery";
 
 // 앱 홈 화면(99.Template 11/12 시안)과 동일한 글래스 카드 구성.
 // AI 히어로 카드 → /ai, 직접 만들기 → /create, 보관함 목록 → /list.
@@ -72,7 +75,34 @@ function ShieldIcon() {
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  // 테마별 샘플 초대장 — 샘플 레코드를 조회해 카드 데이터 구성.
+  // 샘플이 없거나 조회 실패 시 섹션 자체를 숨긴다.
+  let samples: SampleCard[] = [];
+  try {
+    const supabase = createServiceClient();
+    const slugs = SAMPLE_INVITATIONS.map((s) => s.slug);
+    const { data } = await supabase
+      .from("invitation")
+      .select("slug,title,event_at,place_name,place_image_url")
+      .in("slug", slugs);
+    const bySlug = new Map((data ?? []).map((r) => [r.slug as string, r]));
+    samples = SAMPLE_INVITATIONS.map((ref) => {
+      const r = bySlug.get(ref.slug);
+      return {
+        slug: ref.slug,
+        category: ref.category,
+        kind: ref.kind,
+        title: (r?.title as string) ?? "",
+        eventAt: (r?.event_at as string) ?? "",
+        placeName: (r?.place_name as string | null) ?? null,
+        imageUrl: (r?.place_image_url as string | null) ?? null,
+      };
+    }).filter((s) => s.title !== "");
+  } catch {
+    samples = [];
+  }
+
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col bg-[#F7F7F9] px-5 pt-4 pb-5">
       {/* 상단 인사말 + E2EE 배지 */}
@@ -183,6 +213,9 @@ export default function Home() {
           </div>
         </Link>
       </div>
+
+      {/* 테마별 샘플 초대장 갤러리 */}
+      <SampleGallery samples={samples} />
 
       {/* E2EE 보안 글래스 배너 */}
       <div
