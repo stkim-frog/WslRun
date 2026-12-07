@@ -59,11 +59,16 @@ JAVA_HOME=/home/rocky/jdk24 flutter build apk --release --split-per-abi \
 배포: **Supabase Storage public bucket `apk`** (git에 APK 커밋 금지 — 50MB 초과로 GH001 경고).
 
 ```bash
+# 스크립트: 업로드 + 최신 2버전만 유지 자동 정리 (권장)
+./scripts/deploy-apk.sh <N> [abi ...]   # 예: ./scripts/deploy-apk.sh 121
+
+# 수동 업로드 (스크립트 미사용 시):
 for f in app-arm64-v8a-release.apk app-armeabi-v7a-release.apk; do
   n="WslRun-v<N>-${f#app-}"
   curl -s -X POST "$URL/storage/v1/object/apk/$n" \
     -H "apikey: $SKEY" -H "Authorization: Bearer $SKEY" \
     -H "Content-Type: application/vnd.android.package-archive" \
+    -H "x-upsert: true" \
     --data-binary "@build/app/outputs/flutter-apk/$f"
 done
 # 다운로드(공개): $URL/storage/v1/object/public/apk/WslRun-v<N>-arm64-v8a-release.apk
@@ -73,7 +78,7 @@ done
 - 대부분의 실기기는 arm64-v8a — armeabi-v7a는 구형 폴백. x86_64는 생략 가능
 - bucket `apk`는 public — 생성: `POST /storage/v1/bucket {"id":"apk","public":true}`
 - 무료 플랜 파일당 50MB 제한 → fat APK(~55MB) 불가, split-per-abi 필수
-- 구버전 파일은 Storage에서 DELETE `/storage/v1/object/apk/<name>`로 정리 (용량 관리)
+- 구버전 파일은 `scripts/deploy-apk.sh`가 업로드 후 최신 2버전만 남기고 자동 삭제 (2026-12-08 — 누적 3.7GB 사고 후 도입). 수동 업로드 시 `DELETE /storage/v1/object/apk/<name>`로 정리 필요
 - GitHub Release(`apk-v<N>` 태그)에도 fat APK를 백업으로 올려둠 — 단 private repo라 다운로드에 GitHub 로그인 필요
 - TASK-007(스토어) 완료 시 이 임시 방식 폐기 예정
 
