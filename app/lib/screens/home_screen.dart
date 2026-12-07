@@ -191,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'AI로 바로 만들기',
+                    'AI 감성 초대장',
                     style: TextStyle(
                       color: kInk,
                       fontSize: 22,
@@ -265,7 +265,7 @@ class _HomeScreenState extends State<HomeScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '직접 만들기',
+                    '나만의 정성 초대장',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 18,

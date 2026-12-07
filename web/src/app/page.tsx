@@ -156,7 +156,7 @@ export default async function Home() {
             className="mt-3 text-[22px] font-extrabold tracking-tight"
             style={{ color: INK }}
           >
-            AI로 바로 만들기
+            AI 감성 초대장
           </h2>
           <p className="mt-1.5 text-[13.5px] font-medium" style={{ color: "rgba(60,30,30,0.75)" }}>
             문구와 디자인을 한 번에 추천받아요
@@ -185,7 +185,7 @@ export default async function Home() {
           }}
         >
           <div>
-            <p className="text-lg font-extrabold">직접 만들기</p>
+            <p className="text-lg font-extrabold">나만의 정성 초대장</p>
             <p className="mt-1 text-[12.5px] font-medium text-white/70">
               나만의 스타일로
             </p>

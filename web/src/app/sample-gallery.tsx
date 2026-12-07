@@ -33,7 +33,7 @@ export function SampleGallery({ samples }: { samples: SampleCard[] }) {
         🙌 이런 모임도 만들 수 있어요
       </p>
       <p className="mb-2 text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
-        나만의 스타일로, 직접 만들기 or AI로 바로 만들기 — 예시 이미지
+        나만의 스타일로, 직접 또는 AI로 만들기 — 예시 이미지
       </p>
       {/* 테마 칩 — 가로 스크롤 */}
       <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">

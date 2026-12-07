@@ -79,7 +79,7 @@ class _SampleGalleryState extends State<SampleGallery> {
         ),
         const SizedBox(height: 2),
         const Text(
-          '나만의 스타일로, 직접 만들기 or AI로 바로 만들기 — 예시 이미지',
+          '나만의 스타일로, 직접 또는 AI로 만들기 — 예시 이미지',
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kText),
         ),
         const SizedBox(height: 10),
