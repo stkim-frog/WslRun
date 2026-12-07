@@ -1055,7 +1055,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         decoration: fieldDecoration(
                           null,
                           hint:
-                              '분위기·원하는 사진 (예: 생일 케이크, 수제 맥주, 단풍 피크닉, 노을 강변)',
+                              '분위기·원하는 사진 (예: 생일잔치, 축하파티)',
                         ),
                       ),
                       if (_suggestLoading && _suggestions.isEmpty) ...[
@@ -1331,11 +1331,13 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         ],
                       ),
                     ),
-                // 사진 미첨부 시 AI 일러스트 활용 안내
-                if (_imageBytes == null) ...[
+                // 사진 미첨부 시 안내 — AI 일러스트는 이 화면에서 제공하지 않으므로 중립 문구
+                if (_imageBytes == null &&
+                    _aiImageUrl == null &&
+                    _pixabayImageUrl == null) ...[
                   const SizedBox(height: 8),
                   const Text(
-                    '사진을 올리지 않으시면 AI 일러스트 사진을 활용하세요.',
+                    '사진 없이도 초대장을 만들 수 있습니다.',
                     style: TextStyle(color: kSubText, fontSize: 12),
                   ),
                 ],

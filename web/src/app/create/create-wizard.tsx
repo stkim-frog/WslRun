@@ -390,7 +390,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <input
               value={photoContext}
               onChange={(e) => setPhotoContext(e.target.value)}
-              placeholder="분위기·원하는 사진을 적어주세요 (예: 생일 케이크, 수제 맥주, 단풍 피크닉, 노을 지는 강변)"
+              placeholder="분위기·원하는 사진을 적어주세요 (예: 생일잔치, 축하파티)"
               aria-label="사진 분위기 입력"
               className={input}
             />
