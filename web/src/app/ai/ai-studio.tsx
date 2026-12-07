@@ -7,7 +7,6 @@ import {
 } from "@/lib/resp-crypto";
 import { getBrowserSupabase } from "@/lib/browser-supabase";
 import { BgmSelect } from "../bgm-select";
-import { NoImageDialog } from "../no-image-dialog";
 import { suggestBgm } from "@/lib/bgm";
 import { createInvitation } from "../actions";
 
@@ -186,8 +185,6 @@ export function AiStudio() {
   const [selected, setSelected] = useState(-1);
   const [pending, setPending] = useState(false);
   const [submitting, startSubmit] = useTransition();
-  // 사진/일러스트 없이 만들기 확인 팝업
-  const [noImageConfirm, setNoImageConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -348,17 +345,12 @@ export function AiStudio() {
   }
 
   function submit() {
-    const hasImage = selected >= 0 && selected < candidates.length;
-    if (!validateStep2()) return;
-    // 시안 미선택 시 이미지 없이 만들지 확인 — 카톡 공유는 기본 이미지로 전송됨
-    if (!hasImage) {
-      setNoImageConfirm(true);
+    if (selected < 0 || selected >= candidates.length) {
+      setMessage("먼저 AI 이미지를 생성해주세요.");
       return;
     }
-    doSubmit(true);
-  }
+    if (!validateStep2()) return;
 
-  function doSubmit(withImage: boolean) {
     startSubmit(async () => {
       // 응답 E2EE 키쌍 — create 폼의 RespKeyField와 동일한 방식
       let responsePubkey = "";
@@ -379,7 +371,7 @@ export function AiStudio() {
       fd.set("place_address", placeAddress.trim());
       fd.set("place_url", placeUrl.trim());
       if (bgm) fd.set("bgm", bgm);
-      if (withImage) fd.set("ai_image_url", candidates[selected]);
+      fd.set("ai_image_url", candidates[selected]);
       if (responsePubkey) fd.set("response_pubkey", responsePubkey);
 
       await createInvitation(fd);
@@ -818,15 +810,6 @@ export function AiStudio() {
           </button>
         )}
       </div>
-
-      <NoImageDialog
-        open={noImageConfirm}
-        onCancel={() => setNoImageConfirm(false)}
-        onConfirm={() => {
-          setNoImageConfirm(false);
-          doSubmit(false);
-        }}
-      />
     </div>
   );
 }
