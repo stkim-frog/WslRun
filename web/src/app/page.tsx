@@ -172,18 +172,6 @@ export default async function Home() {
           >
             AI가 그려주는 감성 초대장,{"\n"}우리끼리만 열리는 비밀의 방
           </div>
-          {/* Pixabay 실사 사진 AI 자동 추천 안내 — 주요 셀링 포인트 */}
-          <div
-            className="mt-2.5 flex items-center gap-2.5 rounded-2xl border border-white bg-white px-3.5 py-3 shadow-[0_4px_10px_rgba(60,30,30,0.12)]"
-          >
-            <SparklesIcon />
-            <p
-              className="text-[14px] font-extrabold leading-snug"
-              style={{ color: INK }}
-            >
-              AI가 Pixabay 실사 사진을{"\n"}자동 추천해 템플릿으로 사용해요
-            </p>
-          </div>
         </div>
       </Link>
 
@@ -224,6 +212,14 @@ export default async function Home() {
             <CardStackIcon />
           </div>
         </Link>
+      </div>
+
+      {/* Pixabay 실사 사진 AI 자동 추천 안내 — 직접 만들기 기능 셀링 포인트 */}
+      <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_4px_12px_rgba(60,30,30,0.08)]">
+        <SparklesIcon />
+        <p className="text-[14px] font-extrabold leading-snug" style={{ color: INK }}>
+          직접 만들기에서 AI가 Pixabay 실사 사진을{"\n"}자동 추천해 템플릿으로 사용해요
+        </p>
       </div>
 
       {/* 테마별 샘플 초대장 갤러리 */}

@@ -66,7 +66,10 @@ class _HomeScreenState extends State<HomeScreen>
                   Expanded(child: _buildListCard()),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
+              // Pixabay 실사 사진 AI 자동 추천 안내 — 직접 만들기 기능 셀링 포인트
+              _buildPixabayBanner(),
+              const SizedBox(height: 14),
               // 테마별 샘플 초대장 갤러리 — 실사/AI 미리보기
               const SampleGallery(),
               const SizedBox(height: 18),
@@ -232,48 +235,6 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  // Pixabay 실사 사진 AI 자동 추천 안내 — 주요 셀링 포인트
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white),
-                      boxShadow: [
-                        BoxShadow(
-                          color: kInk.withValues(alpha: 0.12),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 22,
-                          color: Color(0xFFF57C00),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'AI가 Pixabay 실사 사진을\n자동 추천해 템플릿으로 사용해요',
-                            style: TextStyle(
-                              color: kInk,
-                              fontSize: 14,
-                              height: 1.35,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ],
@@ -392,6 +353,46 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         );
       },
+    );
+  }
+
+  /// Pixabay 실사 사진 AI 자동 추천 안내 배너 — 직접 만들기(/create) 기능
+  Widget _buildPixabayBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: kInk.withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: const Row(
+        children: [
+          Icon(
+            Icons.auto_awesome_rounded,
+            size: 24,
+            color: Color(0xFFF57C00),
+          ),
+          SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              '직접 만들기에서 AI가 Pixabay 실사 사진을\n자동 추천해 템플릿으로 사용해요',
+              style: TextStyle(
+                color: kInk,
+                fontSize: 14,
+                height: 1.35,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
