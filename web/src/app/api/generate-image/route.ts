@@ -492,10 +492,13 @@ function pickCachedImage(
   return pickPool[Math.floor(Math.random() * pickPool.length)];
 }
 
+// 버킷당 최대 개수 초과 시 가장 오래된 항목을 인덱스에서 제거하고
+// 제거된 entry 목록을 반환한다 — 호출자가 Storage 파일도 함께 삭제해야
+// 고아(orphan) 이미지가 누적되지 않는다.
 function registerCachedImage(
   index: Record<string, CacheEntry>,
   entry: Omit<CacheEntry, "created" | "uses"> & { sig: string },
-): void {
+): CacheEntry[] {
   const { sig, ...rest } = entry;
   const prev = index[sig];
   index[sig] = {
@@ -503,19 +506,21 @@ function registerCachedImage(
     created: Date.now(),
     uses: (prev?.uses ?? 0) + 1,
   };
-  // 버킷당 최대 개수 초과 시 가장 오래된 항목 제거
+  const evicted: CacheEntry[] = [];
   const bucketEntries = Object.entries(index).filter(
     ([, e]) => e.bucket === rest.bucket,
   );
   if (bucketEntries.length > MAX_ENTRIES_PER_BUCKET) {
     bucketEntries.sort((a, b) => a[1].created - b[1].created);
-    for (const [k] of bucketEntries.slice(
+    for (const [k, e] of bucketEntries.slice(
       0,
       bucketEntries.length - MAX_ENTRIES_PER_BUCKET,
     )) {
       delete index[k];
+      evicted.push(e);
     }
   }
+  return evicted;
 }
 
 // Cloudflare Workers AI(FLUX.1 schnell) — 무료 티어
@@ -698,8 +703,9 @@ export async function POST(req: NextRequest) {
     }
 
     const url = publicUrl(path);
-    // 3) 캐시 인덱스 등록 — 실패해도 응답은 정상 반환
-    registerCachedImage(index, {
+    // 3) 캐시 인덱스 등록 — 실패해도 응답은 정상 반환.
+    //    밀려난 항목의 Storage 파일도 삭제해 고아 이미지 방지.
+    const evicted = registerCachedImage(index, {
       sig,
       bucket,
       hints,
@@ -709,6 +715,28 @@ export async function POST(req: NextRequest) {
       quality: gen.paid ? "paid" : "free",
     });
     await saveImageIndex(supabase, index);
+    if (evicted.length > 0) {
+      // 이미 초대장에 사용된 이미지는 삭제하면 안 됨 — 참조 여부 확인 후
+      // 참조되지 않는 고아 파일만 삭제한다.
+      const { data: usedRows } = await supabase
+        .from("invitation")
+        .select("place_image_url")
+        .like("place_image_url", "%/ai/%");
+      const usedUrls = new Set(
+        (usedRows ?? [])
+          .map((r) => r.place_image_url as string | null)
+          .filter((u): u is string => typeof u === "string"),
+      );
+      const orphanPaths = evicted
+        .filter((e) => !usedUrls.has(e.url))
+        .map((e) => e.path);
+      if (orphanPaths.length > 0) {
+        void supabase.storage
+          .from(IMAGE_BUCKET)
+          .remove(orphanPaths)
+          .catch(() => {});
+      }
+    }
 
     return NextResponse.json({ ok: true, url });
   } catch {
