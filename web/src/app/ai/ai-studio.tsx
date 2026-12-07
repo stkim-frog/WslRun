@@ -472,7 +472,7 @@ export function AiStudio() {
                       // 테마 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
                       setPreviewImage(previewImages.current[`${cat}|${style}`] ?? null);
                     }}
-                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
+                    className={`block w-24 shrink-0 truncate rounded-full px-1 py-1 text-center text-xs font-bold ${
                       category === cat
                         ? "bg-yellow-400 text-neutral-900"
                         : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"

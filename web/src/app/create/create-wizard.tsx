@@ -348,7 +348,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                       key={c}
                       type="button"
                       onClick={() => setCategory(c)}
-                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
+                      className={`block w-24 shrink-0 truncate rounded-full px-1 py-1 text-center text-xs font-bold ${
                         category === c
                           ? "bg-yellow-400 text-neutral-900"
                           : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"

@@ -850,15 +850,19 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                             controller: _catScroll,
                             scrollDirection: Axis.horizontal,
                             crossAxisCount: 3,
-                            mainAxisExtent: 124,
+                            mainAxisExtent: 112,
                             mainAxisSpacing: 8,
                             crossAxisSpacing: 8,
                             children: _categories.map((cat) {
                               final selected = _category == cat;
-                              return Align(
-                                alignment: Alignment.centerLeft,
+                              return SizedBox(
+                                width: 104,
                                 child: ChoiceChip(
-                                  label: Text(cat),
+                                  label: Text(
+                                    cat,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                   selected: selected,
                                   selectedColor: kYellow.withValues(
                                     alpha: 0.4,
