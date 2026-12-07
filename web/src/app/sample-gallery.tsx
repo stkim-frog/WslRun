@@ -29,7 +29,7 @@ const ROW_LABEL: Record<string, string> = {
 
 const ALL = "전체";
 
-// BGM 샘플 쇼케이스 — 장르별 가로 스크롤 칩, 탭하여 미리듣기.
+// BGM 샘플 쇼케이스 — 장르당 1곡씩, 가로 1줄 스크롤, 탭하여 미리듣기.
 // 하나의 Audio로 동시 재생 1개만 유지한다.
 function BgmShowcase() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -61,38 +61,31 @@ function BgmShowcase() {
       .catch(() => setPlayingId(null));
   }
 
+  // 장르별 첫 트랙 1곡씩 — bgmTracksByGenre() 순서 유지
+  const samples = bgmTracksByGenre()
+    .filter((g) => g.tracks.length > 0)
+    .map((g) => g.tracks[0]);
+
   return (
-    <div className="mt-1">
-      {bgmTracksByGenre().map(
-        (g) =>
-          g.tracks.length > 0 && (
-            <div key={g.genre} className="mt-2">
-              <p className="mb-1 text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
-                {g.label}
-              </p>
-              <div className="flex gap-1.5 overflow-x-auto pb-1">
-                {g.tracks.map((t) => {
-                  const playing = playingId === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => toggle(t.id)}
-                      className={`flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold ${
-                        playing
-                          ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
-                          : "border-neutral-200 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
-                      }`}
-                    >
-                      <span>{playing ? "⏸" : "▶"}</span>
-                      <span className="max-w-40 truncate">{t.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ),
-      )}
+    <div className="mt-1 flex gap-1.5 overflow-x-auto pb-1">
+      {samples.map((t) => {
+        const playing = playingId === t.id;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => toggle(t.id)}
+            className={`flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold ${
+              playing
+                ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
+                : "border-neutral-200 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+            }`}
+          >
+            <span>{playing ? "⏸" : "▶"}</span>
+            <span className="max-w-40 truncate">{t.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

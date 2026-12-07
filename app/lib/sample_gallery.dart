@@ -335,7 +335,7 @@ class _ImageFallback extends StatelessWidget {
   }
 }
 
-/// BGM 샘플 쇼케이스 — 장르별 가로 스크롤 칩, 탭하여 미리듣기.
+/// BGM 샘플 쇼케이스 — 장르당 1곡씩, 가로 1줄 스크롤, 탭하여 미리듣기.
 /// 하나의 AudioPlayer로 동시 재생 1개만 유지한다.
 class _BgmShowcase extends StatefulWidget {
   const _BgmShowcase();
@@ -374,76 +374,62 @@ class _BgmShowcaseState extends State<_BgmShowcase> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final g in bgmTracksByGenre())
-          if (g.tracks.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 4),
-              child: Text(
-                g.label,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: kSubText,
+    // 장르별 첫 트랙 1곡씩 — bgmTracksByGenre() 순서 유지
+    final samples = [
+      for (final g in bgmTracksByGenre())
+        if (g.tracks.isNotEmpty) g.tracks.first,
+    ];
+    return SizedBox(
+      height: 34,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: samples.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (context, i) {
+          final t = samples[i];
+          final playing = _playingId == t.id;
+          return InkWell(
+            borderRadius: BorderRadius.circular(17),
+            onTap: () => _toggle(t),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: playing ? kInk : kCard,
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(
+                  color: playing ? kInk : const Color(0xFFE5E0D8),
                 ),
               ),
-            ),
-            SizedBox(
-              height: 34,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: g.tracks.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 6),
-                itemBuilder: (context, i) {
-                  final t = g.tracks[i];
-                  final playing = _playingId == t.id;
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(17),
-                    onTap: () => _toggle(t),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: playing ? kInk : kCard,
-                        borderRadius: BorderRadius.circular(17),
-                        border: Border.all(
-                          color: playing ? kInk : const Color(0xFFE5E0D8),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            playing
-                                ? Icons.pause_circle_outline
-                                : Icons.play_circle_outline,
-                            size: 15,
-                            color: playing ? Colors.white : kSubText,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              t.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: playing ? Colors.white : kText,
-                              ),
-                            ),
-                          ),
-                        ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    playing
+                        ? Icons.pause_circle_outline
+                        : Icons.play_circle_outline,
+                    size: 15,
+                    color: playing ? Colors.white : kSubText,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      t.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: playing ? Colors.white : kText,
                       ),
                     ),
-                  );
-                },
+                  ),
+                ],
               ),
             ),
-          ],
-      ],
+          );
+        },
+      ),
     );
   }
 }
