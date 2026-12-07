@@ -49,6 +49,8 @@ const bgmTracks = [
   BgmTrack('dance-music', '댄스 비트', 'pop'),
   BgmTrack('business-event', '비즈니스 이벤트', 'pop'),
   BgmTrack('festival-dance', '페스티벌 댄스', 'pop'),
+  BgmTrack('sport-beat', '스포츠 비트', 'pop'),
+  BgmTrack('sport-music', '스포츠 믹스', 'pop'),
   // 재즈/라운지
   BgmTrack('jazz-club', '한잔의 재즈', 'jazz'),
   BgmTrack('exhibition', '전시회 산책', 'jazz'),
@@ -82,6 +84,8 @@ const bgmTracks = [
   BgmTrack('classic-piano', '클래식 피아노', 'classical'),
   // 록/밴드
   BgmTrack('new-year-rock', '새해 인디 록', 'rock'),
+  BgmTrack('sport-rock-trailer', '스포츠 록', 'rock'),
+  BgmTrack('dirty-rock', '더티 록', 'rock'),
   // 라틴/살사
   BgmTrack('afrobeats-party', '아프로비트 파티', 'latin'),
   // 시네마틱
@@ -92,6 +96,10 @@ const bgmTracks = [
   // 크리스마스/홀리데이
   BgmTrack('christmas-event', '크리스마스 이벤트', 'holiday'),
   BgmTrack('happy-new-year', '해피 뉴 이어', 'holiday'),
+  // 웨딩/로맨스
+  BgmTrack('wedding', '웨딩', 'wedding'),
+  BgmTrack('wedding-2', '웨딩 모던', 'wedding'),
+  BgmTrack('beautiful-wedding', '아름다운 웨딩', 'wedding'),
 ];
 
 /// 장르별 그룹핑 — bgmGenres 순서 유지, 트랙은 카탈로그 순서 유지

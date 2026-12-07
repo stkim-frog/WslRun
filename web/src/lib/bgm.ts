@@ -44,6 +44,8 @@ export const BGM_TRACKS: BgmTrack[] = [
   { id: "dance-music", label: "댄스 비트", genre: "pop" },
   { id: "business-event", label: "비즈니스 이벤트", genre: "pop" },
   { id: "festival-dance", label: "페스티벌 댄스", genre: "pop" },
+  { id: "sport-beat", label: "스포츠 비트", genre: "pop" },
+  { id: "sport-music", label: "스포츠 믹스", genre: "pop" },
   // 재즈/라운지
   { id: "jazz-club", label: "한잔의 재즈", genre: "jazz" },
   { id: "exhibition", label: "전시회 산책", genre: "jazz" },
@@ -77,6 +79,8 @@ export const BGM_TRACKS: BgmTrack[] = [
   { id: "classic-piano", label: "클래식 피아노", genre: "classical" },
   // 록/밴드
   { id: "new-year-rock", label: "새해 인디 록", genre: "rock" },
+  { id: "sport-rock-trailer", label: "스포츠 록", genre: "rock" },
+  { id: "dirty-rock", label: "더티 록", genre: "rock" },
   // 라틴/살사
   { id: "afrobeats-party", label: "아프로비트 파티", genre: "latin" },
   // 시네마틱
@@ -87,6 +91,10 @@ export const BGM_TRACKS: BgmTrack[] = [
   // 크리스마스/홀리데이
   { id: "christmas-event", label: "크리스마스 이벤트", genre: "holiday" },
   { id: "happy-new-year", label: "해피 뉴 이어", genre: "holiday" },
+  // 웨딩/로맨스
+  { id: "wedding", label: "웨딩", genre: "wedding" },
+  { id: "wedding-2", label: "웨딩 모던", genre: "wedding" },
+  { id: "beautiful-wedding", label: "아름다운 웨딩", genre: "wedding" },
 ];
 
 // 장르별 그룹핑 — BGM_GENRES 순서 유지, 트랙은 카탈로그 순서 유지
