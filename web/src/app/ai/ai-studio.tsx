@@ -233,8 +233,9 @@ export function AiStudio() {
   }, [loadGallery]);
 
   // 정보 입력(step 1) 진입 시 AI 인사말 생성 — 실패 시 템플릿 폴백
+  // 인사말 키워드가 없으면 생성/표시하지 않음 (키워드 입력 시에만 추천)
   useEffect(() => {
-    if (step !== 1) return;
+    if (step !== 1 || phrase.trim().length === 0) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       setGreetingsLoading(true);
@@ -617,10 +618,12 @@ export function AiStudio() {
           {/* 💬 안내 메시지 — 만들기 탭과 동일 구성: 키워드 + AI 추천 인사말 + 입력란 */}
           <p className="mb-1 mt-3 flex items-center gap-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             💬 안내 메시지
-            <span className="text-xs font-normal text-neutral-400">
-              ✨ AI 추천 (탭하여 적용)
-              {greetingsLoading && " · 생성 중…"}
-            </span>
+            {phrase.trim().length > 0 && (
+              <span className="text-xs font-normal text-neutral-400">
+                ✨ AI 추천 (탭하여 적용)
+                {greetingsLoading && " · 생성 중…"}
+              </span>
+            )}
           </p>
           <input
             value={phrase}
@@ -630,6 +633,7 @@ export function AiStudio() {
             maxLength={100}
             className={`${input} mb-2`}
           />
+          {phrase.trim().length > 0 && (
           <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
             {(aiGreetings.length > 0 ? aiGreetings : greetingList(category, phrase)).map((g, i) => (
               <button
@@ -649,6 +653,7 @@ export function AiStudio() {
               </button>
             ))}
           </div>
+          )}
           <textarea
             value={description}
             onChange={(e) => {

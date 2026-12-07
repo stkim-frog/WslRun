@@ -174,7 +174,10 @@ class _AiImageScreenState extends State<AiImageScreen> {
   /// 성공 시 안내 메시지란에 첫 문구 자동 입력 — 기본 문구/이전 AI값일 때만
   /// (사용자가 직접 수정했거나 카루셀에서 선택한 문구는 보존)
   Future<void> _loadGreetings() async {
-    final key = '$_category|$_style|${_phrase.text.trim()}';
+    final phrase = _phrase.text.trim();
+    // 인사말 키워드가 없으면 AI 추천 인사말 생성/표시 안 함
+    if (phrase.isEmpty) return;
+    final key = '$_category|$_style|$phrase';
     if (_greetingsFor == key && _aiGreetings.isNotEmpty) return;
     _greetingsFor = key;
     setState(() => _greetingsLoading = true);
@@ -188,7 +191,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
         jsonEncode({
           'category': _category.replaceAll(RegExp(r'^[^\w가-힣]+'), ''),
           'style': _styles[_style] ?? _style,
-          'phrase': _phrase.text.trim(),
+          'phrase': phrase,
         }),
       );
       final res = await req.close().timeout(const Duration(seconds: 30));
@@ -1048,66 +1051,69 @@ class _AiImageScreenState extends State<AiImageScreen> {
                 },
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  const Text(
-                    '✨ AI 추천 인사말 (탭하여 적용)',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                  ),
-                  if (_greetingsLoading) ...[
-                    const SizedBox(width: 8),
-                    const SizedBox(
-                      width: 12,
-                      height: 12,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    const SizedBox(width: 4),
+              // AI 추천 인사말 — 인사말 키워드 입력 시에만 표시
+              if (_phrase.text.trim().isNotEmpty) ...[
+                Row(
+                  children: [
                     const Text(
-                      'AI 생성 중',
-                      style: TextStyle(fontSize: 11, color: kSubText),
+                      '✨ AI 추천 인사말 (탭하여 적용)',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                     ),
+                    if (_greetingsLoading) ...[
+                      const SizedBox(width: 8),
+                      const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 4),
+                      const Text(
+                        'AI 생성 중',
+                        style: TextStyle(fontSize: 11, color: kSubText),
+                      ),
+                    ],
                   ],
-                ],
-              ),
-              if (greetings.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 86,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: greetings.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, idx) {
-                      final isSelected = _greetingIndex == idx;
-                      return GestureDetector(
-                        onTap: () => setState(() {
-                          _greetingIndex = idx;
-                          _description.text = greetings[idx];
-                        }),
-                        child: Container(
-                          width: 240,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? const Color(0xFFFFF8E7)
-                                : kBg,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
+                ),
+                if (greetings.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 86,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: greetings.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, idx) {
+                        final isSelected = _greetingIndex == idx;
+                        return GestureDetector(
+                          onTap: () => setState(() {
+                            _greetingIndex = idx;
+                            _description.text = greetings[idx];
+                          }),
+                          child: Container(
+                            width: 240,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
                               color: isSelected
-                                  ? const Color(0xFFFFB703)
-                                  : kLine,
-                              width: 1.5,
+                                  ? const Color(0xFFFFF8E7)
+                                  : kBg,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isSelected
+                                    ? const Color(0xFFFFB703)
+                                    : kLine,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Text(
+                              greetings[idx],
+                              style: const TextStyle(fontSize: 13, height: 1.35),
                             ),
                           ),
-                          child: Text(
-                            greetings[idx],
-                            style: const TextStyle(fontSize: 13, height: 1.35),
-                          ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
+                ],
               ],
               const SizedBox(height: 10),
               TextField(
