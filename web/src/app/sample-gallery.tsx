@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { bgmTracksByGenre, bgmUrl } from "@/lib/bgm";
 
 // 홈 화면 "테마별 미리보기" — 샘플 초대장 카드 가로 갤러리.
 // page.tsx(서버)에서 invitation 데이터를 조회해 samples prop으로 전달.
@@ -27,6 +28,74 @@ const ROW_LABEL: Record<string, string> = {
 };
 
 const ALL = "전체";
+
+// BGM 샘플 쇼케이스 — 장르별 가로 스크롤 칩, 탭하여 미리듣기.
+// 하나의 Audio로 동시 재생 1개만 유지한다.
+function BgmShowcase() {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+
+  useEffect(
+    () => () => {
+      audioRef.current?.pause();
+    },
+    [],
+  );
+
+  function toggle(id: string) {
+    const url = bgmUrl(id);
+    if (!url) return;
+    if (playingId === id) {
+      audioRef.current?.pause();
+      setPlayingId(null);
+      return;
+    }
+    if (!audioRef.current) {
+      audioRef.current = new Audio();
+      audioRef.current.loop = true;
+    }
+    audioRef.current.src = url;
+    void audioRef.current
+      .play()
+      .then(() => setPlayingId(id))
+      .catch(() => setPlayingId(null));
+  }
+
+  return (
+    <div className="mt-1">
+      {bgmTracksByGenre().map(
+        (g) =>
+          g.tracks.length > 0 && (
+            <div key={g.genre} className="mt-2">
+              <p className="mb-1 text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
+                {g.label}
+              </p>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {g.tracks.map((t) => {
+                  const playing = playingId === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => toggle(t.id)}
+                      className={`flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold ${
+                        playing
+                          ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
+                          : "border-neutral-200 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+                      }`}
+                    >
+                      <span>{playing ? "⏸" : "▶"}</span>
+                      <span className="max-w-40 truncate">{t.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ),
+      )}
+    </div>
+  );
+}
 
 export function SampleGallery({ samples }: { samples: SampleCard[] }) {
   const categories = [...new Set(samples.map((s) => s.category))];
@@ -125,7 +194,9 @@ export function SampleGallery({ samples }: { samples: SampleCard[] }) {
       <p className="mt-2 text-[11.5px] font-bold text-neutral-500 dark:text-neutral-400">
         🎵 배경음악도 분위기에 맞춰 AI가 추천해줘요
       </p>
-      <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+      {/* BGM 샘플 — 장르별 가로 스크롤, 탭하여 미리듣기 */}
+      <BgmShowcase />
+      <p className="mt-2 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
         ※ 샘플 이미지는 예시입니다 · 내 사진 업로드, Pixabay 검색, AI 생성 지원
       </p>
     </section>

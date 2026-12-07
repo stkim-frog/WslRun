@@ -1,6 +1,8 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'bgm.dart';
 import 'samples.dart';
 import 'screens/detail_screen.dart';
 import 'theme.dart';
@@ -169,6 +171,9 @@ class _SampleGalleryState extends State<SampleGallery> {
           ),
         ),
         const SizedBox(height: 4),
+        // BGM 샘플 — 장르별 가로 스크롤, 탭하여 미리듣기
+        const _BgmShowcase(),
+        const SizedBox(height: 4),
         const Text(
           '※ 샘플 이미지는 예시입니다 · 내 사진 업로드, Pixabay 검색, AI 생성 지원',
           style: TextStyle(fontSize: 10.5, height: 1.4, color: kSubText),
@@ -326,6 +331,119 @@ class _ImageFallback extends StatelessWidget {
       child: const Center(
         child: Icon(Icons.image_outlined, color: kSubText, size: 28),
       ),
+    );
+  }
+}
+
+/// BGM 샘플 쇼케이스 — 장르별 가로 스크롤 칩, 탭하여 미리듣기.
+/// 하나의 AudioPlayer로 동시 재생 1개만 유지한다.
+class _BgmShowcase extends StatefulWidget {
+  const _BgmShowcase();
+
+  @override
+  State<_BgmShowcase> createState() => _BgmShowcaseState();
+}
+
+class _BgmShowcaseState extends State<_BgmShowcase> {
+  final AudioPlayer _player = AudioPlayer();
+  String? _playingId;
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle(BgmTrack track) async {
+    final url = bgmUrl(track.id);
+    if (url == null) return;
+    try {
+      if (_playingId == track.id) {
+        await _player.stop();
+        if (mounted) setState(() => _playingId = null);
+      } else {
+        await _player.stop();
+        await _player.setReleaseMode(ReleaseMode.loop);
+        await _player.play(UrlSource(url));
+        if (mounted) setState(() => _playingId = track.id);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _playingId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final g in bgmTracksByGenre())
+          if (g.tracks.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Text(
+                g.label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: kSubText,
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 34,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: g.tracks.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 6),
+                itemBuilder: (context, i) {
+                  final t = g.tracks[i];
+                  final playing = _playingId == t.id;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(17),
+                    onTap: () => _toggle(t),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: playing ? kInk : kCard,
+                        borderRadius: BorderRadius.circular(17),
+                        border: Border.all(
+                          color: playing ? kInk : const Color(0xFFE5E0D8),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            playing
+                                ? Icons.pause_circle_outline
+                                : Icons.play_circle_outline,
+                            size: 15,
+                            color: playing ? Colors.white : kSubText,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              t.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: playing ? Colors.white : kText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+      ],
     );
   }
 }
