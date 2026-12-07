@@ -193,9 +193,9 @@ export default async function Home() {
           </div>
         </Link>
         {/* Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트 */}
-        <div className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 shadow-sm">
+        <div className="mt-2 flex w-full items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 shadow-sm">
           <span className="text-[12px] leading-none">✨</span>
-          <span className="text-[11.5px] font-bold" style={{ color: INK }}>
+          <span className="text-[11px] font-bold leading-snug" style={{ color: INK }}>
             AI가 Pixabay 사진 자동 추천
           </span>
         </div>
