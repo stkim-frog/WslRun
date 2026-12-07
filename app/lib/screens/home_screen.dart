@@ -79,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen>
                     MaterialPageRoute(builder: (_) => const PrivacyScreen()),
                   ),
                   child: const Text(
-                    '[안심모바일초대장] 개인정보 보호 및 저작권 안내',
+                    '[AI 모임 초대방] 개인정보 보호 및 저작권 안내',
                     style: TextStyle(fontSize: 12, color: kSubText),
                   ),
                 ),
@@ -223,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                     child: const Text(
-                      '오프라인 모임의 첫 시작,\n아름다운 초대장을 만들어 보세요',
+                      'AI가 그려주는 감성 초대장,\n우리끼리만 열리는 비밀의 방',
                       style: TextStyle(
                         color: kInk,
                         fontSize: 12.5,

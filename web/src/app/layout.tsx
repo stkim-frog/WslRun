@@ -14,8 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "오프라인 초대장",
-  description: "오프라인 모임 초대장을 만들고 카카오톡으로 공유하세요.",
+  title: "AI 모임 초대방",
+  description:
+    "AI가 그려주는 감성 모임 초대장, 우리끼리만 열리는 암호화 공간.",
 };
 
 export const viewport: Viewport = {

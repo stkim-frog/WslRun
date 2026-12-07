@@ -534,7 +534,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       );
       final template = FeedTemplate(
         content: Content(
-          title: inv['title'] as String? ?? '오프라인 초대장',
+          title: inv['title'] as String? ?? '모임 초대장',
           description: descLines.isEmpty ? null : descLines,
           imageUrl: imageUrl,
           link: Link(
@@ -552,7 +552,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
         formatEventAt(inv['event_at'] as String?),
         inv['place_name'] as String? ?? '',
       ].where((s) => s.isNotEmpty).join(' · ');
-      final buffer = StringBuffer('[오프라인 초대장] ${inv['title']}');
+      final buffer = StringBuffer('[AI 모임 초대방] ${inv['title']}');
       if (info.isNotEmpty) buffer.write('\n$info');
       if (description != null && description.isNotEmpty) {
         buffer.write('\n안내: $description');

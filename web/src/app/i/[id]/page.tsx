@@ -79,7 +79,7 @@ export async function generateMetadata({
     description,
     openGraph: {
       type: "website",
-      siteName: "오프라인 초대장",
+      siteName: "AI 모임 초대방",
       title,
       description,
       url: `${siteUrl}/i/${encodeURI(canonicalId)}`,
@@ -159,7 +159,7 @@ export default async function InvitationPage({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/brand-logo.svg"
-          alt="안심 모바일 초대장"
+          alt="AI 모임 초대방"
           className="mb-8 w-40"
         />
         <p className="text-4xl mb-4">🔒</p>
@@ -395,7 +395,7 @@ export default async function InvitationPage({
           href="/privacy"
           className="text-xs text-neutral-400 underline underline-offset-2"
         >
-          [안심모바일초대장] 개인정보 보호 및 저작권 안내
+          [AI 모임 초대방] 개인정보 보호 및 저작권 안내
         </Link>
       </p>
     </main>

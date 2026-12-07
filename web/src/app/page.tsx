@@ -170,7 +170,7 @@ export default async function Home() {
               whiteSpace: "pre-line",
             }}
           >
-            오프라인 모임의 첫 시작,{"\n"}아름다운 초대장을 만들어 보세요
+            AI가 그려주는 감성 초대장,{"\n"}우리끼리만 열리는 비밀의 방
           </div>
         </div>
       </Link>
@@ -251,7 +251,7 @@ export default async function Home() {
           href="/privacy"
           className="text-xs text-neutral-500 underline-offset-2 hover:underline"
         >
-          [안심모바일초대장] 개인정보 보호 및 저작권 안내
+          [AI 모임 초대방] 개인정보 보호 및 저작권 안내
         </Link>
       </div>
     </main>
