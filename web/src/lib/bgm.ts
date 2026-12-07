@@ -26,3 +26,33 @@ export function bgmUrl(id: string | null | undefined): string | null {
   if (!id || !BGM_TRACKS.some((t) => t.id === id)) return null;
   return `${SUPABASE_URL}/storage/v1/object/public/bgm/${id}.mp3`;
 }
+
+// 트랙별 분위기 키워드 — 카테고리/인사말 키워드와 매칭해 자동 추천
+const BGM_SUGGEST_KEYWORDS: Record<string, string[]> = {
+  "happy-birthday": ["생일", "birthday", "돌잔치", "환갑"],
+  "jazz-club": ["회식", "술", "카페", "브런치", "와인", "술집", "이자카야"],
+  "upbeat-music": ["스포츠", "운동", "축구", "농구", "동호회", "러닝", "마라톤"],
+  "upbeat-corporate": ["연말", "크리스마스", "파티", "동창회", "송년회"],
+  "garden-party": ["파티", "피크닉", "소풍", "가든", "당일치기", "야유회", "룸파티"],
+  "family-picnic": ["소풍", "피크닉", "가족", "어린이", "보드게임", "캠핑", "나들이"],
+  "melody-of-nature": ["캠핑", "등산", "트레킹", "자연", "당일치기", "한강", "드라이브"],
+  "acoustic-background": ["독서", "카페", "브런치", "소규모", "모임", "차", "티타임"],
+  exhibition: ["전시", "공연", "영화", "독서", "갤러리", "미술관", "전시회"],
+  "violins-in-the-mist": ["크리스마스", "연말", "로맨틱", "감성", "결혼", "프로포즈", "발렌타인"],
+};
+
+// 카테고리+키워드 텍스트에서 가장 어울리는 BGM 트랙 id 추천.
+// 매칭 없으면 무난한 잔잔한 어쿠스틱 반환 (항상 SOMETHING 선택).
+export function suggestBgm(context: string): string {
+  const text = context.toLowerCase();
+  let best = "acoustic-background";
+  let bestScore = 0;
+  for (const [id, kws] of Object.entries(BGM_SUGGEST_KEYWORDS)) {
+    const score = kws.reduce((s, k) => s + (text.includes(k) ? 1 : 0), 0);
+    if (score > bestScore) {
+      bestScore = score;
+      best = id;
+    }
+  }
+  return best;
+}

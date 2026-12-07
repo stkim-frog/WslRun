@@ -36,6 +36,37 @@ String? bgmUrl(String? id) {
   return '$_supabaseUrl/storage/v1/object/public/bgm/$id.mp3';
 }
 
+/// 트랙별 분위기 키워드 — 카테고리/인사말 키워드와 매칭해 자동 추천
+/// (web/src/lib/bgm.ts의 BGM_SUGGEST_KEYWORDS와 동일하게 유지)
+const _bgmSuggestKeywords = {
+  'happy-birthday': ['생일', 'birthday', '돌잔치', '환갑'],
+  'jazz-club': ['회식', '술', '카페', '브런치', '와인', '술집', '이자카야'],
+  'upbeat-music': ['스포츠', '운동', '축구', '농구', '동호회', '러닝', '마라톤'],
+  'upbeat-corporate': ['연말', '크리스마스', '파티', '동창회', '송년회'],
+  'garden-party': ['파티', '피크닉', '소풍', '가든', '당일치기', '야유회', '룸파티'],
+  'family-picnic': ['소풍', '피크닉', '가족', '어린이', '보드게임', '캠핑', '나들이'],
+  'melody-of-nature': ['캠핑', '등산', '트레킹', '자연', '당일치기', '한강', '드라이브'],
+  'acoustic-background': ['독서', '카페', '브런치', '소규모', '모임', '차', '티타임'],
+  'exhibition': ['전시', '공연', '영화', '독서', '갤러리', '미술관', '전시회'],
+  'violins-in-the-mist': ['크리스마스', '연말', '로맨틱', '감성', '결혼', '프로포즈', '발렌타인'],
+};
+
+/// 카테고리+키워드 텍스트에서 가장 어울리는 BGM 트랙 id 추천.
+/// 매칭 없으면 무난한 잔잔한 어쿠스틱 반환 (항상 SOMETHING 선택).
+String suggestBgm(String context) {
+  final text = context.toLowerCase();
+  var best = 'acoustic-background';
+  var bestScore = 0;
+  _bgmSuggestKeywords.forEach((id, kws) {
+    final score = kws.where(text.contains).length;
+    if (score > bestScore) {
+      bestScore = score;
+      best = id;
+    }
+  });
+  return best;
+}
+
 /// BGM 미리듣기 버튼 — 생성 폼의 드롭다운 옆에 배치.
 /// [trackId]가 바뀌거나 위젯이 사라지면 재생을 멈춘다.
 class BgmPreviewButton extends StatefulWidget {

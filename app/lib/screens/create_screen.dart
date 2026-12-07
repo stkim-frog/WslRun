@@ -60,12 +60,21 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   // 사진 공개 범위 설명 말풍선 표시 여부
   bool _showPrivacyInfo = false;
   // 배경음악 — null이면 없음 (bgm.dart 카탈로그의 트랙 id)
+  // _bgmAuto: 카테고리+키워드 자동 추천 활성 — 사용자가 직접 선택하면 해제
   String? _bgm;
+  bool _bgmAuto = true;
+
+  void _suggestBgm() {
+    if (_bgmAuto) {
+      setState(() => _bgm = suggestBgm('$_category ${_keyword.text}'));
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _applyExternal();
+    _bgm = suggestBgm(_category);
     // 안내 메시지 두 입력란 동기화 — 한쪽 수정 시 다른 쪽 값/커서 그대로 반영
     void sync(TextEditingController from, TextEditingController to) {
       from.addListener(() {
@@ -455,6 +464,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       // 테마 변경 시 미리보기는 해당 테마의 캐시 이미지로 교체 (없으면 숨김)
       _categoryImageUrl = _categoryImages[cat];
     });
+    _suggestBgm();
     _greetingDebounce?.cancel();
     _greetingDebounce = Timer(const Duration(milliseconds: 500), _loadGreetings);
   }
@@ -462,7 +472,10 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   /// 분위기 키워드 입력 — 0.6초 디바운스 후 테마+키워드로 AI 인사말 생성
   void _onKeywordChanged(String _) {
     _keywordDebounce?.cancel();
-    _keywordDebounce = Timer(const Duration(milliseconds: 600), _loadGreetings);
+    _keywordDebounce = Timer(const Duration(milliseconds: 600), () {
+      _loadGreetings();
+      _suggestBgm();
+    });
   }
 
   /// AI 추천 인사말 — /api/generate-greeting (실패 시 기존 문구 유지)
@@ -964,7 +977,10 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                               child: Text('🎵 ${t.label}'),
                             ),
                         ],
-                        onChanged: (v) => setState(() => _bgm = v),
+                        onChanged: (v) => setState(() {
+                          _bgm = v;
+                          _bgmAuto = false;
+                        }),
                       ),
                     ),
                     const SizedBox(width: 8),

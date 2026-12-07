@@ -7,6 +7,7 @@ import {
 } from "@/lib/resp-crypto";
 import { getBrowserSupabase } from "@/lib/browser-supabase";
 import { BgmSelect } from "../bgm-select";
+import { suggestBgm } from "@/lib/bgm";
 import { createInvitation } from "../actions";
 
 // AI 초대장 만들기 — 3단계 마법사 (앱 99_Template/AI.모바일 화면 시안과 동일 흐름)
@@ -175,6 +176,8 @@ export function AiStudio() {
   const [placeAddress, setPlaceAddress] = useState("");
   const [placeUrl, setPlaceUrl] = useState("");
   const [bgm, setBgm] = useState("");
+  // BGM 자동 추천 — 카테고리+키워드로 선택, 사용자가 직접 바꾸면 자동 해제
+  const bgmAuto = useRef(true);
   const [description, setDescription] = useState(greetingList(CATEGORIES[0], "")[0]);
 
   // Step3 — 시안 후보
@@ -205,6 +208,11 @@ export function AiStudio() {
   useEffect(() => {
     descRef.current = description;
   }, [description]);
+
+  // BGM 자동 추천 — 카테고리+인사말 키워드로 선택 (사용자 수동 변경 전까지)
+  useEffect(() => {
+    if (bgmAuto.current) setBgm(suggestBgm(`${category} ${phrase}`));
+  }, [category, phrase]);
 
   const loadGallery = useCallback(async () => {
     try {
@@ -606,7 +614,10 @@ export function AiStudio() {
             />
             <BgmSelect
               value={bgm}
-              onChange={setBgm}
+              onChange={(v) => {
+                bgmAuto.current = false;
+                setBgm(v);
+              }}
               className={input}
             />
           </div>

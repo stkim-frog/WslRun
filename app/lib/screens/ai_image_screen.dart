@@ -221,6 +221,9 @@ class _AiImageScreenState extends State<AiImageScreen> {
 
   /// 테마·화풍·키워드 변경 — 0.6초 디바운스 후 AI 인사말 재생성
   void _scheduleGreetings() {
+    if (_bgmAuto) {
+      setState(() => _bgm = suggestBgm('$_category ${_phrase.text}'));
+    }
     _greetingDebounce?.cancel();
     _greetingDebounce =
         Timer(const Duration(milliseconds: 600), _loadGreetings);
@@ -300,7 +303,9 @@ class _AiImageScreenState extends State<AiImageScreen> {
   final _placeAddress = TextEditingController();
   final _placeUrl = TextEditingController();
   // 배경음악 — null이면 없음 (bgm.dart 카탈로그의 트랙 id)
+  // _bgmAuto: 카테고리+키워드 자동 추천 활성 — 사용자가 직접 선택하면 해제
   String? _bgm;
+  bool _bgmAuto = true;
   final _description = TextEditingController();
   final _phrase = TextEditingController();
   DateTime? _eventAt;
@@ -322,6 +327,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
     super.initState();
     _description.text = _greetingList().first;
     _initialDesc = _description.text;
+    _bgm = suggestBgm(_category);
     _loadGallery();
   }
 
@@ -993,7 +999,10 @@ class _AiImageScreenState extends State<AiImageScreen> {
                       child: Text('🎵 ${t.label}'),
                     ),
                 ],
-                onChanged: (v) => setState(() => _bgm = v),
+                onChanged: (v) => setState(() {
+                  _bgm = v;
+                  _bgmAuto = false;
+                }),
               ),
             ),
             const SizedBox(width: 8),

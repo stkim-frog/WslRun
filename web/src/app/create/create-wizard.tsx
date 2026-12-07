@@ -5,6 +5,7 @@ import { createInvitation } from "../actions";
 import { RespKeyField } from "./resp-key-field";
 import { PrivacyImageField } from "./privacy-image-field";
 import { BgmSelect } from "../bgm-select";
+import { suggestBgm } from "@/lib/bgm";
 
 // 만들기 3단계 위저드 — 테마+사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
 // 비활성 단계는 hidden으로 숨기되 DOM에는 유지 — required 검증/폼 제출값 보존
@@ -67,6 +68,9 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   // 카테고리별 AI 생성 일러스트 — 세션 내 URL 캐시
   const [categoryImage, setCategoryImage] = useState<string | null>(null);
   const [categoryImageLoading, setCategoryImageLoading] = useState(false);
+  // BGM — 카테고리+키워드로 자동 추천, 사용자가 직접 바꾸면 자동 해제
+  const [bgm, setBgm] = useState("");
+  const bgmAuto = useRef(true);
   const categoryImages = useRef<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const fetchedFor = useRef("");
@@ -82,6 +86,11 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   useEffect(() => {
     descRef.current = description;
   }, [description]);
+
+  // BGM 자동 추천 — 카테고리/키워드 변경 시 어울리는 트랙 선택 (수동 변경 전까지)
+  useEffect(() => {
+    if (bgmAuto.current) setBgm(suggestBgm(`${category} ${keyword}`));
+  }, [category, keyword]);
 
   // 테마·사진/정보 입력 단계에서 AI 추천 인사말 표시 — 테마+키워드별 1회만 생성
   // 키워드 입력 시 0.5초 디바운스, 결과는 안내 메시지란에 자동 입력
@@ -453,7 +462,15 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           </div>
           <div>
             <label className={label} htmlFor="bgm">배경음악 (선택)</label>
-            <BgmSelect id="bgm" className={`${input} flex-1`} />
+            <BgmSelect
+              id="bgm"
+              className={`${input} flex-1`}
+              value={bgm}
+              onChange={(v) => {
+                bgmAuto.current = false;
+                setBgm(v);
+              }}
+            />
             <p className="mt-1 text-xs text-neutral-500">
               초대장 페이지에서 방문자가 재생할 수 있는 음악입니다. 듣기로 미리 들어볼 수 있습니다.
             </p>
