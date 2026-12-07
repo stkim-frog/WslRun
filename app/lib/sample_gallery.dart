@@ -7,8 +7,8 @@ import 'theme.dart';
 import 'util.dart';
 
 /// 홈 화면 "테마별 미리보기" 샘플 갤러리 — web SampleGallery 대응.
-/// 카테고리 칩 + 샘플 초대장 카드(실사/AI 나란히). 카드 탭 → 실제 상세 화면.
-/// 샘플 데이터가 없거나 조회 실패 시 섹션 자체를 숨긴다.
+/// 카테고리 칩(전체+15종) + 실사 사진 줄 + AI 일러스트 줄 (각각 가로 스크롤).
+/// 카드 탭 → 실제 상세 화면. 샘플 데이터가 없거나 조회 실패 시 섹션 숨김.
 class SampleGallery extends StatefulWidget {
   const SampleGallery({super.key});
 
@@ -19,10 +19,11 @@ class SampleGallery extends StatefulWidget {
 class _SampleGalleryState extends State<SampleGallery> {
   static const _cols =
       'slug,title,event_at,place_name,place_image_url';
+  static const _all = '전체';
 
-  List<({String category, List<SampleRef> refs})> _groups = const [];
+  List<String> _categories = const [];
   Map<String, Map<String, dynamic>> _rows = const {};
-  String? _selected;
+  String _selected = _all;
 
   @override
   void initState() {
@@ -32,8 +33,8 @@ class _SampleGalleryState extends State<SampleGallery> {
 
   Future<void> _load() async {
     try {
-      final groups = samplesByCategory();
-      final slugs = [for (final g in groups) ...g.refs.map((r) => r.slug)];
+      final refs = kSampleInvitations;
+      final slugs = [for (final r in refs) r.slug];
       final rows = await Supabase.instance.client
           .from('invitation')
           .select(_cols)
@@ -44,27 +45,37 @@ class _SampleGalleryState extends State<SampleGallery> {
         if (slug != null) map[slug] = r;
       }
       if (!mounted) return;
+      final cats = <String>[];
+      for (final r in refs) {
+        if (!cats.contains(r.category)) cats.add(r.category);
+      }
       setState(() {
-        _groups = groups;
+        _categories = cats;
         _rows = map;
-        _selected = groups.isEmpty ? null : groups.first.category;
       });
     } catch (_) {
       // 조회 실패 — 섹션 숨김 처리만 하고 홈 나머지는 정상 표시
     }
   }
 
+  /// 선택 칩 + kind 기준 표시할 샘플 ref 목록 (DB 행이 있는 것만)
+  List<SampleRef> _visibleRefs(String kind) {
+    return kSampleInvitations
+        .where(
+          (r) =>
+              r.kind == kind &&
+              (_selected == _all || r.category == _selected) &&
+              _rows.containsKey(r.slug),
+        )
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final photos = _visibleRefs('photo');
+    final ais = _visibleRefs('ai');
     // 표시할 샘플이 하나도 없으면 섹션 숨김
-    final selectedRefs = _groups
-        .where((g) => g.category == _selected)
-        .expand((g) => g.refs)
-        .where((r) => _rows.containsKey(r.slug))
-        .toList();
-    if (_selected == null || selectedRefs.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    if (photos.isEmpty && ais.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,19 +94,19 @@ class _SampleGalleryState extends State<SampleGallery> {
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kText),
         ),
         const SizedBox(height: 10),
-        // 테마 칩 — 가로 스크롤
+        // 테마 칩 — 가로 스크롤 (전체 + 카테고리)
         SizedBox(
           height: 34,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: _groups.length,
+            itemCount: _categories.length + 1,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, i) {
-              final g = _groups[i];
-              final active = g.category == _selected;
+              final c = i == 0 ? _all : _categories[i - 1];
+              final active = c == _selected;
               return InkWell(
                 borderRadius: BorderRadius.circular(17),
-                onTap: () => setState(() => _selected = g.category),
+                onTap: () => setState(() => _selected = c),
                 child: Container(
                   width: 96,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -108,7 +119,7 @@ class _SampleGalleryState extends State<SampleGallery> {
                     ),
                   ),
                   child: Text(
-                    g.category,
+                    c,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -122,28 +133,62 @@ class _SampleGalleryState extends State<SampleGallery> {
             },
           ),
         ),
-        const SizedBox(height: 12),
-        // 샘플 카드 — 카테고리당 최대 2장(실사/AI) 나란히, 1장이면 전체 폭
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < selectedRefs.length && i < 2; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              Expanded(
-                child: _SampleCard(
-                  ref: selectedRefs[i],
-                  row: _rows[selectedRefs[i].slug]!,
-                ),
-              ),
-            ],
-          ],
-        ),
+        if (photos.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          const Text(
+            '📷 실사 사진',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: kSubText,
+            ),
+          ),
+          const SizedBox(height: 6),
+          _SampleRow(refs: photos, rows: _rows),
+        ],
+        if (ais.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const Text(
+            '🎨 AI 일러스트',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: kSubText,
+            ),
+          ),
+          const SizedBox(height: 6),
+          _SampleRow(refs: ais, rows: _rows),
+        ],
         const SizedBox(height: 8),
         const Text(
           '※ 샘플 이미지는 예시입니다 · 내 사진 업로드, Pixabay 검색, AI 생성 지원',
           style: TextStyle(fontSize: 10.5, height: 1.4, color: kSubText),
         ),
       ],
+    );
+  }
+}
+
+/// 샘플 카드 한 줄 — 가로 스크롤
+class _SampleRow extends StatelessWidget {
+  const _SampleRow({required this.refs, required this.rows});
+
+  final List<SampleRef> refs;
+  final Map<String, Map<String, dynamic>> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 208,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: refs.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, i) => SizedBox(
+          width: 176,
+          child: _SampleCard(ref: refs[i], row: rows[refs[i].slug]!),
+        ),
+      ),
     );
   }
 }
