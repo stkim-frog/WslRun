@@ -192,8 +192,8 @@ export default async function Home() {
             {/* Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트 */}
             <span className="mt-2.5 inline-flex items-center gap-1 rounded-[10px] border border-white/45 bg-white/20 px-2 py-1">
               <span className="text-[11px] leading-none">✨</span>
-              <span className="text-[10.5px] font-bold leading-tight text-white">
-                AI가 Pixabay 사진{"\n"}자동 추천
+              <span className="text-[10.5px] font-bold leading-tight whitespace-pre-line text-white">
+                AI가 Pixabay{"\n"}사진 자동 추천
               </span>
             </span>
           </div>

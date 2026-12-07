@@ -306,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen>
                         SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            'AI가 Pixabay 사진\n자동 추천',
+                            'AI가 Pixabay\n사진 자동 추천',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 10.5,
