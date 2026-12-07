@@ -193,8 +193,8 @@ class _SampleCard extends StatelessWidget {
                     top: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 2,
+                        horizontal: 8,
+                        vertical: 3,
                       ),
                       decoration: BoxDecoration(
                         color: kInk.withValues(alpha: 0.72),
