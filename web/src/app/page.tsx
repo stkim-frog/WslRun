@@ -203,7 +203,7 @@ export default async function Home() {
           }}
         >
           <div>
-            <p className="text-lg font-extrabold">보관함 목록</p>
+            <p className="text-lg font-extrabold">초대장 목록</p>
             <p className="mt-1 text-[12.5px] font-medium text-white/70">
               만든 카드 보기
             </p>

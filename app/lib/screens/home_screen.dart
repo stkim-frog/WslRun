@@ -321,7 +321,7 @@ class _HomeScreenState extends State<HomeScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '보관함 목록',
+                    '초대장 목록',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 18,
