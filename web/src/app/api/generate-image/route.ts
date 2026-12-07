@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase";
 import { r2Delete, r2PublicUrl, r2Put } from "@/lib/r2";
 
+// 빌드 타임 프리렌더 방지 — env/외부 API는 런타임에만 사용
+export const dynamic = "force-dynamic";
+
 // AI 장소 이미지 생성 — Cloudflare Workers AI(FLUX.1 schnell)로 초대장용
 // 배경 이미지를 만들고 R2(wslrun-images)에 업로드해 public URL 반환.
 // 키: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (Vercel env). 미설정 시 503.

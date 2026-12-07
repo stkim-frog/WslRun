@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { r2Delete, r2Head, r2Put, r2PublicUrl } from "@/lib/r2";
 
+// 빌드 타임 프리렌더 방지 — env/외부 API는 런타임에만 사용
+export const dynamic = "force-dynamic";
+
 // 클라이언트(웹/앱) 이미지 업로드 프록시 — R2 S3 자격증명을 서버에만 두고
 // 바이트를 받아 R2에 PUT한다. kind별 키 prefix로 구분.
 // POST /api/image-upload  (raw body, x-upload-kind 헤더)

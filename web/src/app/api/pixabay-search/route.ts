@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
+// 빌드 타임 프리렌더 방지 — env/외부 API는 런타임에만 사용
+export const dynamic = "force-dynamic";
+
 // Pixabay 이미지 검색 프록시 — API 키를 서버 env에만 두고 결과만 반환.
 // 사용: GET /api/pixabay-search?q=카페&per_page=24
 

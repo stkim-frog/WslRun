@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
+// 빌드 타임 프리렌더 방지 — env/외부 API는 런타임에만 사용
+export const dynamic = "force-dynamic";
+
 // 1순위: Cloudflare Workers AI — 키: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN
 const CF_MODEL = "@cf/meta/llama-3.1-8b-instruct";
 // 2순위(폴백): OpenRouter 무료 모델 — OPENROUTER_API_KEY (CF 실패/한도 초과 시)

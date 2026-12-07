@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase";
 import { r2Delete, r2List, R2_PUBLIC_BASE } from "@/lib/r2";
 
+// 빌드 타임 프리렌더 방지 — env/외부 API는 런타임에만 사용
+export const dynamic = "force-dynamic";
+
 // 고아 이미지 정리 — Vercel Cron이 매일 호출 (vercel.json crons)
 // invitation 테이블이 참조하지 않는 R2(wslrun-images) 객체를 삭제.
 // 안전장치: og-default.png 유지, 업로드 후 24시간 이내 파일은 grace period로 유지.
