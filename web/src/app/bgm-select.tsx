@@ -55,7 +55,7 @@ export function BgmSelect({
   }
 
   return (
-    <div className="flex gap-2">
+    <div className="flex items-center gap-2">
       <select
         id={id}
         name={name}
@@ -65,7 +65,7 @@ export function BgmSelect({
           if (value === undefined) setUncontrolled(v);
           onChange?.(v);
         }}
-        className={className}
+        className={`min-w-0 flex-1 ${className ?? ""}`}
         aria-label="배경음악"
       >
         <option value="">배경음악: 없음</option>
