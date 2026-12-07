@@ -1028,11 +1028,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                const Text(
-                  '🖼️ 사진을 올려주세요 (선택)',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                ),
-                const SizedBox(height: 10),
                 // ✨ AI 사진 추천 — 테마+분위기 기반 Pixabay 후보 (수동 업로드보다 상단)
                 Container(
                   width: double.infinity,
@@ -1165,7 +1160,12 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                // 사진 — 썸네일 프리뷰 포함
+                // 사진 — 썸네일 프리뷰 포함 (직접 업로드 전용 — AI 추천/Pixabay는 위 카드에서 선택)
+                const Text(
+                  '🖼️ 개인사진을 올려주세요 (선택)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: _pickImage,
                   icon: const Icon(

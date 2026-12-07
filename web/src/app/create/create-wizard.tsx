@@ -368,9 +368,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
 
           {/* 사진 블록 */}
           <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-3.5 dark:border-neutral-800">
-            <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
-              🖼️ 사진을 올려주세요 (선택)
-            </p>
           {ai && (
             <>
               <input type="hidden" name="ai_image_url" value={ai} />
@@ -439,7 +436,10 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             </p>
           </div>
 
-          {/* 사진 소스 탭 — 내 사진 / Pixabay */}
+          {/* 사진 소스 탭 — 내 사진 / Pixabay (직접 업로드 전용 영역) */}
+          <p className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+            🖼️ 개인사진을 올려주세요 (선택)
+          </p>
           <div className="flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800">
             {(
               [

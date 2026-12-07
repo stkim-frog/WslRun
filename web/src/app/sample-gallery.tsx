@@ -42,7 +42,7 @@ export function SampleGallery({ samples }: { samples: SampleCard[] }) {
             key={c}
             type="button"
             onClick={() => setActive(c)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
+            className={`block w-24 shrink-0 truncate rounded-full px-1 py-1 text-center text-xs font-bold ${
               active === c
                 ? "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
                 : "bg-white text-neutral-600 border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"

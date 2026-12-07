@@ -97,7 +97,8 @@ class _SampleGalleryState extends State<SampleGallery> {
                 borderRadius: BorderRadius.circular(17),
                 onTap: () => setState(() => _selected = g.category),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  width: 96,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: active ? kInk : kCard,
@@ -108,8 +109,10 @@ class _SampleGalleryState extends State<SampleGallery> {
                   ),
                   child: Text(
                     g.category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: active ? Colors.white : kSubText,
                     ),
