@@ -1,0 +1,43 @@
+/// 홈 화면 "테마별 미리보기" 샘플 초대장 매핑.
+/// web/src/lib/samples.ts와 동기화 — /api/seed-samples가 생성한 invitation.slug.
+/// kind: "photo"=Pixabay 실사, "ai"=AI 일러스트 (ai는 웹 배포 후 추가 예정)
+class SampleRef {
+  const SampleRef(this.category, this.slug, this.kind);
+
+  final String category;
+  final String slug;
+  final String kind; // 'photo' | 'ai'
+}
+
+const kSampleInvitations = <SampleRef>[
+  SampleRef('🎄 크리스마스', '오이-910', 'photo'),
+  SampleRef('🍻 팀 회식', '가지-037', 'photo'),
+  SampleRef('🥂 연말 파티', '콜리플라워-737', 'photo'),
+  SampleRef('🎂 생일 축하', '배추-411', 'photo'),
+  SampleRef('🏃 동호회 모임', '당근-445', 'photo'),
+  SampleRef('🍱 소풍/피크닉', '죽순-081', 'photo'),
+  SampleRef('⛺ 캠핑', '양배추-049', 'photo'),
+  SampleRef('🥾 등산/트레킹', '도라지-751', 'photo'),
+  SampleRef('🎬 영화 감상', '새송이버섯-423', 'photo'),
+  SampleRef('🎲 보드게임', '피버섯-916', 'photo'),
+  SampleRef('☕ 브런치/카페', '무-080', 'photo'),
+  SampleRef('⚽ 운동/스포츠', '뒤곱-634', 'photo'),
+  SampleRef('🎨 전시회/공연', '새송이버섯-481', 'photo'),
+  SampleRef('🏖️ 당일치기', '숙주-424', 'photo'),
+  SampleRef('📚 독서모임', '고구마-893', 'photo'),
+];
+
+/// 카테고리별 샘플 그룹 — 칩 필터용 (web samplesByCategory 대응)
+List<({String category, List<SampleRef> refs})> samplesByCategory() {
+  final cats = <String>[];
+  for (final s in kSampleInvitations) {
+    if (!cats.contains(s.category)) cats.add(s.category);
+  }
+  return [
+    for (final c in cats)
+      (
+        category: c,
+        refs: kSampleInvitations.where((s) => s.category == c).toList(),
+      ),
+  ];
+}

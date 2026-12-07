@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../sample_gallery.dart';
 import '../theme.dart';
 import 'privacy_screen.dart';
 
@@ -65,6 +66,9 @@ class _HomeScreenState extends State<HomeScreen>
                   Expanded(child: _buildListCard()),
                 ],
               ),
+              const SizedBox(height: 18),
+              // 테마별 샘플 초대장 갤러리 — 실사/AI 미리보기
+              const SampleGallery(),
               const SizedBox(height: 18),
               _buildSecurityGlassBanner(),
               const SizedBox(height: 18),
