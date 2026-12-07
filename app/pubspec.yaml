@@ -68,7 +68,6 @@ flutter:
 
   assets:
     - assets/logo.png
-    - assets/samples/
     - assets/fonts/GreatVibes.ttf
     - assets/fonts/NanumPenScript.ttf
 
