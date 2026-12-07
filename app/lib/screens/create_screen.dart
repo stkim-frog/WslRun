@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,6 +58,14 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   // AI 갤러리에서 선택한 장소 이미지 — 파일 업로드가 있으면 업로드가 우선 적용
   String? _aiImageUrl;
   String? _appliedExternalUrl;
+  // AI 사진 추천 — 테마+분위기(context)로 Pixabay 후보 추천 (직접 만들기 전용)
+  final _photoContext = TextEditingController();
+  Timer? _suggestDebounce;
+  List<Map<String, dynamic>> _suggestions = const [];
+  bool _suggestLoading = false;
+  int? _pickedSuggestId;
+  // 추천 사진 선택 시 R2에 업로드된 공개 URL — 제출 시 _aiImageUrl 다음 순위
+  String? _pixabayImageUrl;
   // 사진 공개 범위 설명 말풍선 표시 여부
   bool _showPrivacyInfo = false;
   // 배경음악 — null이면 없음 (bgm.dart 카탈로그의 트랙 id)
@@ -85,8 +93,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
     sync(_description, _descriptionTop);
     sync(_descriptionTop, _description);
-    // 첫 단계 진입 시점부터 AI 인사말 생성 (카테고리 변경 시 디바운스 재생성)
+    // 첫 단계 진입 시점부터 AI 인사말 + AI 사진 추천 생성
     _loadGreetings();
+    _loadSuggestions();
   }
 
   @override
@@ -135,6 +144,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _description,
       _descriptionTop,
       _keyword,
+      _photoContext,
     ]) {
       c.dispose();
     }
@@ -142,6 +152,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     _catScroll.dispose();
     _greetingDebounce?.cancel();
     _keywordDebounce?.cancel();
+    _suggestDebounce?.cancel();
     super.dispose();
   }
 
@@ -185,6 +196,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     setState(() {
       _image = picked;
       _imageBytes = bytes;
+      // 직접 사진 선택 = 첨부 사진 교체 — AI 추천 선택 해제
+      _pixabayImageUrl = null;
+      _pickedSuggestId = null;
     });
   }
 
@@ -262,8 +276,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           if (up != null && up.url.isNotEmpty) imageUrl = up.url;
         }
       }
-      // AI 생성 이미지 — 업로드 사진이 없을 때만 적용 (AI 스튜디오 이미지)
-      imageUrl ??= _aiImageUrl;
+      // AI 생성 이미지 — 업로드 사진이 없을 때만 적용
+      // (AI 스튜디오 이미지 > AI 사진 추천 Pixabay 순)
+      imageUrl ??= _aiImageUrl ?? _pixabayImageUrl;
 
       // 응답 E2EE 키쌍 — 공개키만 서버에 등록, 개인키는 이 기기에만 저장
       ResponseKeyPair? respKeyPair;
@@ -429,6 +444,82 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     _suggestBgm();
     _greetingDebounce?.cancel();
     _greetingDebounce = Timer(const Duration(milliseconds: 500), _loadGreetings);
+    _onPhotoContextChanged('');
+  }
+
+  /// 분위기(context) 입력 — 0.8초 디바운스 후 테마+분위기로 Pixabay 사진 재추천
+  void _onPhotoContextChanged(String _) {
+    _suggestDebounce?.cancel();
+    _suggestDebounce = Timer(const Duration(milliseconds: 800), _loadSuggestions);
+  }
+
+  /// AI 사진 추천 — /api/pixabay-suggest (실패 시 기존 추천 유지)
+  Future<void> _loadSuggestions() async {
+    setState(() => _suggestLoading = true);
+    try {
+      final client = HttpClient();
+      final req = await client.postUrl(
+        Uri.parse('$siteUrl/api/pixabay-suggest'),
+      );
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode({
+          'category': _category,
+          'context': _photoContext.text.trim(),
+        }),
+      );
+      final res = await req.close().timeout(const Duration(seconds: 30));
+      final body = await utf8.decoder.bind(res).join();
+      client.close();
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      if (!mounted) return;
+      if (data['ok'] == true && data['photos'] is List) {
+        setState(() {
+          _suggestions = List<Map<String, dynamic>>.from(
+            (data['photos'] as List).map(
+              (e) => Map<String, dynamic>.from(e as Map),
+            ),
+          );
+        });
+      }
+    } catch (_) {
+      // 추천 실패 시 기존 목록 유지
+    } finally {
+      if (mounted) setState(() => _suggestLoading = false);
+    }
+  }
+
+  /// 추천 사진 선택 — full URL 다운로드 → R2 공개 업로드 → 초대장 이미지로 사용
+  Future<void> _pickSuggestion(Map<String, dynamic> photo) async {
+    final id = photo['id'] as num?;
+    final full = photo['full'] as String? ?? '';
+    if (full.isEmpty) return;
+    setState(() {
+      _pickedSuggestId = id?.toInt();
+      _pixabayImageUrl = null;
+      // 추천 사진 선택 = 첨부 사진 교체 — 로컬 업로드/AI 스튜디오 이미지 해제
+      _image = null;
+      _imageBytes = null;
+      _aiImageUrl = null;
+    });
+    try {
+      final client = HttpClient();
+      final req = await client.getUrl(Uri.parse(full));
+      final res = await req.close().timeout(const Duration(seconds: 30));
+      final bytes = await consolidateHttpClientResponseBytes(res);
+      client.close();
+      final up = await uploadImageBytes('public', bytes, 'image/jpeg');
+      if (!mounted) return;
+      if (up != null && up.url.isNotEmpty) {
+        setState(() => _pixabayImageUrl = up.url);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('사진을 가져오지 못했습니다.')),
+        );
+      }
+    }
   }
 
   /// 분위기 키워드 입력 — 0.6초 디바운스 후 테마+키워드로 AI 인사말 생성
@@ -634,6 +725,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
     final hasUpload = _imageBytes != null;
     final hasAi = !hasUpload && _aiImageUrl != null;
+    final hasPixabay =
+        !hasUpload && _aiImageUrl == null && _pixabayImageUrl != null;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -663,6 +756,17 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
+            )
+          else if (hasPixabay)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(kRadiusField),
+              child: Image.network(
+                _pixabayImageUrl!,
+                height: 140,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
             ),
           const SizedBox(height: 10),
           row('모임 이름', _title.text.trim()),
@@ -680,7 +784,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 ? (_imagePrivate ? '🔒 비공개 (암호화)' : '공개')
                 : hasAi
                     ? '✨ AI 이미지'
-                    : '없음',
+                    : hasPixabay
+                        ? '🖼️ Pixabay 사진'
+                        : '없음',
           ),
           const Divider(height: 20),
           Text(
@@ -1021,6 +1127,138 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         ],
                       ),
                     ),
+                // ✨ AI 사진 추천 — 테마+분위기 기반 Pixabay 후보 (수동 업로드보다 상단)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF8E1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: kYellow.withValues(alpha: 0.5)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '✨ AI 사진 추천',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: kText,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _photoContext,
+                        onChanged: _onPhotoContextChanged,
+                        decoration: fieldDecoration(
+                          null,
+                          hint:
+                              '분위기·원하는 사진 (예: 수제 맥주, 노을 강변, 빈티지 카페)',
+                        ),
+                      ),
+                      if (_suggestLoading && _suggestions.isEmpty) ...[
+                        const SizedBox(height: 8),
+                        const Text(
+                          '테마와 분위기에 맞는 사진을 고르는 중…',
+                          style: TextStyle(fontSize: 11, color: kSubText),
+                        ),
+                      ],
+                      if (_suggestions.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 92,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: _suggestions.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, i) {
+                              final p = _suggestions[i];
+                              final id = (p['id'] as num?)?.toInt();
+                              final thumb = p['thumb'] as String? ?? '';
+                              final picked = _pickedSuggestId == id;
+                              return GestureDetector(
+                                onTap: () => _pickSuggestion(p),
+                                child: Container(
+                                  width: 84,
+                                  height: 84,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: picked
+                                          ? kYellow
+                                          : Colors.transparent,
+                                      width: 2.5,
+                                    ),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      if (thumb.isNotEmpty)
+                                        Image.network(
+                                          thumb,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) =>
+                                              Container(
+                                            color: kBg,
+                                            child: const Icon(
+                                              Icons.image_outlined,
+                                              color: kSubText,
+                                              size: 20,
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        Container(
+                                          color: kBg,
+                                          child: const Icon(
+                                            Icons.image_outlined,
+                                            color: kSubText,
+                                            size: 20,
+                                          ),
+                                        ),
+                                      Positioned(
+                                        left: 0,
+                                        right: 0,
+                                        bottom: 0,
+                                        child: Container(
+                                          color: Colors.black54,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 2,
+                                          ),
+                                          child: const Text(
+                                            '사용',
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: 9,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      const Text(
+                        '입력할 때마다 테마에 맞는 실사 사진을 다시 추천합니다. 사진을 탭하면 첨부됩니다.',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          height: 1.4,
+                          color: kSubText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 // 사진 — 썸네일 프리뷰 포함
                 OutlinedButton.icon(
                   onPressed: _pickImage,
@@ -1051,6 +1289,23 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       width: double.infinity,
                       fit: BoxFit.cover,
                     ),
+                  ),
+                ] else if (_pixabayImageUrl != null) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(kRadiusField),
+                    child: Image.network(
+                      _pixabayImageUrl!,
+                      height: 140,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    '🖼️ AI가 추천한 Pixabay 사진이 첨부되었습니다. 공개 이미지로 업로드됩니다.',
+                    style: TextStyle(color: kSubText, fontSize: 12),
                   ),
                 ],
                 // AI 일러스트 생성은 AI 스튜디오(/ai) 전용 — 직접 만들기에서는 미노출

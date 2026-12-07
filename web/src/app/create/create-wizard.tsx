@@ -61,6 +61,15 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   );
   const [pixabayOpen, setPixabayOpen] = useState(false);
   const [pixabayPreview, setPixabayPreview] = useState<string | null>(null);
+  // AI 사진 추천 — 테마+분위기(context)로 Pixabay 후보를 자동 추천
+  const [photoContext, setPhotoContext] = useState("");
+  const [suggestions, setSuggestions] = useState<
+    { id: number; thumb: string; full: string }[]
+  >([]);
+  const [suggestQuery, setSuggestQuery] = useState("");
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [pickedSuggestId, setPickedSuggestId] = useState<number | null>(null);
+  const suggestAbort = useRef<AbortController | null>(null);
   const imageFieldRef = useRef<ImageFieldHandle>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const fetchedFor = useRef("");
@@ -159,6 +168,39 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     }
     setStep((s) => s + 1);
   }
+
+  // AI 사진 추천 — 테마/분위기 변경 시 0.8초 디바운스 후 재검색
+  // (이전 요청은 abort — 최신 입력만 반영)
+  useEffect(() => {
+    if (step !== 0) return;
+    const timer = setTimeout(() => {
+      suggestAbort.current?.abort();
+      const ac = new AbortController();
+      suggestAbort.current = ac;
+      setSuggestLoading(true);
+      fetch("/api/pixabay-suggest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category,
+          context: photoContext.trim(),
+        }),
+        signal: ac.signal,
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.ok && Array.isArray(d.photos)) {
+            setSuggestions(d.photos);
+            setSuggestQuery(typeof d.query === "string" ? d.query : "");
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!ac.signal.aborted) setSuggestLoading(false);
+        });
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [step, category, photoContext]);
 
   // 첨부/선택된 이미지 유무 — 사진 업로드·Pixabay·AI 스튜디오 이미지 중 하나
   const hasImage = !!(imageFile || ai);
@@ -338,6 +380,65 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               </p>
             </>
           )}
+          {/* AI 사진 추천 — 테마+분위기 기반 Pixabay 후보 (수동 업로드보다 상단) */}
+          <div className="rounded-lg border border-yellow-200 bg-yellow-50/60 p-3 dark:border-yellow-900 dark:bg-yellow-950/30">
+            <p className="mb-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-300">
+              ✨ AI 사진 추천
+              {suggestQuery && (
+                <span className="ml-1 font-normal text-neutral-400">
+                  “{suggestQuery}”
+                </span>
+              )}
+            </p>
+            <input
+              value={photoContext}
+              onChange={(e) => setPhotoContext(e.target.value)}
+              placeholder="분위기·원하는 사진을 적어주세요 (예: 수제 맥주, 노을 지는 강변, 빈티지 카페)"
+              aria-label="사진 분위기 입력"
+              className={input}
+            />
+            {suggestLoading && suggestions.length === 0 && (
+              <p className="mt-2 text-[11px] text-neutral-400">
+                테마와 분위기에 맞는 사진을 고르는 중…
+              </p>
+            )}
+            {suggestions.length > 0 && (
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                {suggestions.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setPickedSuggestId(p.id);
+                      void handlePixabaySelect(p.full, `pixabay-${p.id}.jpg`);
+                    }}
+                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                      pickedSuggestId === p.id
+                        ? "border-yellow-500 ring-2 ring-yellow-300"
+                        : "border-transparent hover:border-yellow-300"
+                    }`}
+                    title="이 사진 사용"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={p.thumb}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute inset-x-0 bottom-0 bg-black/50 py-0.5 text-center text-[9px] text-white">
+                      사용
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
+              입력할 때마다 테마에 맞는 실사 사진을 다시 추천합니다. 마음에
+              드는 사진을 탭하면 첨부됩니다.
+            </p>
+          </div>
+
           {/* 사진 소스 탭 — 내 사진 / Pixabay */}
           <div className="flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800">
             {(
