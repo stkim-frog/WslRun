@@ -1,19 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { ImageField } from "../image-field";
+import { forwardRef, useState } from "react";
+import { ImageField, type ImageFieldHandle } from "../image-field";
 
 // 장소 사진 공개 범위 선택 — Private(기본, E2EE+픽셀화 미리보기) / Public(공개 업로드)
 // "안전한 기본값" 원칙: 명시적으로 Public을 선택한 경우에만 공개 경로 사용 (REQ-035)
-export function PrivacyImageField({
-  className,
-  onModeChange,
-  onFileChange,
-}: {
+export const PrivacyImageField = forwardRef<ImageFieldHandle, {
   className?: string;
   onModeChange?: (mode: "private" | "public") => void;
   onFileChange?: (name: string | null) => void;
-}) {
+}>(function PrivacyImageField({
+  className,
+  onModeChange,
+  onFileChange,
+}, ref) {
   const [mode, setMode] = useState<"private" | "public">("private");
   const [showInfo, setShowInfo] = useState(false);
 
@@ -98,10 +98,11 @@ export function PrivacyImageField({
           : "사진이 공개 이미지로 업로드됩니다. 누구나 볼 수 있습니다."}
       </p>
       <ImageField
+        ref={ref}
         className={className}
         mode={mode}
         onFileChange={onFileChange}
       />
     </div>
   );
-}
+});

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { createInvitation } from "../actions";
 import { RespKeyField } from "./resp-key-field";
 import { PrivacyImageField } from "./privacy-image-field";
+import type { ImageFieldHandle } from "../image-field";
+import { PixabayPicker } from "../pixabay-picker";
 import { BgmSelect } from "../bgm-select";
 import { NoImageDialog } from "../no-image-dialog";
 import { suggestBgm } from "@/lib/bgm";
@@ -74,6 +76,13 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const bgmAuto = useRef(true);
   // 사진/일러스트 없이 만들기 확인 팝업
   const [noImageConfirm, setNoImageConfirm] = useState(false);
+  // 사진 소스 탭 — upload(직접 업로드) / pixabay(실사 사진 검색) / ai(AI 일러스트)
+  const [photoSource, setPhotoSource] = useState<"upload" | "pixabay" | "ai">(
+    "upload",
+  );
+  const [pixabayOpen, setPixabayOpen] = useState(false);
+  const [pixabayPreview, setPixabayPreview] = useState<string | null>(null);
+  const imageFieldRef = useRef<ImageFieldHandle>(null);
   const categoryImages = useRef<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const fetchedFor = useRef("");
@@ -212,8 +221,27 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     setStep((s) => s + 1);
   }
 
-  // 첨부/선택된 이미지 유무 — 사진 업로드·AI 스튜디오 이미지·테마 일러스트 중 하나
+  // 첨부/선택된 이미지 유무 — 사진 업로드·Pixabay·AI 스튜디오 이미지·테마 일러스트 중 하나
   const hasImage = !!(imageFile || ai || categoryImage);
+
+  // Pixabay 선택 — URL → Blob → File → ImageField public 경로로 주입 (E2EE 우회)
+  async function handlePixabaySelect(fullUrl: string, name: string) {
+    try {
+      const res = await fetch(fullUrl);
+      if (!res.ok) throw new Error("fetch failed");
+      const blob = await res.blob();
+      const file = new File([blob], name, {
+        type: blob.type || "image/jpeg",
+      });
+      setPixabayPreview((old) => {
+        if (old) URL.revokeObjectURL(old);
+        return URL.createObjectURL(blob);
+      });
+      await imageFieldRef.current?.injectPublicFile(file);
+    } catch {
+      window.alert("사진을 가져오지 못했습니다. 다시 시도해주세요.");
+    }
+  }
 
   const photoLabel = imageFile
     ? `업로드됨 (${imageFile}) · ${imageMode === "private" ? "🔒 비공개" : "공개"}`
@@ -381,29 +409,75 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           {!ai && !imageFile && categoryImage && (
             <input type="hidden" name="ai_image_url" value={categoryImage} />
           )}
-          <PrivacyImageField
-            className="w-full text-sm"
-            onModeChange={setImageMode}
-            onFileChange={setImageFile}
-          />
-          {!imageFile && !ai && (
+          {/* 사진 소스 탭 — 내 사진 / Pixabay / AI 일러스트 */}
+          <div className="flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800">
+            {(
+              [
+                ["upload", "📷 내 사진"],
+                ["pixabay", "🖼️ Pixabay"],
+                ["ai", "✨ AI 일러스트"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setPhotoSource(key)}
+                className={`flex-1 rounded-md px-2 py-1.5 text-xs font-bold transition ${
+                  photoSource === key
+                    ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100"
+                    : "text-neutral-500 hover:text-neutral-700 dark:text-neutral-400"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* 내 사진 업로드 탭 — Pixabay 주입을 위해 항상 마운트, 다른 탭에선 숨김 */}
+          <div className={photoSource === "upload" ? "" : "hidden"}>
+            <PrivacyImageField
+              ref={imageFieldRef}
+              className="w-full text-sm"
+              onModeChange={setImageMode}
+              onFileChange={setImageFile}
+            />
+          </div>
+
+          {/* Pixabay 실사 사진 탭 — 공개 경로로만 첨부 (암호화 불필요) */}
+          {photoSource === "pixabay" && (
+            <div className="flex flex-col gap-2">
+              {imageFile && pixabayPreview && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={pixabayPreview}
+                  alt="Pixabay 선택 사진"
+                  className="h-40 w-full rounded-lg object-cover"
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => setPixabayOpen(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-md border border-neutral-300 px-3 py-2.5 text-sm font-bold text-neutral-700 dark:border-neutral-700 dark:text-neutral-200"
+              >
+                🖼️ Pixabay에서 사진 찾기
+              </button>
+              {imageFile && pixabayPreview && (
+                <p className="text-xs text-neutral-400">
+                  Pixabay 사진이 첨부되었습니다. 공개 이미지로 업로드됩니다.
+                </p>
+              )}
+              <p className="text-xs text-neutral-400">
+                Pixabay 사진은 누구나 쓸 수 있는 무료 스톡 이미지라 암호화 없이
+                공개 이미지로 저장됩니다.
+              </p>
+            </div>
+          )}
+
+          {/* AI 일러스트 탭 */}
+          {photoSource === "ai" && !ai && !imageFile && !categoryImage && (
             <>
               {/* 사진 미첨부 시 — AI 일러스트 미리보기 버튼 + 생성 결과 */}
-              {categoryImage && (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={categoryImage}
-                    alt="AI 일러스트 미리보기"
-                    className="h-36 w-full rounded-lg object-cover"
-                  />
-                  <p className="text-xs text-neutral-400">
-                    ✨ 테마에 맞게 AI가 생성한 일러스트입니다. 사진을 올리면
-                    업로드한 사진이 우선합니다.
-                  </p>
-                </>
-              )}
-              {!categoryImage && categoryImageLoading && (
+              {categoryImageLoading && (
                 <div className="flex h-36 w-full items-center justify-center rounded-lg border border-neutral-200 text-xs text-neutral-400 dark:border-neutral-800">
                   AI 일러스트 생성 중…
                 </div>
@@ -425,6 +499,11 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                 사진을 올리지 않으시면 AI 일러스트 사진을 활용하세요.
               </p>
             </>
+          )}
+          {photoSource === "ai" && (ai || categoryImage) && !imageFile && (
+            <p className="rounded-md bg-yellow-50 px-3 py-2 text-xs text-neutral-700 dark:bg-yellow-950 dark:text-neutral-300">
+              ✨ AI 이미지가 선택되었습니다.
+            </p>
           )}
           <p className="text-xs text-neutral-400">
             사진 없이도 초대장을 만들 수 있습니다. 다음 단계에서 정보를 입력하세요.
@@ -576,6 +655,15 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           )}
         </div>
       </form>
+
+      <PixabayPicker
+        open={pixabayOpen}
+        onSelect={(url, name) => {
+          setPixabayOpen(false);
+          void handlePixabaySelect(url, name);
+        }}
+        onClose={() => setPixabayOpen(false)}
+      />
 
       <NoImageDialog
         open={noImageConfirm}

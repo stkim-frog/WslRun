@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { getBrowserSupabase } from "@/lib/browser-supabase";
 import {
   ENC_BUCKET,
@@ -21,14 +28,12 @@ const TITLE_REPROCESS_DEBOUNCE_MS = 600;
 // 모임 이름 변경 시 디바운스 후 재처리(이전 업로드 객체는 삭제).
 // 처리 실패 시 기존 경로(리사이즈 File → 서버 워터마크 업로드)로 폴백.
 // 압축 후에도 MAX_SUBMIT_BYTES 초과 시 팝업 경고 + 폼 제출 차단.
-export function ImageField({
-  className,
-  id = "image",
-  keyStorageRef,
-  title,
-  mode = "private",
-  onFileChange,
-}: {
+export interface ImageFieldHandle {
+  // 외부 소스(Pixabay 등) File 주입 — public 경로 강제(E2EE 우회), 리사이즈+워터마크는 동일
+  injectPublicFile: (file: File) => Promise<void>;
+}
+
+export const ImageField = forwardRef<ImageFieldHandle, {
   className?: string;
   id?: string;
   // 수정/관리자 화면처럼 초대장 ref를 아는 경우 — 키를 pending 대신 해당 ref에 바로 저장
@@ -39,7 +44,14 @@ export function ImageField({
   mode?: "private" | "public";
   // 선택된 파일명 변경 알림 (만들기 위저드 확인 단계용)
   onFileChange?: (name: string | null) => void;
-}) {
+}>(function ImageField({
+  className,
+  id = "image",
+  keyStorageRef,
+  title,
+  mode = "private",
+  onFileChange,
+}, ref) {
   const inputRef = useRef<HTMLInputElement>(null);
   const urlRef = useRef<HTMLInputElement>(null);
   const encRef = useRef<HTMLInputElement>(null);
@@ -210,6 +222,47 @@ export function ImageField({
     };
   }, [runE2ee]);
 
+  // Public 경로 공통 처리 — 리사이즈 → 파일 input 주입 → 용량 안내
+  // (processFile의 public 분기와 injectPublicFile이 공유)
+  const applyPublicPath = useCallback(async (file: File) => {
+    try {
+      const resized = await resize(file);
+      const dt = new DataTransfer();
+      dt.items.add(resized);
+      const input = inputRef.current;
+      if (input) input.files = dt.files;
+      const before = Math.round(file.size / 1024);
+      const after = Math.round(resized.size / 1024);
+
+      if (resized.size > MAX_SUBMIT_BYTES) {
+        setBlocked(true);
+        setNotice(`압축 후에도 ${after}KB — 너무 큽니다`);
+        window.alert(
+          "사진을 압축해도 용량이 너무 큽니다.\n더 작은 사진을 선택해주세요.",
+        );
+      } else {
+        setBlocked(false);
+        setNotice(
+          resized.size < file.size
+            ? `업로드 용량: ${before}KB → ${after}KB (자동 압축됨)`
+            : `업로드 용량: ${after}KB`,
+        );
+      }
+    } catch {
+      // 리사이즈 실패 — 원본이 작으면 서버에서 처리, 크면 차단
+      if (file.size > MAX_SUBMIT_BYTES) {
+        setBlocked(true);
+        setNotice("이미지 자동 압축에 실패했고 원본이 너무 큽니다");
+        window.alert(
+          "사진 자동 압축에 실패했고 파일이 너무 큽니다.\n다른 사진을 선택해주세요.",
+        );
+      } else {
+        setBlocked(false);
+        setNotice("이미지 자동 압축에 실패해 원본으로 업로드됩니다.");
+      }
+    }
+  }, []);
+
   // 선택 파일 처리 — private: E2EE+픽셀화 미리보기 / public: 리사이즈 File(서버 워터마크)
   const processFile = useCallback(
     async (file: File) => {
@@ -244,45 +297,25 @@ export function ImageField({
       }
 
       // Public 경로(또는 E2EE 실패 폴백) — 리사이즈 File → 서버 워터마크 공개 업로드
-      try {
-        const resized = await resize(file);
-        const dt = new DataTransfer();
-        dt.items.add(resized);
-        const input = inputRef.current;
-        if (input) input.files = dt.files;
-        const before = Math.round(file.size / 1024);
-        const after = Math.round(resized.size / 1024);
-
-        if (resized.size > MAX_SUBMIT_BYTES) {
-          setBlocked(true);
-          setNotice(`압축 후에도 ${after}KB — 너무 큽니다`);
-          window.alert(
-            "사진을 압축해도 용량이 너무 큽니다.\n더 작은 사진을 선택해주세요.",
-          );
-        } else {
-          setBlocked(false);
-          setNotice(
-            resized.size < file.size
-              ? `업로드 용량: ${before}KB → ${after}KB (자동 압축됨)`
-              : `업로드 용량: ${after}KB`,
-          );
-        }
-      } catch {
-        // 리사이즈 실패 — 원본이 작으면 서버에서 처리, 크면 차단
-        if (file.size > MAX_SUBMIT_BYTES) {
-          setBlocked(true);
-          setNotice("이미지 자동 압축에 실패했고 원본이 너무 큽니다");
-          window.alert(
-            "사진 자동 압축에 실패했고 파일이 너무 큽니다.\n다른 사진을 선택해주세요.",
-          );
-        } else {
-          setBlocked(false);
-          setNotice("이미지 자동 압축에 실패해 원본으로 업로드됩니다.");
-        }
-      }
+      await applyPublicPath(file);
     },
-    [clearHidden, removeUploaded, runE2ee],
+    [applyPublicPath, clearHidden, removeUploaded, runE2ee],
   );
+
+  // 외부 소스 이미지 주입 — E2EE 없이 public 경로로 처리.
+  // 기존 선택(E2EE 업로드 포함)은 제거하고 새 파일로 교체한다.
+  useImperativeHandle(ref, () => ({
+    injectPublicFile: async (file: File) => {
+      setNotice(null);
+      clearHidden();
+      await removeUploaded();
+      fileRef.current = file;
+      setFileName(file.name);
+      setPreview(file ? URL.createObjectURL(file) : null);
+      onFileChange?.(file.name);
+      await applyPublicPath(file);
+    },
+  }), [applyPublicPath, clearHidden, onFileChange, removeUploaded]);
 
   // 모드 전환 — ref 갱신 + 선택된 사진이 있으면 새 경로로 재처리
   useEffect(() => {
@@ -346,7 +379,7 @@ export function ImageField({
       )}
     </div>
   );
-}
+});
 
 async function resize(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file, {
