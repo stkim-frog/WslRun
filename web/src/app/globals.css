@@ -45,3 +45,26 @@ button {
 main {
   overflow-y: auto;
 }
+
+/* ── 홈 화면 글래스 카드 애니메이션 (앱 home_screen.dart 대응) ── */
+@keyframes home-gradient-pan {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes home-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes home-float-alt {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(3deg); }
+}
+.home-ai-gradient {
+  background-size: 220% 220%;
+  animation: home-gradient-pan 6s ease-in-out infinite;
+}
+.home-float { animation: home-float 2.4s ease-in-out infinite; }
+.home-float-alt { animation: home-float-alt 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .home-ai-gradient, .home-float, .home-float-alt { animation: none; }
+}
