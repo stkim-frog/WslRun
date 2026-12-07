@@ -151,7 +151,7 @@ class _SampleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isAi = ref.kind == 'ai';
     final imageUrl = row['place_image_url'] as String? ?? '';
-    final badge = isAi ? '✨ AI 일러스트' : '✍️ 직접 제작';
+    final badge = isAi ? '✨ AI 일러스트' : '✍️ 직접 만든 당신만의 초대장';
 
     return GestureDetector(
       onTap: () => Navigator.of(context).push(
