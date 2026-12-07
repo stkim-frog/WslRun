@@ -1,7 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 초대장 배경음악(BGM) 카탈로그 — Supabase Storage `bgm` public 버킷의 mp3.
+/// 초대장 배경음악(BGM) 카탈로그 — Cloudflare R2 `wslrun-images/bgm/`의 mp3.
 /// Pixabay Content License 음원 (출처 표기 불필요, 상업적 사용 가능).
 /// web/src/lib/bgm.ts와 동일한 트랙 id/라벨을 유지해야 한다.
 class BgmTrack {
@@ -23,17 +23,15 @@ const bgmTracks = [
   BgmTrack('happy-birthday', '생일 축하'),
 ];
 
-/// Supabase 프로젝트 URL — main.dart의 SUPABASE_URL dart-define과 동일 값
-const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+/// R2 공개 URL base — web/src/lib/r2.ts의 R2_PUBLIC_BASE와 동일 값 (공개 정보)
+const _r2Base = 'https://img.thinkthenrun.com';
 
 /// 트랙 id → 공개 mp3 URL. 카탈로그에 없는 id는 null.
 String? bgmUrl(String? id) {
-  if (id == null ||
-      _supabaseUrl.isEmpty ||
-      !bgmTracks.any((t) => t.id == id)) {
+  if (id == null || !bgmTracks.any((t) => t.id == id)) {
     return null;
   }
-  return '$_supabaseUrl/storage/v1/object/public/bgm/$id.mp3';
+  return '$_r2Base/bgm/$id.mp3';
 }
 
 /// 트랙별 분위기 키워드 — 카테고리/인사말 키워드와 매칭해 자동 추천
