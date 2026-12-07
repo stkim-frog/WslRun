@@ -188,6 +188,7 @@ export function AiStudio() {
   const [loadingGallery, setLoadingGallery] = useState(true);
   const [aiGreetings, setAiGreetings] = useState<string[]>([]);
   const [greetingsLoading, setGreetingsLoading] = useState(false);
+  const [greetingAttempt, setGreetingAttempt] = useState(0);
   // AI 일러스트 미리보기 — 테마 단계 버튼 클릭 시 생성 (테마+화풍 조합별 캐시)
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -246,6 +247,7 @@ export function AiStudio() {
           category: category.replace(/^[^\w가-힣]+/u, ""),
           style: STYLES.find((s) => s.value === style)?.label ?? style,
           phrase: phrase.trim(),
+          attempt: greetingAttempt,
         }),
       })
         .then((r) => r.json())
@@ -280,7 +282,7 @@ export function AiStudio() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [step, category, style, phrase]);
+  }, [step, category, style, phrase, greetingAttempt]);
 
   async function generate() {
     setPending(true);
@@ -624,6 +626,16 @@ export function AiStudio() {
                 {greetingsLoading && " · 생성 중…"}
               </span>
             )}
+            {phrase.trim().length > 0 && (
+              <button
+                type="button"
+                onClick={() => setGreetingAttempt((v) => v + 1)}
+                disabled={greetingsLoading}
+                className="ml-auto flex items-center gap-1 text-xs font-normal text-neutral-500 hover:text-neutral-800 disabled:opacity-50 dark:text-neutral-400 dark:hover:text-neutral-200"
+              >
+                ↻ 다른 추천
+              </button>
+            )}
           </p>
           <input
             value={phrase}
@@ -643,7 +655,7 @@ export function AiStudio() {
                   setGreetingIndex(i);
                   setDescription(g);
                 }}
-                className={`w-56 shrink-0 rounded-md border p-3 text-left text-xs leading-relaxed ${
+                className={`w-64 shrink-0 rounded-md border p-3 text-left text-xs leading-relaxed ${
                   greetingIndex === i
                     ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-950/40"
                     : "border-neutral-200 dark:border-neutral-700"

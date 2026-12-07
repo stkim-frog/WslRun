@@ -32,7 +32,7 @@ const toList = (arr: unknown[]) =>
       return "";
     })
     .map(clean)
-    .filter((s) => s.length >= 5 && s.length <= 120);
+    .filter((s) => s.length >= 5 && s.length <= 160);
 
 // 모델 원문(JSON 배열 문자열)에서 인사말 목록 추출
 function parseGreetingsFromContent(content: string): string[] {
@@ -61,7 +61,7 @@ async function cfGreetings(prompt: string): Promise<string[] | null> {
         },
         body: JSON.stringify({
           messages: [{ role: "user", content: prompt }],
-          max_tokens: 400,
+          max_tokens: 800,
         }),
       },
     );
@@ -130,6 +130,7 @@ export async function POST(req: NextRequest) {
     category?: string;
     style?: string;
     phrase?: string;
+    attempt?: number;
   } | null;
 
   const category = (typeof body?.category === "string" ? body.category : "")
@@ -144,16 +145,23 @@ export async function POST(req: NextRequest) {
   const phrase = (typeof body?.phrase === "string" ? body.phrase : "")
     .trim()
     .slice(0, MAX_FIELD);
+  const attempt =
+    typeof body?.attempt === "number" && Number.isFinite(body.attempt)
+      ? Math.max(0, Math.min(20, Math.floor(body.attempt)))
+      : 0;
 
   const prompt = [
     "당신은 오프라인 모임 초대장의 안내 인사말 작성가입니다.",
     "조건:",
     "- 한국어 존댓말, 따뜻하고 정중한 톤",
-    "- 각 문구 1~2문장, 60자 이내",
-    '- 출력 형식: [{"text":"인사말1"},{"text":"인사말2"},{"text":"인사말3"}] 만 출력 (다른 텍스트/마크다운 금지)',
+    "- 각 문구는 2~3문장으로 구성된 완성된 안내 인사말, 80~140자 이내",
+    "- 4개를 작성하되 톤과 표현을 서로 다르게 (정중한 안내형, 따뜻한 초대형, 활기찬 분위기형, 감성적인 초대형 등)",
+    "- 각 문구의 첫 문장이 겹치지 않게 다양하게 작성",
+    '- 출력 형식: [{"text":"인사말1"},{"text":"인사말2"},{"text":"인사말3"},{"text":"인사말4"}] 만 출력 (다른 텍스트/마크다운 금지)',
     `- 모임 종류: ${category}`,
     style ? `- desired illustration style: ${style}` : "",
     phrase ? `- 분위기 키워드: ${phrase}` : "",
+    attempt > 0 ? `- 이전 추천과는 다른 새로운 표현으로 작성 (재생성 ${attempt}회차)` : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -166,7 +174,7 @@ export async function POST(req: NextRequest) {
     if (!greetings || greetings.length === 0) {
       return NextResponse.json({ ok: false, reason: "generate" });
     }
-    return NextResponse.json({ ok: true, greetings: greetings.slice(0, 3) });
+    return NextResponse.json({ ok: true, greetings: greetings.slice(0, 4) });
   } catch {
     return NextResponse.json({ ok: false, reason: "error" });
   }

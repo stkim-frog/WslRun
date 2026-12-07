@@ -173,12 +173,14 @@ class _AiImageScreenState extends State<AiImageScreen> {
   /// 실패 시 템플릿 폴백을 그대로 사용한다.
   /// 성공 시 안내 메시지란에 첫 문구 자동 입력 — 기본 문구/이전 AI값일 때만
   /// (사용자가 직접 수정했거나 카루셀에서 선택한 문구는 보존)
-  Future<void> _loadGreetings() async {
+  int _greetingAttempt = 0;
+
+  Future<void> _loadGreetings({bool force = false}) async {
     final phrase = _phrase.text.trim();
     // 인사말 키워드가 없으면 AI 추천 인사말 생성/표시 안 함
     if (phrase.isEmpty) return;
     final key = '$_category|$_style|$phrase';
-    if (_greetingsFor == key && _aiGreetings.isNotEmpty) return;
+    if (!force && _greetingsFor == key && _aiGreetings.isNotEmpty) return;
     _greetingsFor = key;
     setState(() => _greetingsLoading = true);
     try {
@@ -192,6 +194,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
           'category': _category.replaceAll(RegExp(r'^[^\w가-힣]+'), ''),
           'style': _styles[_style] ?? _style,
           'phrase': phrase,
+          'attempt': _greetingAttempt,
         }),
       );
       final res = await req.close().timeout(const Duration(seconds: 30));
@@ -1063,6 +1066,39 @@ class _AiImageScreenState extends State<AiImageScreen> {
                       '✨ AI 추천 인사말 (탭하여 적용)',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                     ),
+                    const Spacer(),
+                    // 다른 추천 문구로 재생성
+                    InkWell(
+                      onTap: _greetingsLoading
+                          ? null
+                          : () {
+                              setState(() => _greetingAttempt++);
+                              _loadGreetings(force: true);
+                            },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.refresh,
+                              size: 15,
+                              color: _greetingsLoading
+                                  ? kSubText
+                                  : kText,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              '다른 추천',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: _greetingsLoading ? kSubText : kText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     if (_greetingsLoading) ...[
                       const SizedBox(width: 8),
                       const SizedBox(
@@ -1081,7 +1117,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                 if (greetings.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   SizedBox(
-                    height: 86,
+                    height: 156,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: greetings.length,
@@ -1094,7 +1130,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                             _description.text = greetings[idx];
                           }),
                           child: Container(
-                            width: 240,
+                            width: 260,
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: isSelected
@@ -1110,7 +1146,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                             ),
                             child: Text(
                               greetings[idx],
-                              style: const TextStyle(fontSize: 13, height: 1.35),
+                              style: const TextStyle(fontSize: 12, height: 1.4),
                             ),
                           ),
                         );
