@@ -18,7 +18,7 @@ export interface SampleCard {
 
 const KIND_BADGE: Record<string, string> = {
   photo: "✍️ 직접 만든 당신만의 초대장",
-  ai: "✨ AI 일러스트",
+  ai: "AI가 그려주는 감성 초대장",
 };
 
 const ROW_LABEL: Record<string, string> = {
@@ -69,7 +69,7 @@ export function SampleGallery({ samples }: { samples: SampleCard[] }) {
                 ) : (
                   <div className="flex h-full items-center justify-center text-2xl">🎈</div>
                 )}
-                <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="absolute left-1.5 top-1.5 max-w-[85%] truncate rounded-full bg-black/55 px-2 py-0.5 text-[9.5px] font-bold text-white">
                   {KIND_BADGE[s.kind] ?? s.kind}
                 </span>
               </div>

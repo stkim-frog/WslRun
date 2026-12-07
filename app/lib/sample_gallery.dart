@@ -204,7 +204,7 @@ class _SampleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isAi = ref.kind == 'ai';
     final imageUrl = row['place_image_url'] as String? ?? '';
-    final badge = isAi ? '✨ AI 일러스트' : '✍️ 직접 만든 당신만의 초대장';
+    final badge = isAi ? 'AI가 그려주는 감성 초대장' : '✍️ 직접 만든 당신만의 초대장';
 
     return GestureDetector(
       onTap: () => Navigator.of(context).push(
@@ -256,7 +256,7 @@ class _SampleCard extends StatelessWidget {
                       child: Text(
                         badge,
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 9.5,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),

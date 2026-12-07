@@ -105,7 +105,35 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   const SizedBox(width: 14),
-                  Expanded(child: _buildListCard()),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _buildListCard(),
+                        const SizedBox(height: 8),
+                        // 누가 참석 하지? — 문구만 표시 (기능 추가 예정)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: kLine),
+                          ),
+                          child: const Text(
+                            '누가 참석 하지?',
+                            style: TextStyle(
+                              color: kInk,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 14),

@@ -201,6 +201,7 @@ export default async function Home() {
         </div>
         </div>
 
+        <div className="flex flex-1 flex-col">
         <Link
           href="/list"
           className="relative flex h-[175px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
@@ -218,6 +219,11 @@ export default async function Home() {
             <CardStackIcon />
           </div>
         </Link>
+        {/* 누가 참석 하지? — 문구만 표시 (기능 추가 예정) */}
+        <div className="mt-2 rounded-[18px] border border-neutral-200 bg-white px-3.5 py-3 text-[14px] font-extrabold shadow-sm" style={{ color: INK }}>
+          누가 참석 하지?
+        </div>
+        </div>
       </div>
 
       {/* 테마별 샘플 초대장 갤러리 */}
