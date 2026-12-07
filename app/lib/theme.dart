@@ -172,8 +172,9 @@ InputDecoration fieldDecoration(String? label, {String? hint, String? helper}) {
     helperStyle: const TextStyle(color: kSubText, fontSize: 12),
     filled: true,
     fillColor: kCard,
-    contentPadding:
-        const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    // 상단 패딩을 넉넉히 — floating label이 테두리 위로 뜰 공간 확보
+    // (상단이 좁으면 라벨 윗부분이 필드 안쪽으로 밀려 잘려 보임)
+    contentPadding: const EdgeInsets.fromLTRB(14, 20, 14, 12),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(kRadiusField),
       borderSide: const BorderSide(color: kLine),
