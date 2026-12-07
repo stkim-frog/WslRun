@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,16 +34,64 @@ const bgmGenres = [
 ];
 
 const bgmTracks = [
+  // 잔잔한 어쿠스틱
   BgmTrack('acoustic-background', '잔잔한 어쿠스틱', 'acoustic'),
   BgmTrack('garden-party', '가든 파티', 'acoustic'),
+  BgmTrack('acoustic-guitar', '어쿠스틱 기타', 'acoustic'),
+  // 경쾌한 팝/비트
   BgmTrack('upbeat-corporate', '경쾌한 팝', 'pop'),
   BgmTrack('upbeat-music', '신나는 비트', 'pop'),
+  BgmTrack('dance-with-me', '함께 춤춰요', 'pop'),
+  BgmTrack('pop-mix', '팝 믹스', 'pop'),
+  BgmTrack('party-music', '파티 믹스', 'pop'),
+  BgmTrack('party-music-2', '파티 업템포', 'pop'),
+  BgmTrack('club-party', '클럽 파티', 'pop'),
+  BgmTrack('dance-music', '댄스 비트', 'pop'),
+  BgmTrack('business-event', '비즈니스 이벤트', 'pop'),
+  BgmTrack('festival-dance', '페스티벌 댄스', 'pop'),
+  // 재즈/라운지
   BgmTrack('jazz-club', '한잔의 재즈', 'jazz'),
   BgmTrack('exhibition', '전시회 산책', 'jazz'),
+  BgmTrack('ask-the-question', '느린 재즈', 'jazz'),
+  BgmTrack('jazz-restaurant', '재즈 레스토랑', 'jazz'),
+  BgmTrack('night-piano', '나이트 피아노', 'jazz'),
+  BgmTrack('excursion-nights', '익스커션 나이트', 'jazz'),
+  // 자연/앰비언트
   BgmTrack('melody-of-nature', '맑은 자연의 멜로디', 'nature'),
+  BgmTrack('rain-desert-sky', '사막의 비', 'nature'),
+  BgmTrack('nature-ambient', '자연의 숨결', 'nature'),
+  // 감성/오케스트라
   BgmTrack('violins-in-the-mist', '감성적인 바이올린', 'emotional'),
+  BgmTrack('celtic-violin', '켈틱 바이올린', 'emotional'),
+  BgmTrack('autumn-violin', '가을의 바이올린', 'emotional'),
+  // 어린이/파티
   BgmTrack('family-picnic', '가족 소풍', 'kids'),
+  BgmTrack('carnival-joy', '카니발 조이', 'kids'),
+  BgmTrack('smile-booth', '스마일 부스', 'kids'),
+  // 생일/이벤트
   BgmTrack('happy-birthday', '생일 축하', 'special'),
+  BgmTrack('birthday-tune', '생일 팡파레', 'special'),
+  BgmTrack('halloween-party', '할로윈 파티', 'special'),
+  // 로파이/칩텝
+  BgmTrack('work-study', '공부/작업 믹스', 'lofi'),
+  BgmTrack('lofi-study', '로파이 스터디', 'lofi'),
+  BgmTrack('silent-night-lights', '사일런트 나이트', 'lofi'),
+  // 클래식
+  BgmTrack('eternal-classic', '이터널 클래식', 'classical'),
+  BgmTrack('my-classic', '마이 클래식', 'classical'),
+  BgmTrack('classic-piano', '클래식 피아노', 'classical'),
+  // 록/밴드
+  BgmTrack('new-year-rock', '새해 인디 록', 'rock'),
+  // 라틴/살사
+  BgmTrack('afrobeats-party', '아프로비트 파티', 'latin'),
+  // 시네마틱
+  BgmTrack('promo-teaser', '프로모 티저', 'cinematic'),
+  BgmTrack('safe-trip', '세이프 트립', 'cinematic'),
+  // 명상/스파
+  BgmTrack('binaural-nature', '바이노럴 네이처', 'spa'),
+  // 크리스마스/홀리데이
+  BgmTrack('christmas-event', '크리스마스 이벤트', 'holiday'),
+  BgmTrack('happy-new-year', '해피 뉴 이어', 'holiday'),
 ];
 
 /// 장르별 그룹핑 — bgmGenres 순서 유지, 트랙은 카탈로그 순서 유지
@@ -68,35 +118,46 @@ String? bgmUrl(String? id) {
   return '$_r2Base/bgm/$id.mp3';
 }
 
-/// 트랙별 분위기 키워드 — 카테고리/인사말 키워드와 매칭해 자동 추천
-/// (web/src/lib/bgm.ts의 BGM_SUGGEST_KEYWORDS와 동일하게 유지)
+/// 장르별 분위기 키워드 — 카테고리/인사말 키워드와 매칭해 장르를 추천하고,
+/// 해당 장르의 트랙 중 하나를 랜덤으로 고른다 (web/src/lib/bgm.ts와 동일 규칙)
 const _bgmSuggestKeywords = {
-  'happy-birthday': ['생일', 'birthday', '돌잔치', '환갑'],
-  'jazz-club': ['회식', '술', '카페', '브런치', '와인', '술집', '이자카야'],
-  'upbeat-music': ['스포츠', '운동', '축구', '농구', '동호회', '러닝', '마라톤'],
-  'upbeat-corporate': ['연말', '크리스마스', '파티', '동창회', '송년회'],
-  'garden-party': ['파티', '피크닉', '소풍', '가든', '당일치기', '야유회', '룸파티'],
-  'family-picnic': ['소풍', '피크닉', '가족', '어린이', '보드게임', '캠핑', '나들이'],
-  'melody-of-nature': ['캠핑', '등산', '트레킹', '자연', '당일치기', '한강', '드라이브'],
-  'acoustic-background': ['독서', '카페', '브런치', '소규모', '모임', '차', '티타임'],
-  'exhibition': ['전시', '공연', '영화', '독서', '갤러리', '미술관', '전시회'],
-  'violins-in-the-mist': ['크리스마스', '연말', '로맨틱', '감성', '결혼', '프로포즈', '발렌타인'],
+  'special': ['생일', 'birthday', '돌잔치', '환갑', '할로윈', 'halloween'],
+  'holiday': ['크리스마스', 'christmas', '연말', '송년회', '새해', 'new year'],
+  'wedding': ['결혼', '웨딩', '프로포즈', '발렌타인', '로맨틱', '커플', '데이트'],
+  'jazz': ['회식', '술', '카페', '브런치', '와인', '술집', '이자카야', '전시', '공연', '갤러리', '미술관'],
+  'pop': ['스포츠', '운동', '축구', '농구', '동호회', '러닝', '마라톤', '파티', '동창회', '페스티벌', '축제'],
+  'acoustic': ['독서', '소규모', '모임', '차', '티타임', '아침'],
+  'kids': ['소풍', '피크닉', '가족', '어린이', '보드게임', '캠핑', '나들이', '아이'],
+  'nature': ['캠핑', '등산', '트레킹', '자연', '한강', '드라이브', '야외'],
+  'emotional': ['감성', '잔잔', '아련', '슬픔', '이별'],
+  'lofi': ['공부', '작업', '늦은밤', '새벽', '야간', 'homework', 'study', 'lofi'],
+  'classical': ['클래식', '피아노', '오케스트라', '연주회', '격식'],
+  'rock': ['록', '밴드', '콘서트', '라이브'],
+  'latin': ['라틴', '살사', '레게톤', '댄스', '춤'],
+  'cinematic': ['시네마', '영상', '예고편', '여행', '브이로그'],
+  'spa': ['요가', '명상', '힐링', '스파', '웰니스', '릴렉스'],
 };
 
-/// 카테고리+키워드 텍스트에서 가장 어울리는 BGM 트랙 id 추천.
-/// 매칭 없으면 무난한 잔잔한 어쿠스틱 반환 (항상 SOMETHING 선택).
+final _suggestRng = math.Random();
+
+/// 카테고리+키워드 텍스트에서 가장 어울리는 BGM 장르를 찾고,
+/// 그 장르의 트랙 중 하나를 랜덤으로 반환한다 (항상 SOMETHING 선택).
 String suggestBgm(String context) {
   final text = context.toLowerCase();
-  var best = 'acoustic-background';
+  var bestGenre = '';
   var bestScore = 0;
-  _bgmSuggestKeywords.forEach((id, kws) {
+  _bgmSuggestKeywords.forEach((genre, kws) {
     final score = kws.where(text.contains).length;
     if (score > bestScore) {
       bestScore = score;
-      best = id;
+      bestGenre = genre;
     }
   });
-  return best;
+  final pool = bgmTracks
+      .where((t) => t.genre == (bestGenre.isEmpty ? 'acoustic' : bestGenre))
+      .toList();
+  final pick = pool.isNotEmpty ? pool : bgmTracks;
+  return pick[_suggestRng.nextInt(pick.length)].id;
 }
 
 /// BGM 미리듣기 버튼 — 생성 폼의 드롭다운 옆에 배치.
