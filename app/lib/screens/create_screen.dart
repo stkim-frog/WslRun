@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../bgm.dart';
 import '../e2ee.dart';
 import '../image_crypto.dart';
+import '../image_upload.dart';
 import '../resp_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
@@ -236,43 +237,40 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             _title.text.trim(),
           );
           if (_imagePrivate) {
-            // Private — 미리보기(공개) + 암호문(private) 업로드, 키는 이 기기에만 저장
-            final prevPath =
-                'prev-${DateTime.now().millisecondsSinceEpoch}.jpg';
-            await client.storage.from(publicBucket).uploadBinary(
-              prevPath,
+            // Private — 미리보기(공개) + 암호문 업로드, 키는 이 기기에만 저장
+            final prev = await uploadImageBytes(
+              'preview',
               processed.previewBytes,
-              fileOptions:
-                  FileOptions(contentType: 'image/jpeg', upsert: false),
+              'image/jpeg',
             );
-            imageUrl =
-                client.storage.from(publicBucket).getPublicUrl(prevPath);
-            final encPath =
-                'enc-${DateTime.now().millisecondsSinceEpoch}.bin';
-            await client.storage.from(encBucket).uploadBinary(
-              encPath,
+            final enc = await uploadImageBytes(
+              'enc',
               processed.encBytes,
-              fileOptions: FileOptions(
-                contentType: 'application/octet-stream',
-                upsert: false,
-              ),
+              'application/octet-stream',
             );
-            imageEncPath = encPath;
+            if (prev == null ||
+                prev.url.isEmpty ||
+                enc == null ||
+                enc.path.isEmpty) {
+              throw StateError('upload failed');
+            }
+            imageUrl = prev.url;
+            imageEncPath = enc.path;
             imageKey = processed.keyB64;
           } else {
-            // Public — 워터마크된 풀사이즈 JPEG를 공개 버킷에 업로드
-            final path = 'pub-${DateTime.now().millisecondsSinceEpoch}.jpg';
-            await client.storage.from(publicBucket).uploadBinary(
-              path,
+            // Public — 워터마크된 풀사이즈 JPEG를 공개 업로드
+            final pub = await uploadImageBytes(
+              'public',
               processed.fullBytes,
-              fileOptions:
-                  FileOptions(contentType: 'image/jpeg', upsert: false),
+              'image/jpeg',
             );
-            imageUrl =
-                client.storage.from(publicBucket).getPublicUrl(path);
+            if (pub == null || pub.url.isEmpty) {
+              throw StateError('upload failed');
+            }
+            imageUrl = pub.url;
           }
         } catch (_) {
-          // E2EE 처리 실패 시 기존 직접 업로드 폴백
+          // E2EE 처리 실패 시 원본 그대로 공개 업로드 폴백
           final bytes = _imageBytes!;
           final isPng =
               bytes.length > 8 &&
@@ -280,19 +278,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
               bytes[1] == 0x50 &&
               bytes[2] == 0x4E &&
               bytes[3] == 0x47;
-          final ext = isPng ? 'png' : 'jpg';
           final mime = isPng ? 'image/png' : 'image/jpeg';
-          final path = 'app-${DateTime.now().millisecondsSinceEpoch}.$ext';
-          await client.storage
-              .from('place-images')
-              .uploadBinary(
-                path,
-                bytes,
-                fileOptions: FileOptions(contentType: mime, upsert: false),
-              );
-          imageUrl = client.storage
-              .from('place-images')
-              .getPublicUrl(path);
+          final up = await uploadImageBytes('public', bytes, mime);
+          if (up != null && up.url.isNotEmpty) imageUrl = up.url;
         }
       }
       // AI 생성 이미지 — 업로드 사진이 없을 때만 적용

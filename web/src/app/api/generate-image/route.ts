@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase";
+import { r2Delete, r2PublicUrl, r2Put } from "@/lib/r2";
 
 // AI 장소 이미지 생성 — Cloudflare Workers AI(FLUX.1 schnell)로 초대장용
-// 배경 이미지를 만들고 place-images 버킷에 업로드해 public URL 반환.
+// 배경 이미지를 만들고 R2(wslrun-images)에 업로드해 public URL 반환.
 // 키: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (Vercel env). 미설정 시 503.
 
-const IMAGE_BUCKET = "place-images";
 const CF_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 // 생성 체인: pool 미구축(<AI_IMAGE_POOL_TARGET)이면 OpenRouter FLUX 3.1
 // Image(유료, high/1K)를 1순위로 사용해 고품질 pool 확보 → 실패 시
@@ -664,8 +664,7 @@ export async function POST(req: NextRequest) {
     .join(" ");
 
   const supabase = createServiceClient();
-  const publicUrl = (path: string) =>
-    supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+  const publicUrl = (path: string) => r2PublicUrl(path);
   const bucket = `${category}|${theme}`;
   const sig = `${bucket}::${[...hints].sort().join("|")}`;
 
@@ -700,10 +699,8 @@ export async function POST(req: NextRequest) {
     const bytes = gen.bytes;
 
     const path = `ai/${crypto.randomUUID()}.jpg`;
-    const { error: uploadError } = await supabase.storage
-      .from(IMAGE_BUCKET)
-      .upload(path, bytes, { contentType: "image/jpeg", upsert: false });
-    if (uploadError) {
+    const uploaded = await r2Put(path, bytes, "image/jpeg");
+    if (!uploaded) {
       return NextResponse.json({ ok: false, reason: "upload" });
     }
 
@@ -736,10 +733,7 @@ export async function POST(req: NextRequest) {
         .filter((e) => !usedUrls.has(e.url))
         .map((e) => e.path);
       if (orphanPaths.length > 0) {
-        void supabase.storage
-          .from(IMAGE_BUCKET)
-          .remove(orphanPaths)
-          .catch(() => {});
+        void r2Delete(orphanPaths).catch(() => {});
       }
     }
 

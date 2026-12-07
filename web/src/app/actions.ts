@@ -12,6 +12,7 @@ import {
 import { buildWatermarkSvg } from "@/lib/watermark-svg";
 import { geocodePlace } from "@/lib/geocode";
 import { BGM_TRACKS } from "@/lib/bgm";
+import { r2PublicUrl, r2Put } from "@/lib/r2";
 
 export interface ActionResult {
   ok: boolean;
@@ -19,7 +20,6 @@ export interface ActionResult {
   message?: string;
 }
 
-const IMAGE_BUCKET = "place-images";
 const IMAGE_EXT = /^(jpe?g|png|webp|gif|avif)$/i;
 const IMAGE_MAX_DIM = 1600;
 const IMAGE_QUALITY = 82;
@@ -79,9 +79,8 @@ async function resizeImage(
   }
 }
 
-// 장소 사진 업로드 공통 — 성공 시 public URL, 실패 시 error 코드
+// 장소 사진 업로드 공통 — R2에 저장 후 공개 URL 반환, 실패 시 error 코드
 async function uploadPlaceImage(
-  supabase: ReturnType<typeof createServiceClient>,
   image: File,
   title: string,
 ): Promise<{ url: string | null; error?: string }> {
@@ -90,13 +89,9 @@ async function uploadPlaceImage(
   if (image.size > 15 * 1024 * 1024) return { url: null, error: "image_size" };
   const { data: uploadData, contentType, ext: outExt } = await resizeImage(image, title);
   const path = `${crypto.randomUUID()}.${outExt}`;
-  const { error: uploadError } = await supabase.storage
-    .from(IMAGE_BUCKET)
-    .upload(path, uploadData, { contentType, upsert: false });
-  if (uploadError) return { url: null, error: "upload" };
-  return {
-    url: supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl,
-  };
+  const ok = await r2Put(path, uploadData, contentType);
+  if (!ok) return { url: null, error: "upload" };
+  return { url: r2PublicUrl(path) };
 }
 
 export async function createInvitation(formData: FormData): Promise<void> {
@@ -120,7 +115,7 @@ export async function createInvitation(formData: FormData): Promise<void> {
   } else {
     const image = formData.get("image");
     if (image instanceof File && image.size > 0) {
-      const { url, error } = await uploadPlaceImage(supabase, image, title);
+      const { url, error } = await uploadPlaceImage(image, title);
       if (error) redirect(`/create?error=${error}`);
       placeImageUrl = url;
     } else {
@@ -393,7 +388,7 @@ export async function updateInvitation(
   } else {
     const image = formData.get("image");
     if (image instanceof File && image.size > 0) {
-      const { url, error } = await uploadPlaceImage(supabase, image, title);
+      const { url, error } = await uploadPlaceImage(image, title);
       if (error) return { ok: false, reason: error };
       placeImageUrl = url;
       placeImageEncPath = null; // 공개 이미지는 암호문 경로 제거
@@ -473,11 +468,7 @@ export async function updateInvitationImage(
   } else {
     const image = formData.get("image");
     if (image instanceof File && image.size > 0) {
-      const { url, error } = await uploadPlaceImage(
-        supabase,
-        image,
-        invitation.title,
-      );
+      const { url, error } = await uploadPlaceImage(image, invitation.title);
       if (error) return { ok: false, reason: error };
       placeImageUrl = url;
       placeImageEncPath = null; // 공개 이미지 폴백은 암호문 경로 제거

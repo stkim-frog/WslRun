@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../bgm.dart';
 import '../e2ee.dart';
 import '../image_crypto.dart';
+import '../image_upload.dart';
 import '../resp_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
@@ -210,8 +211,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     final key = await loadImageKey(inv['id'] as String);
     if (key == null) return;
     try {
-      final client = Supabase.instance.client;
-      final encBytes = await client.storage.from(encBucket).download(encPath);
+      final encBytes = await downloadEncImage(encPath);
+      if (encBytes == null) return;
       final plain = await decryptPlaceImage(encBytes, key);
       if (plain != null && mounted) {
         setState(() => _decryptedImage = plain);
@@ -326,10 +327,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       final key = await loadImageKey(inv['id'] as String);
       if (encPath == null || encPath.isEmpty || key == null) return null;
       try {
-        final client = Supabase.instance.client;
-        final encBytes = await client.storage
-            .from(encBucket)
-            .download(encPath);
+        final encBytes = await downloadEncImage(encPath);
+        if (encBytes == null) return null;
         plain = await decryptPlaceImage(encBytes, key);
         if (plain != null) _decryptedImage = plain;
       } catch (_) {
@@ -338,16 +337,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     }
     if (plain == null) return null;
     try {
-      final client = Supabase.instance.client;
-      final path = 'share-${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await client.storage.from(publicBucket).uploadBinary(
-        path,
-        plain,
-        fileOptions: FileOptions(contentType: 'image/jpeg', upsert: false),
-      );
-      return client.storage
-          .from(publicBucket)
-          .getPublicUrl(path);
+      final up = await uploadImageBytes('share', plain, 'image/jpeg');
+      return (up != null && up.url.isNotEmpty) ? up.url : null;
     } catch (_) {
       return null;
     }
@@ -534,11 +525,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       // OG 기본 이미지로 폴백해 공유가 항상 동작하도록 한다
       final imageUrl =
           imageResult.image ??
-          (supabaseUrl.isEmpty
-              ? null
-              : Uri.tryParse(
-                  '$supabaseUrl/storage/v1/object/public/place-images/og-default.png',
-                ));
+          Uri.tryParse('$r2ImageBase/og-default.png');
       // 공유 카운트 증가 (실패해도 공유는 진행)
       unawaited(
         Supabase.instance.client

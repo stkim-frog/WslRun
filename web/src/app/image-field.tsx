@@ -8,11 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { getBrowserSupabase } from "@/lib/browser-supabase";
 import {
-  ENC_BUCKET,
   IMGKEY_PENDING,
-  PUBLIC_BUCKET,
   imgKeyStorageKey,
   processPlaceImage,
 } from "@/lib/e2ee";
@@ -121,15 +118,13 @@ export const ImageField = forwardRef<ImageFieldHandle, {
   const removeUploaded = useCallback(async () => {
     const { preview, enc } = uploadedPathsRef.current;
     uploadedPathsRef.current = { preview: null, enc: null };
-    const supabase = getBrowserSupabase();
-    const jobs: Promise<unknown>[] = [];
-    if (preview) {
-      jobs.push(supabase.storage.from(PUBLIC_BUCKET).remove([preview]));
-    }
-    if (enc) {
-      jobs.push(supabase.storage.from(ENC_BUCKET).remove([enc]));
-    }
-    await Promise.allSettled(jobs);
+    const keys = [preview, enc].filter((k): k is string => !!k);
+    if (keys.length === 0) return;
+    await fetch("/api/image-upload", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ keys }),
+    }).catch(() => {});
   }, []);
 
   // AI 이미지 생성 등 외부에서 파일 선택을 초기화 요청 시 처리
@@ -156,35 +151,48 @@ export const ImageField = forwardRef<ImageFieldHandle, {
       await removeUploaded();
       try {
         const processed = await processPlaceImage(file, getTitle());
-        const supabase = getBrowserSupabase();
 
-        const previewPath = `prev-${crypto.randomUUID()}.jpg`;
-        const { error: previewErr } = await supabase.storage
-          .from(PUBLIC_BUCKET)
-          .upload(previewPath, processed.previewBlob, {
-            contentType: "image/jpeg",
-            upsert: false,
-          });
-        if (previewErr) throw previewErr;
-        const previewUrl = supabase.storage
-          .from(PUBLIC_BUCKET)
-          .getPublicUrl(previewPath).data.publicUrl;
-
-        const encPath = `enc-${crypto.randomUUID()}.bin`;
-        const { error: encErr } = await supabase.storage
-          .from(ENC_BUCKET)
-          .upload(encPath, processed.encBytes, {
-            contentType: "application/octet-stream",
-            upsert: false,
-          });
-        if (encErr) {
-          await supabase.storage.from(PUBLIC_BUCKET).remove([previewPath]);
-          throw encErr;
+        const previewRes = await fetch("/api/image-upload", {
+          method: "POST",
+          headers: {
+            "Content-Type": "image/jpeg",
+            "x-upload-kind": "preview",
+          },
+          body: processed.previewBlob,
+        });
+        const previewData = (await previewRes.json()) as {
+          ok?: boolean;
+          url?: string;
+          path?: string;
+        };
+        if (!previewRes.ok || !previewData.ok || !previewData.url || !previewData.path) {
+          throw new Error("preview upload failed");
         }
 
-        uploadedPathsRef.current = { preview: previewPath, enc: encPath };
-        if (urlRef.current) urlRef.current.value = previewUrl;
-        if (encRef.current) encRef.current.value = encPath;
+        const encRes = await fetch("/api/image-upload", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "x-upload-kind": "enc",
+          },
+          body: processed.encBytes,
+        });
+        const encData = (await encRes.json()) as {
+          ok?: boolean;
+          path?: string;
+        };
+        if (!encRes.ok || !encData.ok || !encData.path) {
+          await fetch("/api/image-upload", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ keys: [previewData.path] }),
+          }).catch(() => {});
+          throw new Error("enc upload failed");
+        }
+
+        uploadedPathsRef.current = { preview: previewData.path, enc: encData.path };
+        if (urlRef.current) urlRef.current.value = previewData.url;
+        if (encRef.current) encRef.current.value = encData.path;
         if (keyStorageRef) {
           window.localStorage.setItem(
             imgKeyStorageKey(keyStorageRef),

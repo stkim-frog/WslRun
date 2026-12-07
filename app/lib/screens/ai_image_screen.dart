@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../bgm.dart';
+import '../image_upload.dart';
 import '../resp_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
@@ -24,8 +25,7 @@ class AiImageScreen extends StatefulWidget {
 }
 
 class _AiImageScreenState extends State<AiImageScreen> {
-  static const _bucket = 'place-images';
-  static const _aiPrefix = 'ai/';
+  // AI 갤러리는 웹 /api/ai-images 경유 (R2 wslrun-images/ai/)
 
   // Step1 — 모임 종류 칩 + 화풍(테마) 2열 그리드
   static const _categories = [
@@ -350,28 +350,10 @@ class _AiImageScreenState extends State<AiImageScreen> {
 
   Future<void> _loadGallery() async {
     try {
-      final client = Supabase.instance.client;
-      final res = await client.storage.from(_bucket).list(
-        path: _aiPrefix,
-        searchOptions: const SearchOptions(
-          limit: 48,
-          sortBy: SortBy(column: 'created_at', order: 'desc'),
-        ),
-      );
-      final urls = res
-          .where(
-            (f) =>
-                f.name.endsWith('.jpg') ||
-                f.name.endsWith('.jpeg') ||
-                f.name.endsWith('.png'),
-          )
-          .map(
-            (f) => client.storage
-                .from(_bucket)
-                .getPublicUrl('$_aiPrefix${f.name}'),
-          )
-          .toList();
-      if (mounted) setState(() => _gallery = urls);
+      final images = await fetchAiImages();
+      if (mounted) {
+        setState(() => _gallery = images.map((e) => e.url).toList());
+      }
     } catch (_) {
       // 목록 조회 실패는 무시
     } finally {

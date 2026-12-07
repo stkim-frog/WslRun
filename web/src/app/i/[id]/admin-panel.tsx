@@ -337,8 +337,8 @@ export function AdminPanel({
         </div>
       )}
 
-      {/* AI 생성 이미지(place-images/ai/)는 사진 변경 UI를 숨긴다 */}
-      {!placeImageUrl?.includes("/place-images/ai/") && (
+      {/* AI 생성 이미지(R2 ai/ 경로)는 사진 변경 UI를 숨긴다 */}
+      {!placeImageUrl?.includes("/ai/") && (
       <div className="mt-3 rounded-md border border-neutral-200 p-2 dark:border-neutral-700">
         <p className="text-xs font-bold text-neutral-600 dark:text-neutral-300">
           장소 사진 변경

@@ -11,6 +11,7 @@ import { PlacePhoto } from "./place-photo";
 import { VisitRecorder } from "./visit-recorder";
 import { BgmPlayer } from "./bgm-player";
 import { BGM_TRACKS, bgmUrl } from "@/lib/bgm";
+import { r2PublicUrl } from "@/lib/r2";
 
 // 초대장 데이터는 요청 시점에 DB에서 읽는 동적 라우트 — 블로킹 렌더 허용
 export const instant = false;
@@ -51,9 +52,7 @@ export async function generateMetadata({
   // "미리보기 허용" 공유 시에만 사용 (REQ-035 카톡 2단계)
   const isPrivateImage = !!inv.place_image_enc_path;
   // OG 이미지 버전 쿼리 — 이미지 교체 시 v를 올려 카카오 캐시 무력화
-  const ogDefault =
-    `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/` +
-    `place-images/og-default.png?v=4`;
+  const ogDefault = "https://img.thinkthenrun.com/og-default.png?v=5";
   const image = isPrivateImage
     ? {
         url: ogDefault,
@@ -181,16 +180,14 @@ export default async function InvitationPage({
   const shareUrl = `${shareBase}/i/${encodeURI(publicId)}/r/${encodeURIComponent(publicId)}`;
   const ogImageUrl = invitation.place_image_url ?? null;
 
-  // E2EE 장소 사진 — 암호문은 private 버킷이라 서명 URL을 발급해 클라이언트에 전달.
+  // E2EE 장소 사진 — 암호문은 R2 공개 URL로 전달 (암호문이라 공개돼도 내용 노출 없음).
   // 키는 URL fragment(#k=)에만 존재 — 서버는 암호문 URL만 알고 내용을 모름.
-  let encImageUrl: string | null = null;
   const encPath = invitation.place_image_enc_path ?? null;
-  if (encPath) {
-    const { data: signed } = await supabase.storage
-      .from("place-images-enc")
-      .createSignedUrl(encPath, 60 * 60);
-    encImageUrl = signed?.signedUrl ?? null;
-  }
+  const encImageUrl = encPath
+    ? encPath.startsWith("http")
+      ? encPath
+      : r2PublicUrl(encPath)
+    : null;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-2 pt-3 pb-6">

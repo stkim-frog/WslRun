@@ -5,17 +5,13 @@ import {
   RESPKEY_PENDING,
   generateResponseKeyPair,
 } from "@/lib/resp-crypto";
-import { getBrowserSupabase } from "@/lib/browser-supabase";
-import { BgmSelect } from "../bgm-select";
 import { suggestBgm } from "@/lib/bgm";
+import { BgmSelect } from "../bgm-select";
 import { createInvitation } from "../actions";
 
 // AI 초대장 만들기 — 3단계 마법사 (앱 99_Template/AI.모바일 화면 시안과 동일 흐름)
 // Step1 모임 종류·화풍 선택 → Step2 AI 인사말·일시·정원·장소 입력 →
-// Step3 AI 시안 선택 → E2EE 초대장 생성. 생성 이미지는 공개 버킷 place-images/ai/.
-
-const BUCKET = "place-images";
-const AI_PREFIX = "ai/";
+// Step3 AI 시안 선택 → E2EE 초대장 생성. 생성 이미지는 R2 wslrun-images/ai/.
 
 const CATEGORIES = [
   "🎄 크리스마스", "🍻 팀 회식", "🥂 연말 파티", "🎂 생일 축하", "🏃 동호회 모임",
@@ -216,20 +212,12 @@ export function AiStudio() {
 
   const loadGallery = useCallback(async () => {
     try {
-      const supabase = getBrowserSupabase();
-      const { data } = await supabase.storage
-        .from(BUCKET)
-        .list(AI_PREFIX, {
-          limit: 48,
-          sortBy: { column: "created_at", order: "desc" },
-        });
-      const items = (data ?? [])
-        .filter((f) => f.name.endsWith(".jpg") || f.name.endsWith(".png"))
-        .map((f) => ({
-          name: f.name,
-          url: supabase.storage.from(BUCKET).getPublicUrl(`${AI_PREFIX}${f.name}`).data.publicUrl,
-        }));
-      setGallery(items);
+      const res = await fetch("/api/ai-images");
+      const data = (await res.json()) as {
+        ok?: boolean;
+        images?: { name: string; url: string }[];
+      };
+      setGallery(data.ok ? (data.images ?? []) : []);
     } catch {
       // 목록 조회 실패는 무시
     } finally {

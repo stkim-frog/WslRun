@@ -9,12 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 포맷: nonce(12B) || ciphertext || tag(16B), AES-256-GCM
 /// 키는 base64url 문자열 — URL fragment(#k=) 또는 로컬 저장소에만 존재
 final _algo = AesGcm.with256bits();
-const _encBucket = 'place-images-enc';
-const _publicBucket = 'place-images';
 const _imgKeyPrefix = 'wslrun_imgkey_';
-
-String get encBucket => _encBucket;
-String get publicBucket => _publicBucket;
 String imgKeyStorageKey(String ref) => '$_imgKeyPrefix$ref';
 
 /// 32바이트 랜덤 키 생성 → base64url (패딩 없음, URL fragment 안전)

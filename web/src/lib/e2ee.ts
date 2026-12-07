@@ -11,8 +11,6 @@ import {
   sanitizeWatermarkTitle,
 } from "./watermark";
 
-export const ENC_BUCKET = "place-images-enc";
-export const PUBLIC_BUCKET = "place-images";
 export const IMGKEY_PENDING = "wslrun:imgkey:pending";
 export const imgKeyStorageKey = (ref: string) => `wslrun:imgkey:${ref}`;
 

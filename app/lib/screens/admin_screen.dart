@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../e2ee.dart';
 import '../image_crypto.dart';
+import '../image_upload.dart';
 import '../resp_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
@@ -422,41 +423,28 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
     if (bytes == null) return null;
     try {
       final processed = await processPlaceImage(bytes, _title.text.trim());
-      final client = Supabase.instance.client;
-      final ts = DateTime.now().millisecondsSinceEpoch;
-      final prevPath = 'prev-$ts.jpg';
-      await client.storage.from(publicBucket).uploadBinary(
-        prevPath,
+      final prev = await uploadImageBytes(
+        'preview',
         processed.previewBytes,
-        fileOptions: FileOptions(contentType: 'image/jpeg', upsert: false),
+        'image/jpeg',
       );
-      final url = client.storage.from(publicBucket).getPublicUrl(prevPath);
-      final encPath = 'enc-$ts.bin';
-      await client.storage.from(encBucket).uploadBinary(
-        encPath,
+      final enc = await uploadImageBytes(
+        'enc',
         processed.encBytes,
-        fileOptions: FileOptions(
-          contentType: 'application/octet-stream',
-          upsert: false,
-        ),
+        'application/octet-stream',
       );
-      return {'url': url, 'encPath': encPath, 'key': processed.keyB64};
+      if (prev == null ||
+          prev.url.isEmpty ||
+          enc == null ||
+          enc.path.isEmpty) {
+        throw StateError('upload failed');
+      }
+      return {'url': prev.url, 'encPath': enc.path, 'key': processed.keyB64};
     } catch (_) {
-      // E2EE 실패 폴백 — 기존 공개 업로드 (워터마크 없음)
-      final ext = _imageMime == 'image/png' ? 'png' : 'jpg';
-      final path = 'app-${DateTime.now().millisecondsSinceEpoch}.$ext';
-      await Supabase.instance.client.storage
-          .from('place-images')
-          .uploadBinary(
-            path,
-            bytes,
-            fileOptions: FileOptions(contentType: _imageMime!, upsert: false),
-          );
-      return {
-        'url': Supabase.instance.client.storage
-            .from('place-images')
-            .getPublicUrl(path),
-      };
+      // E2EE 실패 폴백 — 원본 그대로 공개 업로드 (워터마크 없음)
+      final up = await uploadImageBytes('public', bytes, _imageMime!);
+      if (up == null || up.url.isEmpty) return null;
+      return {'url': up.url};
     }
   }
 

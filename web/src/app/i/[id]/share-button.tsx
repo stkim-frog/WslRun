@@ -2,11 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { trackShare } from "../../actions";
-import { getBrowserSupabase } from "@/lib/browser-supabase";
 import {
   decryptBytes,
   imgKeyStorageKey,
-  PUBLIC_BUCKET,
   resolveImageKey,
 } from "@/lib/e2ee";
 
@@ -27,7 +25,7 @@ const KAKAO_SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.8.0/kakao.min.js";
 
 // 카카오 피드 템플릿은 imageUrl이 사실상 필수 — 사진/일러스트가 없는 초대장은
 // OG 기본 이미지(og-default.png)로 폴백해 공유가 항상 동작하도록 한다
-const FALLBACK_SHARE_IMAGE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/place-images/og-default.png`;
+const FALLBACK_SHARE_IMAGE = "https://img.thinkthenrun.com/og-default.png";
 
 export function ShareButton({
   invitationId,
@@ -117,15 +115,13 @@ export function ShareButton({
       if (!res.ok) return null;
       const enc = new Uint8Array(await res.arrayBuffer());
       const plain = await decryptBytes(enc, keyB64);
-      const supabase = getBrowserSupabase();
-      const path = `share-${Date.now()}.jpg`;
-      const blob = new Blob([plain], { type: "image/jpeg" });
-      const { error } = await supabase.storage
-        .from(PUBLIC_BUCKET)
-        .upload(path, blob, { contentType: "image/jpeg", upsert: false });
-      if (error) return null;
-      return supabase.storage.from(PUBLIC_BUCKET).getPublicUrl(path).data
-        .publicUrl;
+      const upRes = await fetch("/api/image-upload", {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg", "x-upload-kind": "share" },
+        body: plain,
+      });
+      const data = (await upRes.json()) as { ok?: boolean; url?: string };
+      return data.ok && data.url ? data.url : null;
     } catch {
       return null;
     }
