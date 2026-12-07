@@ -36,6 +36,7 @@
 - Next.js 16: `web/AGENTS.md`의 breaking changes 주의사항 준수, `node_modules/next/dist/docs/` 참조
 - 카카오 JS SDK 도메인/키 변경 시 `/kakao-share` 스킬 절차 따름
 - Vercel 배포는 master push로 자동 트리거 — 커밋 이메일은 GitHub noreply(`130258974+stkim-frog@users.noreply.github.com`) 사용
+- **push는 master에만** — dev 브랜치 push 금지 (Hobby 플랜 일일 배포 한도 절약). 커밋은 dev에서 하고 `git push origin dev:master`로 master에만 반영, dev 로컬 브랜치는 fast-forward로 유지
 
 ## 스킬 참조
 
