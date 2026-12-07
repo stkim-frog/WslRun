@@ -676,6 +676,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
       borderRadius: BorderRadius.circular(12),
       child: Container(
         alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           color: selected ? kYellow.withValues(alpha: 0.18) : kBg,
           borderRadius: BorderRadius.circular(12),
@@ -746,19 +747,22 @@ class _AiImageScreenState extends State<AiImageScreen> {
           '⭐ $_category 에 어울리는 화풍',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
-        const SizedBox(height: 10),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          childAspectRatio: 2.6,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          children: (_recommended[_category] ?? const <String>[])
-              .map((key) => _styleCard(key, star: true))
-              .toList(),
+        const SizedBox(height: 8),
+        // 추천 화풍 — 1줄 가로 스크롤
+        SizedBox(
+          height: 40,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: (_recommended[_category] ?? const <String>[]).length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              final key =
+                  (_recommended[_category] ?? const <String>[])[i];
+              return _styleCard(key, star: true);
+            },
+          ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
         // 전체 화풍 — 접기/펼치기
         InkWell(
           onTap: () => setState(() => _showAllStyles = !_showAllStyles),

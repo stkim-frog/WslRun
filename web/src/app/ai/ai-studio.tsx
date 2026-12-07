@@ -418,7 +418,7 @@ export function AiStudio() {
           // 화풍 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
           setPreviewImage(previewImages.current[`${category}|${value}`] ?? null);
         }}
-        className={`rounded-md border px-2 py-1.5 text-xs ${
+        className={`shrink-0 whitespace-nowrap rounded-md border px-2 py-1.5 text-xs ${
           isSelected
             ? "border-yellow-500 bg-yellow-50 font-bold text-neutral-900 dark:bg-yellow-950/40 dark:text-neutral-100"
             : "border-neutral-200 text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
@@ -489,11 +489,11 @@ export function AiStudio() {
               </div>
             ))}
           </div>
-          {/* 카테고리별 추천 화풍 */}
-          <p className="mb-2 mt-4 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+          {/* 카테고리별 추천 화풍 — 1줄 가로 스크롤 */}
+          <p className="mb-1.5 mt-3 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             ⭐ {category} 에 어울리는 화풍
           </p>
-          <div className="mb-4 grid grid-cols-2 gap-2">
+          <div className="mb-1.5 flex gap-2 overflow-x-auto pb-1">
             {(RECOMMENDED[category] ?? []).map((value) => {
               const s = STYLES.find((t) => t.value === value);
               if (!s) return null;
@@ -504,7 +504,7 @@ export function AiStudio() {
           <button
             type="button"
             onClick={() => setShowAllStyles((v) => !v)}
-            className="mb-2 mt-3 flex w-full items-center justify-between rounded-md px-1 py-1 text-left"
+            className="mb-1 mt-1 flex w-full items-center justify-between rounded-md px-1 py-1 text-left"
           >
             <span className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
               전체 화풍
