@@ -220,7 +220,7 @@ export default async function Home() {
           </div>
         </Link>
         {/* 누가 참석 하지? — 문구만 표시 (기능 추가 예정) */}
-        <div className="mt-2 rounded-[18px] border border-neutral-200 bg-white px-3.5 py-3 text-[14px] font-extrabold shadow-sm" style={{ color: INK }}>
+        <div className="mt-2 rounded-[18px] border border-neutral-200 bg-white px-3.5 py-3 text-[12px] font-extrabold shadow-sm" style={{ color: INK }}>
           누가 참석 하지?
         </div>
         </div>

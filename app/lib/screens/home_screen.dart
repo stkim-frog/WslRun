@@ -126,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen>
                             '누가 참석 하지?',
                             style: TextStyle(
                               color: kInk,
-                              fontSize: 14,
+                              fontSize: 12,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
