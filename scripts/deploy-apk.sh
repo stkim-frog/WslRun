@@ -44,11 +44,15 @@ python3 - "$URL" "$SKEY" "$VERSION" <<'PY'
 import json, re, sys, urllib.request
 
 url, key, latest = sys.argv[1], sys.argv[2], int(sys.argv[3])
-H = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+# POST(list)는 JSON 본문이므로 Content-Type 필요, DELETE는 본문이 없어
+# Content-Type: application/json을 붙이면 Supabase가 400 반환 — 헤더 분리
+HJ = {"apikey": key, "Authorization": f"Bearer {key}",
+      "Content-Type": "application/json"}
+H = {"apikey": key, "Authorization": f"Bearer {key}"}
 
 body = json.dumps({"prefix": "", "limit": 1000, "offset": 0,
                    "sortBy": {"column": "name", "order": "asc"}}).encode()
-req = urllib.request.Request(f"{url}/storage/v1/object/list/apk", data=body, headers=H)
+req = urllib.request.Request(f"{url}/storage/v1/object/list/apk", data=body, headers=HJ)
 objs = json.loads(urllib.request.urlopen(req, timeout=30).read())
 names = [o["name"] for o in objs if o.get("id")]
 
