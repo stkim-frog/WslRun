@@ -186,9 +186,6 @@ export default async function Home() {
         >
           <div>
             <p className="text-lg font-extrabold">나만의 정성 초대장</p>
-            <p className="mt-1 text-[12.5px] font-medium text-white/70">
-              나만의 스타일로
-            </p>
             {/* Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트 */}
             <span className="mt-2.5 inline-flex items-center gap-1 rounded-[10px] border border-white/45 bg-white/20 px-2 py-1">
               <span className="text-[11px] leading-none">✨</span>

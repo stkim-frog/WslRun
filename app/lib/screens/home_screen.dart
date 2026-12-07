@@ -272,16 +272,7 @@ class _HomeScreenState extends State<HomeScreen>
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    '나만의 스타일로',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   // Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트
                   Container(
                     padding: const EdgeInsets.symmetric(
