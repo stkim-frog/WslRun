@@ -27,25 +27,6 @@ const CATEGORIES = [
 
 const STEPS = ["모임", "정보입력", "확인"];
 
-// 카테고리 → AI 이미지 생성용 화풍 매핑 (generate-image API theme 키)
-const CATEGORY_STYLES: Record<string, string> = {
-  "🎄 크리스마스": "festive",
-  "🍻 팀 회식": "warm",
-  "🥂 연말 파티": "festive",
-  "🎂 생일 축하": "cute",
-  "🏃 동호회 모임": "modern",
-  "🍱 소풍/피크닉": "japanese",
-  "⛺ 캠핑": "vintage",
-  "🥾 등산/트레킹": "minimal",
-  "🎬 영화 감상": "line",
-  "🎲 보드게임": "cute",
-  "☕ 브런치/카페": "japanese",
-  "⚽ 운동/스포츠": "modern",
-  "🎨 전시회/공연": "oil",
-  "🏖️ 당일치기": "dreamy",
-  "📚 독서모임": "sketch",
-};
-
 interface Summary {
   title: string;
   eventAt: string;
@@ -68,33 +49,25 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const [greetings, setGreetings] = useState<string[]>([]);
   const [greetingsLoading, setGreetingsLoading] = useState(false);
   const [greetingIndex, setGreetingIndex] = useState(-1);
-  // 카테고리별 AI 생성 일러스트 — 세션 내 URL 캐시
-  const [categoryImage, setCategoryImage] = useState<string | null>(null);
-  const [categoryImageLoading, setCategoryImageLoading] = useState(false);
   // BGM — 카테고리+키워드로 자동 추천, 사용자가 직접 바꾸면 자동 해제
   const [bgm, setBgm] = useState("");
   const bgmAuto = useRef(true);
-  // 사진/일러스트 없이 만들기 확인 팝업
+  // 사진 없이 만들기 확인 팝업
   const [noImageConfirm, setNoImageConfirm] = useState(false);
-  // 사진 소스 탭 — upload(직접 업로드) / pixabay(실사 사진 검색) / ai(AI 일러스트)
-  const [photoSource, setPhotoSource] = useState<"upload" | "pixabay" | "ai">(
+  // 사진 소스 탭 — upload(직접 업로드) / pixabay(실사 사진 검색)
+  // AI 일러스트 생성은 /ai 스튜디오 전용 — 직접 만들기에서는 노출하지 않음
+  const [photoSource, setPhotoSource] = useState<"upload" | "pixabay">(
     "upload",
   );
   const [pixabayOpen, setPixabayOpen] = useState(false);
   const [pixabayPreview, setPixabayPreview] = useState<string | null>(null);
   const imageFieldRef = useRef<ImageFieldHandle>(null);
-  const categoryImages = useRef<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const fetchedFor = useRef("");
-  // 카테고리별 AI 일러스트 — 버튼 클릭 시에만 생성, 세션 캐시
-  const categoryRef = useRef(category);
   // AI 자동 입력값 추적 — 사용자가 직접 수정했는지 판별 + 최신 description 참조
   const autoGreeting = useRef("");
   const descRef = useRef(description);
 
-  useEffect(() => {
-    categoryRef.current = category;
-  }, [category]);
   useEffect(() => {
     descRef.current = description;
   }, [description]);
@@ -151,40 +124,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     };
   }, [step, category, keyword]);
 
-  // AI 일러스트 미리보기 — 버튼 클릭 시 선택한 테마로 생성 (캐시 재사용, force면 재생성)
-  // 사진/AI 이미지 첨부 시 미리보기 영역 자체가 숨겨짐
-  function generateCategoryImage(force = false) {
-    const catKey = category;
-    const cached = categoryImages.current[catKey];
-    if (!force && cached) {
-      setCategoryImage(cached);
-      return;
-    }
-    setCategoryImageLoading(true);
-    if (!force) setCategoryImage(null);
-    const cat = catKey.replace(/^[^\w가-힣]+/, "");
-    fetch("/api/generate-image", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        theme: CATEGORY_STYLES[catKey] ?? "warm",
-        phrase: cat,
-        category: cat,
-        fresh: force,
-        exclude: categoryImage ? [categoryImage] : [],
-      }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.ok && typeof d.url === "string") {
-          categoryImages.current[catKey] = d.url;
-          if (categoryRef.current === catKey) setCategoryImage(d.url);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setCategoryImageLoading(false));
-  }
-
   function field(name: string): string {
     const el = formRef.current?.elements.namedItem(name);
     return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
@@ -221,8 +160,8 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     setStep((s) => s + 1);
   }
 
-  // 첨부/선택된 이미지 유무 — 사진 업로드·Pixabay·AI 스튜디오 이미지·테마 일러스트 중 하나
-  const hasImage = !!(imageFile || ai || categoryImage);
+  // 첨부/선택된 이미지 유무 — 사진 업로드·Pixabay·AI 스튜디오 이미지 중 하나
+  const hasImage = !!(imageFile || ai);
 
   // Pixabay 선택 — URL → Blob → File → ImageField public 경로로 주입 (E2EE 우회)
   async function handlePixabaySelect(fullUrl: string, name: string) {
@@ -247,9 +186,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     ? `업로드됨 (${imageFile}) · ${imageMode === "private" ? "🔒 비공개" : "공개"}`
     : ai
       ? "✨ AI 이미지"
-      : categoryImage
-        ? "✨ AI 일러스트"
-        : "없음";
+      : "없음";
 
   // AI 추천 인사말 카드 + 안내 메시지 입력란 — 두 단계 공용
   function greetingSection() {
@@ -368,11 +305,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                     <button
                       key={c}
                       type="button"
-                      onClick={() => {
-                        setCategory(c);
-                        // 테마 변경 시 미리보기는 해당 테마의 캐시 이미지로 교체
-                        setCategoryImage(categoryImages.current[c] ?? null);
-                      }}
+                      onClick={() => setCategory(c)}
                       className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
                         category === c
                           ? "bg-yellow-400 text-neutral-900"
@@ -405,17 +338,12 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               </p>
             </>
           )}
-          {/* 테마 일러스트 미리보기 — 파일/AI스튜디오 이미지 없을 때 초대장 이미지로 저장 */}
-          {!ai && !imageFile && categoryImage && (
-            <input type="hidden" name="ai_image_url" value={categoryImage} />
-          )}
-          {/* 사진 소스 탭 — 내 사진 / Pixabay / AI 일러스트 */}
+          {/* 사진 소스 탭 — 내 사진 / Pixabay */}
           <div className="flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800">
             {(
               [
                 ["upload", "📷 내 사진"],
                 ["pixabay", "🖼️ Pixabay"],
-                ["ai", "✨ AI 일러스트"],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -473,38 +401,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             </div>
           )}
 
-          {/* AI 일러스트 탭 */}
-          {photoSource === "ai" && !ai && !imageFile && !categoryImage && (
-            <>
-              {/* 사진 미첨부 시 — AI 일러스트 미리보기 버튼 + 생성 결과 */}
-              {categoryImageLoading && (
-                <div className="flex h-36 w-full items-center justify-center rounded-lg border border-neutral-200 text-xs text-neutral-400 dark:border-neutral-800">
-                  AI 일러스트 생성 중…
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => generateCategoryImage(!!categoryImage)}
-                disabled={categoryImageLoading}
-                className="flex w-full items-center gap-2 rounded-md border border-neutral-300 px-3 py-2.5 text-left text-sm text-neutral-700 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200"
-              >
-                <span>✨</span>
-                {categoryImageLoading
-                  ? "AI 일러스트 생성 중…"
-                  : categoryImage
-                    ? "AI 일러스트 다시 생성"
-                    : "AI 일러스트 미리보기"}
-              </button>
-              <p className="text-xs text-neutral-400">
-                사진을 올리지 않으시면 AI 일러스트 사진을 활용하세요.
-              </p>
-            </>
-          )}
-          {photoSource === "ai" && (ai || categoryImage) && !imageFile && (
-            <p className="rounded-md bg-yellow-50 px-3 py-2 text-xs text-neutral-700 dark:bg-yellow-950 dark:text-neutral-300">
-              ✨ AI 이미지가 선택되었습니다.
-            </p>
-          )}
           <p className="text-xs text-neutral-400">
             사진 없이도 초대장을 만들 수 있습니다. 다음 단계에서 정보를 입력하세요.
           </p>
@@ -574,14 +470,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <img
               src={ai}
               alt="초대장 이미지 미리보기"
-              className="mb-2 h-36 w-full rounded-lg object-cover"
-            />
-          )}
-          {!imageFile && !ai && categoryImage && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={categoryImage}
-              alt="AI 일러스트 미리보기"
               className="mb-2 h-36 w-full rounded-lg object-cover"
             />
           )}

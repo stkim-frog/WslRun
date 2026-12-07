@@ -115,28 +115,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     '☕ 브런치/카페', '⚽ 운동/스포츠', '🎨 전시회/공연', '🏖️ 당일치기', '📚 독서모임',
   ];
   String _category = _categories.first;
-  // 카테고리 → AI 이미지 생성용 화풍 매핑 (generate-image API theme 키)
-  static const _categoryStyles = {
-    '🎄 크리스마스': 'festive',
-    '🍻 팀 회식': 'warm',
-    '🥂 연말 파티': 'festive',
-    '🎂 생일 축하': 'cute',
-    '🏃 동호회 모임': 'modern',
-    '🍱 소풍/피크닉': 'japanese',
-    '⛺ 캠핑': 'vintage',
-    '🥾 등산/트레킹': 'minimal',
-    '🎬 영화 감상': 'line',
-    '🎲 보드게임': 'cute',
-    '☕ 브런치/카페': 'japanese',
-    '⚽ 운동/스포츠': 'modern',
-    '🎨 전시회/공연': 'oil',
-    '🏖️ 당일치기': 'dreamy',
-    '📚 독서모임': 'sketch',
-  };
-  // 카테고리별 AI 생성 일러스트 — 세션 내 URL 캐시
-  final _categoryImages = <String, String>{};
-  String? _categoryImageUrl;
-  bool _categoryImageLoading = false;
+  // 카테고리 → AI 이미지 생성용 화풍 매핑은 AI 스튜디오(ai_image_screen)에서 관리
   // 테마 칩 가로 스크롤바 컨트롤러
   final _catScroll = ScrollController();
   List<String> _aiGreetings = [];
@@ -283,9 +262,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           if (up != null && up.url.isNotEmpty) imageUrl = up.url;
         }
       }
-      // AI 생성 이미지 — 업로드 사진이 없을 때만 적용
-      // (AI 스튜디오 이미지 > 테마 일러스트 미리보기 순)
-      imageUrl ??= _aiImageUrl ?? _categoryImageUrl;
+      // AI 생성 이미지 — 업로드 사진이 없을 때만 적용 (AI 스튜디오 이미지)
+      imageUrl ??= _aiImageUrl;
 
       // 응답 E2EE 키쌍 — 공개키만 서버에 등록, 개인키는 이 기기에만 저장
       ResponseKeyPair? respKeyPair;
@@ -447,11 +425,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   /// 카테고리 변경 — 0.5초 디바운스 후 AI 인사말 재생성
   void _onCategorySelected(String cat) {
-    setState(() {
-      _category = cat;
-      // 테마 변경 시 미리보기는 해당 테마의 캐시 이미지로 교체 (없으면 숨김)
-      _categoryImageUrl = _categoryImages[cat];
-    });
+    setState(() => _category = cat);
     _suggestBgm();
     _greetingDebounce?.cancel();
     _greetingDebounce = Timer(const Duration(milliseconds: 500), _loadGreetings);
@@ -513,56 +487,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       // 실패 시 기본 안내 문구 유지
     } finally {
       if (mounted) setState(() => _greetingsLoading = false);
-    }
-  }
-
-  /// 카테고리 테마에 맞는 AI 일러스트 생성 — /api/generate-image (세션 캐시)
-  /// 사진 미첨부 시에만 미리보기로 표시됨. [force]면 캐시 무시하고 재생성
-  Future<void> _loadCategoryImage({bool force = false}) async {
-    final cat = _category.replaceAll(RegExp(r'^[^\w가-힣]+'), '');
-    final key = _category;
-    final cached = _categoryImages[key];
-    if (!force && cached != null) {
-      if (_categoryImageUrl != cached) {
-        setState(() => _categoryImageUrl = cached);
-      }
-      return;
-    }
-    setState(() {
-      _categoryImageLoading = true;
-      if (!force) _categoryImageUrl = null;
-    });
-    try {
-      final client = HttpClient();
-      final req = await client.postUrl(
-        Uri.parse('$siteUrl/api/generate-image'),
-      );
-      req.headers.contentType = ContentType.json;
-      req.write(
-        jsonEncode({
-          'theme': _categoryStyles[_category] ?? 'warm',
-          'phrase': cat,
-          'category': cat,
-          'fresh': force,
-          'exclude': [
-            if (_categoryImageUrl != null) _categoryImageUrl,
-          ],
-        }),
-      );
-      final res = await req.close().timeout(const Duration(seconds: 60));
-      final body = await utf8.decoder.bind(res).join();
-      client.close();
-      final data = jsonDecode(body) as Map<String, dynamic>;
-      if (!mounted) return;
-      if (data['ok'] == true && data['url'] is String) {
-        final url = data['url'] as String;
-        _categoryImages[key] = url;
-        if (_category == key) setState(() => _categoryImageUrl = url);
-      }
-    } catch (_) {
-      // 생성 실패 시 미리보기 없음
-    } finally {
-      if (mounted) setState(() => _categoryImageLoading = false);
     }
   }
 
@@ -710,9 +634,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
     final hasUpload = _imageBytes != null;
     final hasAi = !hasUpload && _aiImageUrl != null;
-    // 미리보기로 생성한 AI 일러스트 — 업로드/AI스튜디오 이미지 없을 때 표시·저장됨
-    final hasIllust =
-        !hasUpload && _aiImageUrl == null && _categoryImageUrl != null;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -742,17 +663,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
-            )
-          else if (hasIllust)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(kRadiusField),
-              child: Image.network(
-                _categoryImageUrl!,
-                height: 140,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
             ),
           const SizedBox(height: 10),
           row('모임 이름', _title.text.trim()),
@@ -770,9 +680,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 ? (_imagePrivate ? '🔒 비공개 (암호화)' : '공개')
                 : hasAi
                     ? '✨ AI 이미지'
-                    : hasIllust
-                        ? '✨ AI 일러스트'
-                        : '없음',
+                    : '없음',
           ),
           const Divider(height: 20),
           Text(
@@ -1145,86 +1053,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     ),
                   ),
                 ],
-                // 사진·AI스튜디오 이미지 미첨부 시 — AI 일러스트 미리보기 버튼 + 결과
-                if (_imageBytes == null && _aiImageUrl == null) ...[
-                  if (_categoryImageUrl != null) ...[
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(kRadiusField),
-                      child: Image.network(
-                        _categoryImageUrl!,
-                        height: 140,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      '✨ 테마에 맞게 AI가 생성한 일러스트입니다. 사진을 올리면 업로드한 사진이 우선합니다.',
-                      style: TextStyle(color: kSubText, fontSize: 12),
-                    ),
-                  ],
-                  if (_categoryImageLoading && _categoryImageUrl == null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      height: 140,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: kBg,
-                        borderRadius: BorderRadius.circular(kRadiusField),
-                        border: Border.all(color: kLine),
-                      ),
-                      child: const Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'AI 일러스트 생성 중',
-                              style: TextStyle(color: kSubText, fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  // AI 일러스트 미리보기 — 탭하면 선택한 테마로 생성 (사진 첨부 시 숨김)
-                  OutlinedButton.icon(
-                    onPressed: _categoryImageLoading
-                        ? null
-                        : () => _loadCategoryImage(
-                            force: _categoryImageUrl != null,
-                          ),
-                    icon: const Icon(
-                      Icons.auto_awesome,
-                      color: kSubText,
-                      size: 18,
-                    ),
-                    label: Text(
-                      _categoryImageLoading
-                          ? 'AI 일러스트 생성 중…'
-                          : _categoryImageUrl != null
-                          ? 'AI 일러스트 다시 생성'
-                          : 'AI 일러스트 미리보기',
-                      style: const TextStyle(color: kText, fontSize: 15),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      alignment: Alignment.centerLeft,
-                      side: const BorderSide(color: kLine),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(kRadiusField),
-                      ),
-                    ),
-                  ),
-                ],
+                // AI 일러스트 생성은 AI 스튜디오(/ai) 전용 — 직접 만들기에서는 미노출
                 if (_aiImageUrl != null && _imageBytes == null) ...[
                   const SizedBox(height: 10),
                   ClipRRect(
