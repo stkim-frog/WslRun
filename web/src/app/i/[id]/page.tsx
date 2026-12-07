@@ -33,12 +33,13 @@ export async function generateMetadata({
     hour: "numeric",
     minute: "2-digit",
   });
-  const title = `${inv.title} — 초대장`;
+  const title = `[AI 모임 초대방] ${inv.title} — 초대장`;
   const description = [
     when,
     inv.place_name,
     inv.description ? `안내: ${inv.description}` : null,
     inv.place_url ? `홈페이지: ${inv.place_url}` : null,
+    "우리끼리만 열리는 암호화 공간",
   ]
     .filter(Boolean)
     .join(" · ");

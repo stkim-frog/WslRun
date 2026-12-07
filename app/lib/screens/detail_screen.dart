@@ -534,7 +534,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       );
       final template = FeedTemplate(
         content: Content(
-          title: inv['title'] as String? ?? '모임 초대장',
+          title: '[AI 모임 초대방] ${inv['title'] ?? '모임 초대장'}',
           description: descLines.isEmpty ? null : descLines,
           imageUrl: imageUrl,
           link: Link(
