@@ -70,7 +70,7 @@ class _SampleGalleryState extends State<SampleGallery> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          '🖼️ 이런 모임도 만들 수 있어요',
+          '🙌 이런 모임도 만들 수 있어요',
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w800,
