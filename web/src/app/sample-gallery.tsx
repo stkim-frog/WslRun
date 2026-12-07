@@ -16,7 +16,7 @@ export interface SampleCard {
 }
 
 const KIND_BADGE: Record<string, string> = {
-  photo: "📷 실사 사진",
+  photo: "✍️ 직접 만들기",
   ai: "✨ AI 일러스트",
 };
 
