@@ -25,6 +25,10 @@ declare global {
 
 const KAKAO_SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.8.0/kakao.min.js";
 
+// 카카오 피드 템플릿은 imageUrl이 사실상 필수 — 사진/일러스트가 없는 초대장은
+// OG 기본 이미지(og-default.png)로 폴백해 공유가 항상 동작하도록 한다
+const FALLBACK_SHARE_IMAGE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/place-images/og-default.png`;
+
 export function ShareButton({
   invitationId,
   title,
@@ -85,7 +89,7 @@ export function ShareButton({
       content: {
         title,
         description: description || undefined,
-        imageUrl: img || undefined,
+        imageUrl: img || FALLBACK_SHARE_IMAGE,
         link: {
           mobileWebUrl: link,
           webUrl: link,

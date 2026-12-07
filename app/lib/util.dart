@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Supabase 프로젝트 URL — main.dart의 SUPABASE_URL dart-define과 동일 값
+const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+
 /// 공유 링크 base URL — 웹 초대장 페이지 (`/i/<id>`)
 const siteUrl = String.fromEnvironment(
   'SITE_URL',

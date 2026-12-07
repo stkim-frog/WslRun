@@ -530,7 +530,15 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       ].join('\n');
       final imageResult = await _kakaoImageUri(inv);
       if (imageResult.cancelled) return; // 취소 — 공유 중단, 상세 화면 유지
-      final imageUrl = imageResult.image;
+      // 카카오 피드 템플릿은 imageUrl이 사실상 필수 — 사진 없는 초대장은
+      // OG 기본 이미지로 폴백해 공유가 항상 동작하도록 한다
+      final imageUrl =
+          imageResult.image ??
+          (supabaseUrl.isEmpty
+              ? null
+              : Uri.tryParse(
+                  '$supabaseUrl/storage/v1/object/public/place-images/og-default.png',
+                ));
       // 공유 카운트 증가 (실패해도 공유는 진행)
       unawaited(
         Supabase.instance.client
