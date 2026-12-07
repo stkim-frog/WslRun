@@ -314,7 +314,7 @@ async function pollinationsImageBytes(prompt: string): Promise<Buffer | null> {
   try {
     const url =
       `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}` +
-      `?width=720&height=1280&nologo=true&seed=${Math.floor(Math.random() * 1e9)}`;
+      `?width=720&height=1280&nologo=true&model=flux&seed=${Math.floor(Math.random() * 1e9)}`;
     const res = await fetch(url, {
       signal: AbortSignal.timeout(60_000),
     });
@@ -550,8 +550,8 @@ async function generateImageBytes(prompt: string): Promise<Buffer | null> {
       body: JSON.stringify({
         model: OR_MODEL,
         prompt,
-        quality: "low", // fast 모드
-        resolution: "1K",
+        quality: "high",
+        resolution: "2K",
         aspect_ratio: "9:16", // 초대장 세로형
         output_format: "jpeg",
         response_format: "b64_json",
