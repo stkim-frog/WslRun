@@ -388,6 +388,9 @@ type CacheEntry = {
   phrase: string;
   url: string;
   path: string;
+  // 생성 경로 — "paid"(OpenRouter 고품질) / "free"(CF·Pollinations).
+  // 재사용 시 paid를 우선 선택해 pool 전체 품질을 유지한다.
+  quality?: "paid" | "free";
   created: number;
   uses: number;
 };
@@ -453,14 +456,20 @@ function pickCachedImage(
   if (avail.length === 0) return null;
 
   if (!fresh) {
-    const exact = avail.find((e) => {
+    const exact = avail.filter((e) => {
       const k = `${e.bucket}::${[...e.hints].sort().join("|")}`;
       return k === sig;
     });
-    if (exact) return exact;
+    // 정확 일치 시에도 paid 우선
+    const paidExact = exact.filter((e) => e.quality === "paid");
+    const pool = paidExact.length > 0 ? paidExact : exact;
+    if (pool.length > 0) {
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
   }
 
-  // 유사 이미지: 키워드 힌트 겹침 수 내림차순, 최고 점수군에서 랜덤 선택
+  // 유사 이미지: 키워드 힌트 겹침 수 내림차순, 최고 점수군에서 랜덤 선택.
+  // 최고 점수군 내에서는 paid(유료 고품질) 항목을 우선한다.
   let best: CacheEntry[] = [];
   let bestScore = 0;
   for (const e of avail) {
@@ -478,7 +487,9 @@ function pickCachedImage(
     }
   }
   if (best.length === 0) return null;
-  return best[Math.floor(Math.random() * best.length)];
+  const paidBest = best.filter((e) => e.quality === "paid");
+  const pickPool = paidBest.length > 0 ? paidBest : best;
+  return pickPool[Math.floor(Math.random() * pickPool.length)];
 }
 
 function registerCachedImage(
@@ -577,23 +588,26 @@ async function openRouterImageBytes(prompt: string): Promise<Buffer | null> {
 //   1순위로 사용해 고품질 pool을 채우고, 실패 시 CF → Pollinations 폴백.
 // - pool 구축 완료(orEnabled=false): 무료 경로만 사용, OpenRouter 호출 안 함.
 // 모두 불가하면 null.
+type GeneratedImage = { bytes: Buffer; paid: boolean };
+
 async function generateImageBytes(
   prompt: string,
   opts: { orFirst: boolean; orEnabled: boolean },
-): Promise<Buffer | null> {
+): Promise<GeneratedImage | null> {
   if (opts.orEnabled && opts.orFirst) {
     const or = await openRouterImageBytes(prompt);
-    if (or) return or;
+    if (or) return { bytes: or, paid: true };
   }
 
   const cf = await cloudflareImageBytes(prompt);
-  if (cf) return cf;
+  if (cf) return { bytes: cf, paid: false };
 
   const polli = await pollinationsImageBytes(prompt);
-  if (polli) return polli;
+  if (polli) return { bytes: polli, paid: false };
 
   if (opts.orEnabled && !opts.orFirst) {
-    return openRouterImageBytes(prompt);
+    const or = await openRouterImageBytes(prompt);
+    if (or) return { bytes: or, paid: true };
   }
   return null;
 }
@@ -666,13 +680,14 @@ export async function POST(req: NextRequest) {
     // 1순위로 사용해 고품질 이미지를 확보하고, 구축 완료 후엔 무료만 사용.
     const poolSize = Object.keys(index).length;
     const orEnabled = poolSize < POOL_TARGET;
-    const bytes = await generateImageBytes(prompt, {
+    const gen = await generateImageBytes(prompt, {
       orFirst: orEnabled,
       orEnabled,
     });
-    if (!bytes) {
+    if (!gen) {
       return NextResponse.json({ ok: false, reason: "generate" });
     }
+    const bytes = gen.bytes;
 
     const path = `ai/${crypto.randomUUID()}.jpg`;
     const { error: uploadError } = await supabase.storage
@@ -691,6 +706,7 @@ export async function POST(req: NextRequest) {
       phrase,
       url,
       path,
+      quality: gen.paid ? "paid" : "free",
     });
     await saveImageIndex(supabase, index);
 
