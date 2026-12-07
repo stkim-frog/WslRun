@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BGM_TRACKS, bgmUrl } from "@/lib/bgm";
+import { bgmTracksByGenre, bgmUrl } from "@/lib/bgm";
 
 // BGM 선택 드롭다운 + 미리듣기 버튼 — 만들기/AI 위저드 공용.
 // value/onChange가 있으면 controlled, 없으면 form submit용 name만으로 동작.
@@ -69,10 +69,14 @@ export function BgmSelect({
         aria-label="배경음악"
       >
         <option value="">배경음악: 없음</option>
-        {BGM_TRACKS.map((t) => (
-          <option key={t.id} value={t.id}>
-            🎵 {t.label}
-          </option>
+        {bgmTracksByGenre().map((g) => (
+          <optgroup key={g.genre} label={g.label}>
+            {g.tracks.map((t) => (
+              <option key={t.id} value={t.id}>
+                🎵 {t.label}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
       <button

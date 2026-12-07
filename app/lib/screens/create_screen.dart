@@ -959,11 +959,24 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                             value: null,
                             child: Text('없음'),
                           ),
-                          for (final t in bgmTracks)
-                            DropdownMenuItem(
-                              value: t.id,
-                              child: Text('🎵 ${t.label}'),
+                          for (final g in bgmTracksByGenre()) ...[
+                            DropdownMenuItem<String>(
+                              enabled: false,
+                              value: '__genre__${g.genre}',
+                              child: Text(
+                                '— ${g.label} —',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
                             ),
+                            for (final t in g.tracks)
+                              DropdownMenuItem(
+                                value: t.id,
+                                child: Text('🎵 ${t.label}'),
+                              ),
+                          ],
                         ],
                         onChanged: (v) => setState(() {
                           _bgm = v;

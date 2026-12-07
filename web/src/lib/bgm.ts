@@ -5,20 +5,42 @@
 export interface BgmTrack {
   id: string;
   label: string;
+  // 장르 — BGM_GENRES의 id. 드롭다운/앱 목록을 장르별로 그룹핑
+  genre: string;
 }
 
-export const BGM_TRACKS: BgmTrack[] = [
-  { id: "acoustic-background", label: "잔잔한 어쿠스틱" },
-  { id: "melody-of-nature", label: "맑은 자연의 멜로디" },
-  { id: "violins-in-the-mist", label: "감성적인 바이올린" },
-  { id: "upbeat-corporate", label: "경쾌한 팝" },
-  { id: "upbeat-music", label: "신나는 비트" },
-  { id: "jazz-club", label: "한잔의 재즈" },
-  { id: "garden-party", label: "가든 파티" },
-  { id: "family-picnic", label: "가족 소풍" },
-  { id: "exhibition", label: "전시회 산책" },
-  { id: "happy-birthday", label: "생일 축하" },
+// 장르 정의 — 순서가 UI 표시 순서
+export const BGM_GENRES: { id: string; label: string }[] = [
+  { id: "acoustic", label: "잔잔한 어쿠스틱" },
+  { id: "pop", label: "경쾌한 팝/비트" },
+  { id: "jazz", label: "재즈/라운지" },
+  { id: "nature", label: "자연/앰비언트" },
+  { id: "emotional", label: "감성/오케스트라" },
+  { id: "kids", label: "어린이/파티" },
+  { id: "special", label: "생일/이벤트" },
 ];
+
+export const BGM_TRACKS: BgmTrack[] = [
+  { id: "acoustic-background", label: "잔잔한 어쿠스틱", genre: "acoustic" },
+  { id: "garden-party", label: "가든 파티", genre: "acoustic" },
+  { id: "upbeat-corporate", label: "경쾌한 팝", genre: "pop" },
+  { id: "upbeat-music", label: "신나는 비트", genre: "pop" },
+  { id: "jazz-club", label: "한잔의 재즈", genre: "jazz" },
+  { id: "exhibition", label: "전시회 산책", genre: "jazz" },
+  { id: "melody-of-nature", label: "맑은 자연의 멜로디", genre: "nature" },
+  { id: "violins-in-the-mist", label: "감성적인 바이올린", genre: "emotional" },
+  { id: "family-picnic", label: "가족 소풍", genre: "kids" },
+  { id: "happy-birthday", label: "생일 축하", genre: "special" },
+];
+
+// 장르별 그룹핑 — BGM_GENRES 순서 유지, 트랙은 카탈로그 순서 유지
+export function bgmTracksByGenre(): { genre: string; label: string; tracks: BgmTrack[] }[] {
+  return BGM_GENRES.map((g) => ({
+    genre: g.id,
+    label: g.label,
+    tracks: BGM_TRACKS.filter((t) => t.genre === g.id),
+  })).filter((g) => g.tracks.length > 0);
+}
 
 // R2 공개 URL base — src/lib/r2.ts의 R2_PUBLIC_BASE와 동일 값 (공개 정보)
 const R2_PUBLIC_BASE = "https://img.thinkthenrun.com";

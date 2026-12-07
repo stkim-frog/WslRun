@@ -5,23 +5,49 @@ import 'package:material_ui/material_ui.dart';
 /// Pixabay Content License 음원 (출처 표기 불필요, 상업적 사용 가능).
 /// web/src/lib/bgm.ts와 동일한 트랙 id/라벨을 유지해야 한다.
 class BgmTrack {
-  const BgmTrack(this.id, this.label);
+  const BgmTrack(this.id, this.label, this.genre);
   final String id;
   final String label;
+  // 장르 — bgmGenres의 id. 드롭다운을 장르별로 그룹핑
+  final String genre;
 }
 
-const bgmTracks = [
-  BgmTrack('acoustic-background', '잔잔한 어쿠스틱'),
-  BgmTrack('melody-of-nature', '맑은 자연의 멜로디'),
-  BgmTrack('violins-in-the-mist', '감성적인 바이올린'),
-  BgmTrack('upbeat-corporate', '경쾌한 팝'),
-  BgmTrack('upbeat-music', '신나는 비트'),
-  BgmTrack('jazz-club', '한잔의 재즈'),
-  BgmTrack('garden-party', '가든 파티'),
-  BgmTrack('family-picnic', '가족 소풍'),
-  BgmTrack('exhibition', '전시회 산책'),
-  BgmTrack('happy-birthday', '생일 축하'),
+/// 장르 정의 — 순서가 UI 표시 순서 (web/src/lib/bgm.ts의 BGM_GENRES와 동일)
+const bgmGenres = [
+  ('acoustic', '잔잔한 어쿠스틱'),
+  ('pop', '경쾌한 팝/비트'),
+  ('jazz', '재즈/라운지'),
+  ('nature', '자연/앰비언트'),
+  ('emotional', '감성/오케스트라'),
+  ('kids', '어린이/파티'),
+  ('special', '생일/이벤트'),
 ];
+
+const bgmTracks = [
+  BgmTrack('acoustic-background', '잔잔한 어쿠스틱', 'acoustic'),
+  BgmTrack('garden-party', '가든 파티', 'acoustic'),
+  BgmTrack('upbeat-corporate', '경쾌한 팝', 'pop'),
+  BgmTrack('upbeat-music', '신나는 비트', 'pop'),
+  BgmTrack('jazz-club', '한잔의 재즈', 'jazz'),
+  BgmTrack('exhibition', '전시회 산책', 'jazz'),
+  BgmTrack('melody-of-nature', '맑은 자연의 멜로디', 'nature'),
+  BgmTrack('violins-in-the-mist', '감성적인 바이올린', 'emotional'),
+  BgmTrack('family-picnic', '가족 소풍', 'kids'),
+  BgmTrack('happy-birthday', '생일 축하', 'special'),
+];
+
+/// 장르별 그룹핑 — bgmGenres 순서 유지, 트랙은 카탈로그 순서 유지
+/// (web bgmTracksByGenre()와 동일 규칙)
+List<({String genre, String label, List<BgmTrack> tracks})> bgmTracksByGenre() {
+  return [
+    for (final g in bgmGenres)
+      (
+        genre: g.$1,
+        label: g.$2,
+        tracks: bgmTracks.where((t) => t.genre == g.$1).toList(),
+      ),
+  ].where((g) => g.tracks.isNotEmpty).toList();
+}
 
 /// R2 공개 URL base — web/src/lib/r2.ts의 R2_PUBLIC_BASE와 동일 값 (공개 정보)
 const _r2Base = 'https://img.thinkthenrun.com';
