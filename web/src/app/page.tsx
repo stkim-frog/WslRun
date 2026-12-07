@@ -189,6 +189,13 @@ export default async function Home() {
             <p className="mt-1 text-[12.5px] font-medium text-white/70">
               나만의 스타일로
             </p>
+            {/* Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트 */}
+            <span className="mt-2.5 inline-flex items-center gap-1 rounded-[10px] border border-white/45 bg-white/20 px-2 py-1">
+              <span className="text-[11px] leading-none">✨</span>
+              <span className="text-[10.5px] font-bold leading-tight text-white">
+                AI가 Pixabay 사진{"\n"}자동 추천
+              </span>
+            </span>
           </div>
           <div className="home-float pointer-events-none absolute -bottom-1 -right-1">
             <EnvelopeIcon />
@@ -212,14 +219,6 @@ export default async function Home() {
             <CardStackIcon />
           </div>
         </Link>
-      </div>
-
-      {/* Pixabay 실사 사진 AI 자동 추천 안내 — 직접 만들기 기능 셀링 포인트 */}
-      <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_4px_12px_rgba(60,30,30,0.08)]">
-        <SparklesIcon />
-        <p className="text-[14px] font-extrabold leading-snug" style={{ color: INK }}>
-          직접 만들기에서 AI가 Pixabay 실사 사진을{"\n"}자동 추천해 템플릿으로 사용해요
-        </p>
       </div>
 
       {/* 테마별 샘플 초대장 갤러리 */}
