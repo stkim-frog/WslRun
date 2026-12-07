@@ -122,7 +122,10 @@ export function SampleGallery({ samples }: { samples: SampleCard[] }) {
       {renderRow("photo", photos)}
       {renderRow("ai", ais)}
 
-      <p className="mt-2 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
+      <p className="mt-2 text-[11.5px] font-bold text-neutral-500 dark:text-neutral-400">
+        🎵 배경음악도 분위기에 맞춰 AI가 추천해줘요
+      </p>
+      <p className="mt-1 text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-500">
         ※ 샘플 이미지는 예시입니다 · 내 사진 업로드, Pixabay 검색, AI 생성 지원
       </p>
     </section>

@@ -1,5 +1,6 @@
 // 초대장 배경음악(BGM) 카탈로그 — Cloudflare R2 `wslrun-images/bgm/`의 mp3.
-// Pixabay Content License 음원 (출처 표기 불필요, 상업적 사용 가능).
+// Pixabay Content License + Mixkit Free License 음원 (출처 표기 불필요,
+// 상업적 사용 가능). app/lib/bgm.dart와 동일한 트랙 id/라벨을 유지해야 한다.
 // invitation.bgm 컬럼에는 track id가 저장되고, 재생 시 이 매핑으로 URL을 해석한다.
 
 export interface BgmTrack {
@@ -95,6 +96,23 @@ export const BGM_TRACKS: BgmTrack[] = [
   { id: "wedding", label: "웨딩", genre: "wedding" },
   { id: "wedding-2", label: "웨딩 모던", genre: "wedding" },
   { id: "beautiful-wedding", label: "아름다운 웨딩", genre: "wedding" },
+  // ── 추가 샘플 (Mixkit Free License) ──
+  { id: "serene-view", label: "세련된 풍경", genre: "acoustic" },
+  { id: "secret-garden", label: "비밀의 정원", genre: "acoustic" },
+  { id: "beautiful-dream", label: "아름다운 꿈", genre: "emotional" },
+  { id: "sun-and-his-daughter", label: "태양과 딸", genre: "emotional" },
+  { id: "valley-sunset", label: "계곡의 석양", genre: "cinematic" },
+  { id: "spirit-in-the-woods", label: "숲속의 숨결", genre: "nature" },
+  { id: "forest-treasure", label: "숲의 보물", genre: "nature" },
+  { id: "wedding-01", label: "웨딩 01", genre: "wedding" },
+  { id: "romantic", label: "로맨틱", genre: "wedding" },
+  { id: "gimme-that-groove", label: "그루브", genre: "pop" },
+  { id: "pop-05", label: "팝 05", genre: "pop" },
+  { id: "games-worldbeat", label: "게임 월드비트", genre: "kids" },
+  { id: "a-very-happy-christmas", label: "메리 크리스마스", genre: "holiday" },
+  { id: "sleepy-cat", label: "슬리피 캣", genre: "lofi" },
+  { id: "latin-lovers", label: "라틴 러버스", genre: "latin" },
+  { id: "island-beat", label: "아일랜드 비트", genre: "latin" },
 ];
 
 // 장르별 그룹핑 — BGM_GENRES 순서 유지, 트랙은 카탈로그 순서 유지

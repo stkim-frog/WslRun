@@ -161,6 +161,15 @@ class _SampleGalleryState extends State<SampleGallery> {
         ],
         const SizedBox(height: 8),
         const Text(
+          '🎵 배경음악도 분위기에 맞춰 AI가 추천해줘요',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: kSubText,
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
           '※ 샘플 이미지는 예시입니다 · 내 사진 업로드, Pixabay 검색, AI 생성 지원',
           style: TextStyle(fontSize: 10.5, height: 1.4, color: kSubText),
         ),

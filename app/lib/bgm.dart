@@ -4,8 +4,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 초대장 배경음악(BGM) 카탈로그 — Cloudflare R2 `wslrun-images/bgm/`의 mp3.
-/// Pixabay Content License 음원 (출처 표기 불필요, 상업적 사용 가능).
-/// web/src/lib/bgm.ts와 동일한 트랙 id/라벨을 유지해야 한다.
+/// Pixabay Content License + Mixkit Free License 음원 (출처 표기 불필요,
+/// 상업적 사용 가능). web/src/lib/bgm.ts와 동일한 트랙 id/라벨을 유지해야 한다.
 class BgmTrack {
   const BgmTrack(this.id, this.label, this.genre);
   final String id;
@@ -100,6 +100,23 @@ const bgmTracks = [
   BgmTrack('wedding', '웨딩', 'wedding'),
   BgmTrack('wedding-2', '웨딩 모던', 'wedding'),
   BgmTrack('beautiful-wedding', '아름다운 웨딩', 'wedding'),
+  // ── 추가 샘플 (Mixkit Free License) ──
+  BgmTrack('serene-view', '세련된 풍경', 'acoustic'),
+  BgmTrack('secret-garden', '비밀의 정원', 'acoustic'),
+  BgmTrack('beautiful-dream', '아름다운 꿈', 'emotional'),
+  BgmTrack('sun-and-his-daughter', '태양과 딸', 'emotional'),
+  BgmTrack('valley-sunset', '계곡의 석양', 'cinematic'),
+  BgmTrack('spirit-in-the-woods', '숲속의 숨결', 'nature'),
+  BgmTrack('forest-treasure', '숲의 보물', 'nature'),
+  BgmTrack('wedding-01', '웨딩 01', 'wedding'),
+  BgmTrack('romantic', '로맨틱', 'wedding'),
+  BgmTrack('gimme-that-groove', '그루브', 'pop'),
+  BgmTrack('pop-05', '팝 05', 'pop'),
+  BgmTrack('games-worldbeat', '게임 월드비트', 'kids'),
+  BgmTrack('a-very-happy-christmas', '메리 크리스마스', 'holiday'),
+  BgmTrack('sleepy-cat', '슬리피 캣', 'lofi'),
+  BgmTrack('latin-lovers', '라틴 러버스', 'latin'),
+  BgmTrack('island-beat', '아일랜드 비트', 'latin'),
 ];
 
 /// 장르별 그룹핑 — bgmGenres 순서 유지, 트랙은 카탈로그 순서 유지
