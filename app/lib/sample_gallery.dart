@@ -79,8 +79,8 @@ class _SampleGalleryState extends State<SampleGallery> {
         ),
         const SizedBox(height: 2),
         const Text(
-          '나만의 스타일로, 직접든 AI든',
-          style: TextStyle(fontSize: 11.5, color: kSubText),
+          '나만의 스타일로, 직접 만들기 or AI로 바로 만들기 — 예시 이미지',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kText),
         ),
         const SizedBox(height: 10),
         // 테마 칩 — 가로 스크롤

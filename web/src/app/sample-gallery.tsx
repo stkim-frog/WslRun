@@ -32,8 +32,8 @@ export function SampleGallery({ samples }: { samples: SampleCard[] }) {
       <p className="mb-0.5 text-sm font-bold text-neutral-700 dark:text-neutral-300">
         🙌 이런 모임도 만들 수 있어요
       </p>
-      <p className="mb-2 text-xs text-neutral-400 dark:text-neutral-500">
-        나만의 스타일로, 직접든 AI든
+      <p className="mb-2 text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
+        나만의 스타일로, 직접 만들기 or AI로 바로 만들기 — 예시 이미지
       </p>
       {/* 테마 칩 — 가로 스크롤 */}
       <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
