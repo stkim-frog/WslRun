@@ -5,6 +5,7 @@ import { createInvitation } from "../actions";
 import { RespKeyField } from "./resp-key-field";
 import { PrivacyImageField } from "./privacy-image-field";
 import { BgmSelect } from "../bgm-select";
+import { NoImageDialog } from "../no-image-dialog";
 import { suggestBgm } from "@/lib/bgm";
 
 // 만들기 3단계 위저드 — 테마+사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
@@ -71,6 +72,8 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   // BGM — 카테고리+키워드로 자동 추천, 사용자가 직접 바꾸면 자동 해제
   const [bgm, setBgm] = useState("");
   const bgmAuto = useRef(true);
+  // 사진/일러스트 없이 만들기 확인 팝업
+  const [noImageConfirm, setNoImageConfirm] = useState(false);
   const categoryImages = useRef<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const fetchedFor = useRef("");
@@ -208,6 +211,9 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     }
     setStep((s) => s + 1);
   }
+
+  // 첨부/선택된 이미지 유무 — 사진 업로드·AI 스튜디오 이미지·테마 일러스트 중 하나
+  const hasImage = !!(imageFile || ai || categoryImage);
 
   const photoLabel = imageFile
     ? `업로드됨 (${imageFile}) · ${imageMode === "private" ? "🔒 비공개" : "공개"}`
@@ -557,7 +563,12 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             </button>
           ) : (
             <button
-              type="submit"
+              type="button"
+              onClick={() => {
+                // 사진/일러스트가 없으면 카톡 공유 시 기본 이미지가 쓰인다고 안내
+                if (hasImage) formRef.current?.requestSubmit();
+                else setNoImageConfirm(true);
+              }}
               className="flex-[3] rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900"
             >
               만들기
@@ -565,6 +576,15 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           )}
         </div>
       </form>
+
+      <NoImageDialog
+        open={noImageConfirm}
+        onCancel={() => setNoImageConfirm(false)}
+        onConfirm={() => {
+          setNoImageConfirm(false);
+          formRef.current?.requestSubmit();
+        }}
+      />
     </div>
   );
 }
