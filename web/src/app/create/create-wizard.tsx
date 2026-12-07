@@ -306,7 +306,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   function row(k: string, v: string) {
     return (
       <div key={k} className="flex gap-2 py-1 text-sm">
-        <span className="w-16 shrink-0 text-neutral-400">{k}</span>
+        <span className="w-[4.5rem] shrink-0 text-neutral-400">{k}</span>
         <span className="min-w-0 flex-1 break-words text-neutral-700 dark:text-neutral-200">
           {v || "-"}
         </span>
