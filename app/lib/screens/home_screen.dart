@@ -60,8 +60,47 @@ class _HomeScreenState extends State<HomeScreen>
               const SizedBox(height: 14),
               // 하단 2분할 — 직접 만들기 & 보관함 목록
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: _buildCreateCard()),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _buildCreateCard(),
+                        const SizedBox(height: 8),
+                        // Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: kLine),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 13,
+                                color: Color(0xFFE65100),
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                'AI가 Pixabay 사진 자동 추천',
+                                style: TextStyle(
+                                  color: kInk,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(width: 14),
                   Expanded(child: _buildListCard()),
                 ],
@@ -261,55 +300,13 @@ class _HomeScreenState extends State<HomeScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '나만의 정성 초대장',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  // Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 13,
-                          color: Colors.white,
-                        ),
-                        SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            'AI가 Pixabay\n사진 자동 추천',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.5,
-                              height: 1.25,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              const Text(
+                '나만의 정성 초대장',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               Align(
                 alignment: Alignment.bottomRight,

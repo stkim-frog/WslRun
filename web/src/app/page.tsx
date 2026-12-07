@@ -176,7 +176,8 @@ export default async function Home() {
       </Link>
 
       {/* 하단 2분할 — 직접 만들기 / 보관함 목록 */}
-      <div className="mt-3.5 flex gap-3.5">
+      <div className="mt-3.5 flex items-start gap-3.5">
+        <div className="flex flex-1 flex-col">
         <Link
           href="/create"
           className="relative flex h-[175px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(239,108,0,0.3)] transition-transform active:scale-[0.98]"
@@ -186,18 +187,19 @@ export default async function Home() {
         >
           <div>
             <p className="text-lg font-extrabold">나만의 정성 초대장</p>
-            {/* Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트 */}
-            <span className="mt-2.5 inline-flex items-center gap-1 rounded-[10px] border border-white/45 bg-white/20 px-2 py-1">
-              <span className="text-[11px] leading-none">✨</span>
-              <span className="text-[10.5px] font-bold leading-tight whitespace-pre-line text-white">
-                AI가 Pixabay{"\n"}사진 자동 추천
-              </span>
-            </span>
           </div>
           <div className="home-float pointer-events-none absolute -bottom-1 -right-1">
             <EnvelopeIcon />
           </div>
         </Link>
+        {/* Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트 */}
+        <div className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 shadow-sm">
+          <span className="text-[12px] leading-none">✨</span>
+          <span className="text-[11.5px] font-bold" style={{ color: INK }}>
+            AI가 Pixabay 사진 자동 추천
+          </span>
+        </div>
+        </div>
 
         <Link
           href="/list"
