@@ -232,6 +232,48 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  // Pixabay 실사 사진 AI 자동 추천 안내 — 주요 셀링 포인트
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white),
+                      boxShadow: [
+                        BoxShadow(
+                          color: kInk.withValues(alpha: 0.12),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 22,
+                          color: Color(0xFFF57C00),
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'AI가 Pixabay 실사 사진을\n자동 추천해 템플릿으로 사용해요',
+                            style: TextStyle(
+                              color: kInk,
+                              fontSize: 14,
+                              height: 1.35,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ],
