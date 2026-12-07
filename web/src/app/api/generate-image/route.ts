@@ -7,7 +7,8 @@ import { createServiceClient } from "@/lib/supabase";
 
 const IMAGE_BUCKET = "place-images";
 const CF_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-// Cloudflare 한도 초과/실패 시 폴백 — OpenRouter Images API, fast 모드(quality=low)
+// Cloudflare 한도 초과/실패 시 폴백 — Pollinations.ai(무료, 키 불필요)
+// 그래도 실패하면 OpenRouter FLUX 3.1 Image(fast 모드, 유료) 최후 폴백
 const OR_MODEL = "black-forest-labs/flux-3-1-image";
 const MAX_PHRASE = 100;
 
@@ -300,9 +301,27 @@ function translatePhrase(phrase: string): string {
   return hints.join(", ");
 }
 
+// Pollinations.ai — 무료 이미지 API (키 불필요, 공유 레이트리밋 있음)
+async function pollinationsImageBytes(prompt: string): Promise<Buffer | null> {
+  try {
+    const url =
+      `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}` +
+      `?width=720&height=1280&nologo=true&seed=${Math.floor(Math.random() * 1e9)}`;
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) return null;
+    const ct = res.headers.get("content-type") ?? "";
+    if (!ct.startsWith("image/")) return null;
+    return Buffer.from(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
 // 이미지 바이트 생성 — 1순위 Cloudflare Workers AI(FLUX.1 schnell),
-// 실패(한도 초과·네트워크 등) 시 2순위 OpenRouter FLUX 3.1 Image(fast 모드).
-// 둘 다 불가하면 null.
+// 2순위 Pollinations.ai(무료), 최후 OpenRouter FLUX 3.1 Image(fast 모드, 유료).
+// 모두 불가하면 null.
 async function generateImageBytes(prompt: string): Promise<Buffer | null> {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const apiToken = process.env.CLOUDFLARE_API_TOKEN;
@@ -329,9 +348,13 @@ async function generateImageBytes(prompt: string): Promise<Buffer | null> {
         }
       }
     } catch {
-      // CF 실패 → OpenRouter 폴백
+      // CF 실패 → Pollinations 폴백
     }
   }
+
+  // 2순위 — Pollinations.ai 무료 이미지 API
+  const polli = await pollinationsImageBytes(prompt);
+  if (polli) return polli;
 
   const orKey = process.env.OPENROUTER_API_KEY;
   if (!orKey) return null;
@@ -377,12 +400,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, reason: "invalid" });
   }
 
-  const hasProvider =
-    (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN) ||
-    process.env.OPENROUTER_API_KEY;
-  if (!hasProvider) {
-    return NextResponse.json({ ok: false, reason: "unavailable" });
-  }
+  // Pollinations는 키 불필요 — 항상 생성 시도 가능 (env 없어도 동작)
 
   const phrase = (typeof body?.phrase === "string" ? body.phrase : "")
     .trim()
