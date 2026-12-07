@@ -6,6 +6,7 @@ import {
   generateResponseKeyPair,
 } from "@/lib/resp-crypto";
 import { getBrowserSupabase } from "@/lib/browser-supabase";
+import { BGM_TRACKS } from "@/lib/bgm";
 import { createInvitation } from "../actions";
 
 // AI 초대장 만들기 — 3단계 마법사 (앱 99_Template/AI.모바일 화면 시안과 동일 흐름)
@@ -173,6 +174,7 @@ export function AiStudio() {
   const [placeName, setPlaceName] = useState("");
   const [placeAddress, setPlaceAddress] = useState("");
   const [placeUrl, setPlaceUrl] = useState("");
+  const [bgm, setBgm] = useState("");
   const [description, setDescription] = useState(greetingList(CATEGORIES[0], "")[0]);
 
   // Step3 — 시안 후보
@@ -360,6 +362,7 @@ export function AiStudio() {
       fd.set("place_name", placeName.trim());
       fd.set("place_address", placeAddress.trim());
       fd.set("place_url", placeUrl.trim());
+      if (bgm) fd.set("bgm", bgm);
       fd.set("ai_image_url", candidates[selected]);
       if (responsePubkey) fd.set("response_pubkey", responsePubkey);
 
@@ -601,6 +604,17 @@ export function AiStudio() {
               placeholder="홈페이지 링크 (선택)"
               className={input}
             />
+            <select
+              value={bgm}
+              onChange={(e) => setBgm(e.target.value)}
+              className={input}
+              aria-label="배경음악"
+            >
+              <option value="">배경음악: 없음</option>
+              {BGM_TRACKS.map((t) => (
+                <option key={t.id} value={t.id}>🎵 {t.label}</option>
+              ))}
+            </select>
           </div>
 
           {/* 💬 안내 메시지 — 만들기 탭과 동일 구성: 키워드 + AI 추천 인사말 + 입력란 */}

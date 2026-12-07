@@ -9,6 +9,8 @@ import { AdminPanel } from "./admin-panel";
 import { EventCountdown } from "./countdown";
 import { PlacePhoto } from "./place-photo";
 import { VisitRecorder } from "./visit-recorder";
+import { BgmPlayer } from "./bgm-player";
+import { BGM_TRACKS, bgmUrl } from "@/lib/bgm";
 
 // 초대장 데이터는 요청 시점에 DB에서 읽는 동적 라우트 — 블로킹 렌더 허용
 export const instant = false;
@@ -333,6 +335,18 @@ export default async function InvitationPage({
           invitedVia={invitedVia}
           responsePubkey={invitation.response_pubkey ?? null}
         />
+      )}
+
+      {/* 배경음악 — 초대장에 BGM이 설정된 경우만 표시 */}
+      {bgmUrl(invitation.bgm) && (
+        <div className="mt-3">
+          <BgmPlayer
+            src={bgmUrl(invitation.bgm)!}
+            label={
+              BGM_TRACKS.find((t) => t.id === invitation.bgm)?.label ?? "음악"
+            }
+          />
+        </div>
       )}
 
       {/* 카카오 공유 */}

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
@@ -9,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../bgm.dart';
 import '../e2ee.dart';
 import '../image_crypto.dart';
 import '../resp_crypto.dart';
@@ -54,6 +56,9 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   String? _lastShareGreeting;
   // 프로그램이 마지막으로 설정한 인사말 — 사용자 수정 여부 판별 (자동 입력용)
   String _shareMsgAuto = '';
+  // 배경음악 재생 — 초대장에 bgm 트랙이 설정된 경우만 사용
+  final AudioPlayer _bgmPlayer = AudioPlayer();
+  bool _bgmPlaying = false;
 
   @override
   void initState() {
@@ -68,6 +73,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     _shareMsg.dispose();
     _shareKeyword.dispose();
     _shareDebounce?.cancel();
+    _bgmPlayer.dispose();
     super.dispose();
   }
 
@@ -84,13 +90,15 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       var columns =
           'id,slug,title,description,event_at,place_name,place_address,'
           'place_lat,place_lng,place_image_url,place_image_enc_path,response_pubkey,place_url,'
-          'capacity,share_count,rec_count,locked,created_at';
+          'capacity,share_count,rec_count,locked,bgm,created_at';
       var query = uuidRe.hasMatch(ref)
           ? client.from('invitation').select(columns).eq('id', ref)
           : client.from('invitation').select(columns).eq('slug', ref);
       var data = await query.maybeSingle();
-      if (data == null && columns.contains('locked')) {
-        columns = columns.replaceAll(',locked', '');
+      if (data == null && (columns.contains('locked') || columns.contains('bgm'))) {
+        columns = columns
+            .replaceAll(',locked', '')
+            .replaceAll(',bgm', '');
         query = uuidRe.hasMatch(ref)
             ? client.from('invitation').select(columns).eq('id', ref)
             : client.from('invitation').select(columns).eq('slug', ref);
@@ -481,6 +489,24 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     _shareMsg.text = text;
     _lastShareGreeting = phrase;
     _shareMsgAuto = text;
+  }
+
+  /// 배경음악 재생/정지 — 사용자가 탭해야 시작 (모바일 자동재생 정책)
+  Future<void> _toggleBgm() async {
+    final url = bgmUrl(_inv?['bgm'] as String?);
+    if (url == null) return;
+    try {
+      if (_bgmPlaying) {
+        await _bgmPlayer.pause();
+        setState(() => _bgmPlaying = false);
+      } else {
+        await _bgmPlayer.setReleaseMode(ReleaseMode.loop);
+        await _bgmPlayer.play(UrlSource(url));
+        setState(() => _bgmPlaying = true);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _bgmPlaying = false);
+    }
   }
 
   Future<void> _share() async {
@@ -1129,6 +1155,25 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             ),
           ),
           const SizedBox(height: 14),
+          ],
+          // 배경음악 — 초대장에 BGM이 설정된 경우만 표시 (탭으로 재생/정지)
+          if (bgmUrl(_inv?['bgm'] as String?) != null) ...[
+            OutlinedButton.icon(
+              onPressed: _toggleBgm,
+              icon: Icon(
+                _bgmPlaying
+                    ? Icons.pause_circle_outline
+                    : Icons.music_note_outlined,
+                size: 18,
+              ),
+              label: Text(
+                _bgmPlaying
+                    ? '음악 정지'
+                    : '🎵 ${bgmTracks.firstWhere((t) => t.id == _inv?['bgm'], orElse: () => bgmTracks.first).label} 듣기',
+              ),
+              style: secondaryButtonStyle(),
+            ),
+            const SizedBox(height: 14),
           ],
           // 공유 버튼
           OutlinedButton.icon(

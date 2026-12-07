@@ -19,6 +19,7 @@ export interface Invitation {
   share_count: number;
   rec_count: number;
   locked?: boolean;
+  bgm?: string | null;
   created_at: string;
 }
 

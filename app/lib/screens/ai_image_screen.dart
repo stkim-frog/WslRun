@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../bgm.dart';
 import '../resp_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
@@ -298,6 +299,8 @@ class _AiImageScreenState extends State<AiImageScreen> {
   final _placeName = TextEditingController();
   final _placeAddress = TextEditingController();
   final _placeUrl = TextEditingController();
+  // 배경음악 — null이면 없음 (bgm.dart 카탈로그의 트랙 id)
+  String? _bgm;
   final _description = TextEditingController();
   final _phrase = TextEditingController();
   DateTime? _eventAt;
@@ -465,7 +468,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
       }
 
       final result = await client.rpc(
-        'create_invitation_v4',
+        'create_invitation_v5',
         params: {
           'p_title': _title.text.trim(),
           'p_event_at': _eventAt!.toUtc().toIso8601String(),
@@ -485,6 +488,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
           'p_place_url': _normalizeUrl(_placeUrl.text.trim()),
           'p_place_image_enc_path': null,
           'p_response_pubkey': respKeyPair?.publicB64,
+          'p_bgm': _bgm,
         },
       );
 
@@ -968,6 +972,21 @@ class _AiImageScreenState extends State<AiImageScreen> {
           controller: _placeUrl,
           decoration: fieldDecoration('홈페이지 링크', hint: 'https://example.com'),
           keyboardType: TextInputType.url,
+        ),
+        const SizedBox(height: 14),
+        // 배경음악 — 선택 사항 (상세 화면에서 방문자가 재생)
+        DropdownButtonFormField<String>(
+          initialValue: _bgm,
+          decoration: fieldDecoration('배경음악 (선택)'),
+          items: [
+            const DropdownMenuItem<String>(
+              value: null,
+              child: Text('없음'),
+            ),
+            for (final t in bgmTracks)
+              DropdownMenuItem(value: t.id, child: Text('🎵 ${t.label}')),
+          ],
+          onChanged: (v) => setState(() => _bgm = v),
         ),
         const SizedBox(height: 14),
         // 💬 안내 메시지 — 만들기 탭과 동일 구성: 키워드 + AI 추천 인사말 + 입력란

@@ -11,6 +11,7 @@ import {
 } from "@/lib/watermark";
 import { buildWatermarkSvg } from "@/lib/watermark-svg";
 import { geocodePlace } from "@/lib/geocode";
+import { BGM_TRACKS } from "@/lib/bgm";
 
 export interface ActionResult {
   ok: boolean;
@@ -133,6 +134,7 @@ export async function createInvitation(formData: FormData): Promise<void> {
 
   // 응답 E2EE 공개키 — 클라이언트(resp-key-field)에서 생성, private는 기기 로컬만
   const responsePubkey = String(formData.get("response_pubkey") ?? "").trim();
+  const bgmId = String(formData.get("bgm") ?? "").trim();
 
   const placeName = String(formData.get("place_name") ?? "").trim() || null;
   const placeAddress =
@@ -153,6 +155,10 @@ export async function createInvitation(formData: FormData): Promise<void> {
     ...(responsePubkey ? { response_pubkey: responsePubkey } : {}),
     place_url: normalizeUrl(String(formData.get("place_url") ?? "")),
     capacity,
+    // 배경음악 — 카탈로그에 있는 트랙 id만 허용
+    ...(BGM_TRACKS.some((t) => t.id === bgmId)
+      ? { bgm: bgmId }
+      : {}),
   };
 
   let { data, error } = await supabase
@@ -176,6 +182,17 @@ export async function createInvitation(formData: FormData): Promise<void> {
   if (error?.message?.includes("response_pubkey")) {
     const { response_pubkey: _omit2, ...rest } = insertPayload;
     void _omit2;
+    ({ data, error } = await supabase
+      .from("invitation")
+      .insert(rest)
+      .select("id, admin_token, slug")
+      .single());
+  }
+
+  // BGM 마이그레이션 미적용 환경 폴백 — bgm 제외 재시도
+  if (error?.message?.includes("bgm")) {
+    const { bgm: _omit3, ...rest } = insertPayload;
+    void _omit3;
     ({ data, error } = await supabase
       .from("invitation")
       .insert(rest)

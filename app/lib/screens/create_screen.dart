@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../bgm.dart';
 import '../e2ee.dart';
 import '../image_crypto.dart';
 import '../resp_crypto.dart';
@@ -58,6 +59,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   String? _appliedExternalUrl;
   // 사진 공개 범위 설명 말풍선 표시 여부
   bool _showPrivacyInfo = false;
+  // 배경음악 — null이면 없음 (bgm.dart 카탈로그의 트랙 id)
+  String? _bgm;
 
   @override
   void initState() {
@@ -296,7 +299,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       }
 
       final result = await client.rpc(
-        'create_invitation_v4',
+        'create_invitation_v5',
         params: {
           'p_title': _title.text.trim(),
           'p_event_at': _eventAt!.toUtc().toIso8601String(),
@@ -316,6 +319,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           'p_place_url': _normalizeUrl(_placeUrl.text.trim()),
           'p_place_image_enc_path': imageEncPath,
           'p_response_pubkey': respKeyPair?.publicB64,
+          'p_bgm': _bgm,
         },
       );
 
@@ -357,6 +361,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         _imageBytes = null;
         _imagePrivate = true;
         _aiImageUrl = null;
+        _bgm = null;
         _dateError = false;
         _step = 0;
       });
@@ -938,6 +943,21 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     hint: 'https://example.com',
                   ),
                   keyboardType: TextInputType.url,
+                ),
+                const SizedBox(height: 14),
+                // 배경음악 — 선택 사항 (상세 페이지에서 방문자가 재생)
+                DropdownButtonFormField<String>(
+                  initialValue: _bgm,
+                  decoration: fieldDecoration('배경음악 (선택)'),
+                  items: [
+                    const DropdownMenuItem<String>(
+                      value: null,
+                      child: Text('없음'),
+                    ),
+                    for (final t in bgmTracks)
+                      DropdownMenuItem(value: t.id, child: Text('🎵 ${t.label}')),
+                  ],
+                  onChanged: (v) => setState(() => _bgm = v),
                 ),
                 const SizedBox(height: 14),
                     ],

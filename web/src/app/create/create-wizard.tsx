@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createInvitation } from "../actions";
 import { RespKeyField } from "./resp-key-field";
 import { PrivacyImageField } from "./privacy-image-field";
+import { BGM_TRACKS } from "@/lib/bgm";
 
 // 만들기 3단계 위저드 — 테마+사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
 // 비활성 단계는 hidden으로 숨기되 DOM에는 유지 — required 검증/폼 제출값 보존
@@ -448,6 +449,18 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <input id="place_address" name="place_address" className={input} placeholder="서울 강남구 ..." />
             <p className="mt-1 text-xs text-neutral-500">
               입력한 주소는 카카오지도와 자동링크 됩니다
+            </p>
+          </div>
+          <div>
+            <label className={label} htmlFor="bgm">배경음악 (선택)</label>
+            <select id="bgm" name="bgm" className={input} defaultValue="">
+              <option value="">없음</option>
+              {BGM_TRACKS.map((t) => (
+                <option key={t.id} value={t.id}>{t.label}</option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-neutral-500">
+              초대장 페이지에서 방문자가 재생할 수 있는 음악입니다
             </p>
           </div>
           {greetingSection()}
