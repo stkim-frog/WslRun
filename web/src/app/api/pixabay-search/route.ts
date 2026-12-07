@@ -1,12 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 
-// 빌드 타임 프리렌더 방지 — env/외부 API는 런타임에만 사용
-export const dynamic = "force-dynamic";
+// 빌드 타임 프리렌더 방지 — 핸들러에서 await connection()으로 런타임 전용 표시
 
 // Pixabay 이미지 검색 프록시 — API 키를 서버 env에만 두고 결과만 반환.
 // 사용: GET /api/pixabay-search?q=카페&per_page=24
 
 export async function GET(req: NextRequest) {
+  await connection();
   const q = req.nextUrl.searchParams.get("q")?.trim();
   if (!q) {
     return NextResponse.json({ error: "q 파라미터가 필요합니다" }, { status: 400 });

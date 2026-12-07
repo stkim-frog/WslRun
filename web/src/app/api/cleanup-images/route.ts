@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase";
 import { r2Delete, r2List, R2_PUBLIC_BASE } from "@/lib/r2";
 
-// 빌드 타임 프리렌더 방지 — env/외부 API는 런타임에만 사용
-export const dynamic = "force-dynamic";
+// 빌드 타임 프리렌더 방지 — 각 핸들러에서 await connection()으로 런타임 전용 표시
 
 // 고아 이미지 정리 — Vercel Cron이 매일 호출 (vercel.json crons)
 // invitation 테이블이 참조하지 않는 R2(wslrun-images) 객체를 삭제.
@@ -15,6 +14,7 @@ const KEEP_FILES = new Set(["og-default.png"]);
 const GRACE_MS = 24 * 60 * 60 * 1000;
 
 export async function GET(req: NextRequest) {
+  await connection();
   // Vercel Cron은 CRON_SECRET env가 있으면 Authorization: Bearer로 호출
   const secret = process.env.CRON_SECRET;
   if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) {

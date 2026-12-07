@@ -40,11 +40,21 @@ export async function r2Put(
   body: ArrayBuffer | Uint8Array | Blob | string,
   contentType: string,
 ): Promise<boolean> {
+  // R2 S3는 Content-Length 필수 — fetch가 자동 설정하지 않는 런타임 대응
+  const length =
+    typeof body === "string"
+      ? new TextEncoder().encode(body).length
+      : body instanceof Blob
+        ? body.size
+        : body.byteLength;
   const res = await r2().fetch(objectUrl(key), {
     method: "PUT",
     body: body as BodyInit,
-    headers: { "Content-Type": contentType },
+    headers: { "Content-Type": contentType, "Content-Length": String(length) },
   });
+  if (!res.ok) {
+    console.error("r2Put failed", key, res.status, (await res.text()).slice(0, 300));
+  }
   return res.ok;
 }
 

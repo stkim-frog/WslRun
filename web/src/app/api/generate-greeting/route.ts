@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 
-// 빌드 타임 프리렌더 방지 — env/외부 API는 런타임에만 사용
-export const dynamic = "force-dynamic";
+// 빌드 타임 프리렌더 방지 — 핸들러에서 await connection()으로 런타임 전용 표시
 
 // 1순위: Cloudflare Workers AI — 키: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN
 const CF_MODEL = "@cf/meta/llama-3.1-8b-instruct";
@@ -126,6 +125,7 @@ async function openRouterGreetings(prompt: string): Promise<string[] | null> {
 }
 
 export async function POST(req: NextRequest) {
+  await connection();
   const body = (await req.json().catch(() => null)) as {
     category?: string;
     style?: string;
