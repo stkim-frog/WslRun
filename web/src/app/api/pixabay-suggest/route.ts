@@ -7,12 +7,12 @@ import { connection, NextRequest, NextResponse } from "next/server";
 // 직접 만들기 화면에서 "수동 업로드보다 상단"의 추천 영역이 사용.
 // POST /api/pixabay-suggest {category, context} → {ok, query, photos:[{id,thumb,full}]}
 
-const CF_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const CF_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const OR_MODELS = [
   "nvidia/nemotron-3-ultra-550b-a55b:free",
   "google/gemma-4-31b-it:free",
   "google/gemma-4-26b-a4b-it:free",
-  "baidu/ernie-5.5-flash-preview:free",
+  "nvidia/nemotron-3.5-super-vl:free",
 ];
 
 const MAX_FIELD = 200;
@@ -73,7 +73,8 @@ async function openRouterText(prompt: string): Promise<string | null> {
         body: JSON.stringify({
           model,
           messages: [{ role: "user", content: prompt }],
-          max_tokens: 200,
+          // reasoning 계열 모델은 사고 토큰을 먼저 쓰므로 여유 있게 설정
+          max_tokens: 1200,
         }),
       });
       if (!res.ok) continue;

@@ -3,14 +3,14 @@ import { connection, NextRequest, NextResponse } from "next/server";
 // 빌드 타임 프리렌더 방지 — 핸들러에서 await connection()으로 런타임 전용 표시
 
 // 1순위: Cloudflare Workers AI — 키: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN
-const CF_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const CF_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 // 2순위(폴백): OpenRouter 무료 모델 — OPENROUTER_API_KEY (CF 실패/한도 초과 시)
 // 순서대로 시도, rate-limit/실패 시 다음 모델로 폴백
 const OR_MODELS = [
   "nvidia/nemotron-3-ultra-550b-a55b:free",
   "google/gemma-4-31b-it:free",
   "google/gemma-4-26b-a4b-it:free",
-  "baidu/ernie-5.5-flash-preview:free",
+  "nvidia/nemotron-3.5-super-vl:free",
 ];
 // reasoning 계열 무료 모델은 사고 과정 토큰을 쓰므로 여유 있게 설정
 const OR_MAX_TOKENS = 1500;
