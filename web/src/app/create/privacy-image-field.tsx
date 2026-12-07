@@ -24,7 +24,15 @@ export const PrivacyImageField = forwardRef<ImageFieldHandle, {
 
   return (
     <div>
-      <div className="mb-2 flex items-center gap-2">
+      {/* 사진 첨부 영역 — 비공개/공개는 이 업로드 사진에만 적용 */}
+      <ImageField
+        ref={ref}
+        className={className}
+        mode={mode}
+        onFileChange={onFileChange}
+      />
+
+      <div className="mt-3 mb-2 flex items-center gap-2">
         <div className="grid flex-1 grid-cols-2 gap-2">
           <button
             type="button"
@@ -67,7 +75,7 @@ export const PrivacyImageField = forwardRef<ImageFieldHandle, {
             🔒 비공개 (기본)
           </p>
           <p className="mt-1">
-            사진이 기기에서 암호화되어 전송·저장됩니다. 초대장 링크를 아는
+            직접 올린 사진이 기기에서 암호화되어 전송·저장됩니다. 초대장 링크를 아는
             참석자만 복호화해서 볼 수 있고, 카카오톡 링크 미리보기에는
             픽셀화+워터마크 또는 워터마크 중 선택한 별도 이미지가
             노출됩니다. 서버와 관리자도 원본을 볼 수 없습니다.
@@ -84,25 +92,19 @@ export const PrivacyImageField = forwardRef<ImageFieldHandle, {
             🌐 공개
           </p>
           <p className="mt-1">
-            사진이 워터마크가 적용된 공개 이미지로 업로드됩니다. 링크를
-            모르는 사람도 이미지 주소를 알면 볼 수 있고, 카카오톡 미리보기에도
-            실제 사진이 노출될 수 있습니다. 얼굴이나 계좌번호 등 민감한 정보가
-            담긴 사진은 비공개를 권장합니다.
+            직접 올린 사진이 워터마크가 적용된 공개 이미지로 업로드됩니다.
+            링크를 모르는 사람도 이미지 주소를 알면 볼 수 있고, 카카오톡
+            미리보기에도 실제 사진이 노출될 수 있습니다. 얼굴이나 계좌번호 등
+            민감한 정보가 담긴 사진은 비공개를 권장합니다.
           </p>
         </div>
       )}
 
-      <p className="mb-2 text-xs text-neutral-500">
+      <p className="text-xs text-neutral-500">
         {mode === "private"
-          ? "사진이 암호화되어 초대장 안에서만 보입니다. 카톡 미리보기는 워터마크 이미지입니다."
-          : "사진이 공개 이미지로 업로드됩니다. 누구나 볼 수 있습니다."}
+          ? "직접 올린 사진이 암호화되어 초대장 안에서만 보입니다. 카톡 미리보기는 워터마크 이미지입니다."
+          : "직접 올린 사진이 공개 이미지로 업로드됩니다. 누구나 볼 수 있습니다."}
       </p>
-      <ImageField
-        ref={ref}
-        className={className}
-        mode={mode}
-        onFileChange={onFileChange}
-      />
     </div>
   );
 });
