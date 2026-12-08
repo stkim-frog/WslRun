@@ -226,6 +226,25 @@ export default async function Home() {
         </div>
       </div>
 
+      {/* AI 이미지 풀 → /ai-pool */}
+      <Link
+        href="/ai-pool"
+        className="mt-3.5 flex items-center gap-3 rounded-[22px] border border-neutral-200 bg-white px-4 py-3.5 shadow-sm transition-transform active:scale-[0.98]"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-50 text-lg">
+          🖼️
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[14px] font-extrabold" style={{ color: INK }}>
+            AI 이미지 풀
+          </span>
+          <span className="mt-0.5 block truncate text-[11.5px] font-medium" style={{ color: SUB }}>
+            카테고리·화풍·스타일별 AI 생성 이미지 모아보기
+          </span>
+        </span>
+        <span className="ml-auto shrink-0 text-neutral-300">›</span>
+      </Link>
+
       {/* 테마별 샘플 초대장 갤러리 */}
       <SampleGallery samples={samples} />
 

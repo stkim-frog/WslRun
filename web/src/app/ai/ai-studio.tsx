@@ -6,6 +6,11 @@ import {
   generateResponseKeyPair,
 } from "@/lib/resp-crypto";
 import { suggestBgm } from "@/lib/bgm";
+import {
+  AI_CATEGORIES as CATEGORIES,
+  AI_IMAGE_STYLES as IMAGE_STYLES,
+  AI_STYLES as STYLES,
+} from "@/lib/ai-styles";
 import { BgmSelect } from "../bgm-select";
 import { createInvitation } from "../actions";
 
@@ -13,40 +18,7 @@ import { createInvitation } from "../actions";
 // Step1 모임 종류·화풍 선택 → Step2 AI 인사말·일시·정원·장소 입력 →
 // Step3 AI 시안 선택 → E2EE 초대장 생성. 생성 이미지는 R2 wslrun-images/ai/.
 
-const CATEGORIES = [
-  "🎄 크리스마스", "🍻 팀 회식", "🥂 연말 파티", "🎂 생일 축하", "🏃 동호회 모임",
-  "🍱 소풍/피크닉", "⛺ 캠핑", "🥾 등산/트레킹", "🎬 영화 감상", "🎲 보드게임",
-  "☕ 브런치/카페", "⚽ 운동/스포츠", "🎨 전시회/공연", "🏖️ 당일치기", "📚 독서모임",
-];
-
-const STYLES = [
-  { value: "warm", label: "따뜻한 일러스트" },
-  { value: "minimal", label: "미니멀 플랫" },
-  { value: "dreamy", label: "감성 수채화" },
-  { value: "modern", label: "모던 지오메트릭" },
-  { value: "festive", label: "화려한 축제" },
-  { value: "vintage", label: "빈티지 포스터" },
-  { value: "japanese", label: "일본풍 일러스트" },
-  { value: "oil", label: "유화풍" },
-  { value: "line", label: "라인 아트" },
-  { value: "cute", label: "귀여운 캐릭터" },
-  { value: "neon", label: "네온 사이버" },
-  { value: "clay", label: "클레이 공예" },
-  { value: "pixel", label: "픽셀 아트" },
-  { value: "sketch", label: "연필 스케치" },
-  { value: "pop", label: "팝아트" },
-  { value: "blueprint", label: "블루프린트" },
-  { value: "webtoon", label: "만화풍" },
-  { value: "render3d", label: "3D 일러스트" },
-  { value: "papercut", label: "페이퍼컷" },
-  { value: "chalk", label: "칠판 아트" },
-] as const;
-
-// 이미지 매체 선택 — 일러스트(기본) / 실사 사진
-const IMAGE_STYLES = [
-  { value: "illustration", label: "🎨 일러스트" },
-  { value: "photo", label: "📷 실사 사진" },
-] as const;
+// 카테고리/화풍/이미지 매체는 @/lib/ai-styles 공유 카탈로그 사용 (ai-pool과 공용)
 
 // 카테고리별 추천 화풍 — 추천 목록을 먼저 보여주고 전체 화풍도 선택 가능
 const RECOMMENDED: Record<string, string[]> = {

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../sample_gallery.dart';
 import '../theme.dart';
+import 'ai_pool_screen.dart';
 import 'privacy_screen.dart';
 
 /// 홈 화면 — 99.Template/11.홈화면 + 12.홈화면2 시안 기반 글래스 카드 디자인
@@ -139,6 +140,57 @@ class _HomeScreenState extends State<HomeScreen>
               const SizedBox(height: 14),
               // 테마별 샘플 초대장 갤러리 — 실사/AI 미리보기
               const SampleGallery(),
+              const SizedBox(height: 10),
+              // AI 이미지 풀 — 카테고리/화풍/스타일별 생성 이미지 모아보기
+              InkWell(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AiPoolScreen()),
+                ),
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: kLine),
+                  ),
+                  child: const Row(
+                    children: [
+                      Text('🖼️', style: TextStyle(fontSize: 22)),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'AI 이미지 풀',
+                              style: TextStyle(
+                                color: kInk,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              '카테고리·화풍·스타일별 AI 생성 이미지 모아보기',
+                              style: TextStyle(
+                                color: kSubText,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: kSubText, size: 22),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 18),
               _buildSecurityGlassBanner(),
               const SizedBox(height: 18),
