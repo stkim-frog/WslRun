@@ -116,6 +116,47 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   bool _submitting = false;
   String? _message;
+
+  /// 첨부된 이미지 유무 — 업로드 사진/AI 갤러리/Pixabay 추천 중 하나
+  bool get _hasImage =>
+      _image != null || _aiImageUrl != null || _pixabayImageUrl != null;
+
+  /// 만들기 버튼 — 사진/일러스트가 없으면 확인 팝업 후 제출
+  void _onCreate() {
+    if (_hasImage) {
+      _submit();
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: kCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          '사진/일러스트 없음',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          '사진 또는 일러스트 없이 만들면 카카오톡으로 공유할 때 기본 이미지가 함께 전송됩니다.\n\n사진 첨부 없이 만들겠습니까?',
+          style: TextStyle(fontSize: 13, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            style: primaryButtonStyle(),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _submit();
+            },
+            child: const Text('사진 없이 만들기'),
+          ),
+        ],
+      ),
+    );
+  }
   // 단계 — 0: 테마+사진 / 1: 정보 입력 / 2: 확인
   int _step = 0;
 
@@ -1434,7 +1475,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         flex: 2,
                         child: FilledButton(
                           style: primaryButtonStyle(),
-                          onPressed: _submitting ? null : _submit,
+                          onPressed: _submitting ? null : _onCreate,
                           child: Text(
                             _submitting ? '생성 중...' : '만들기',
                           ),
