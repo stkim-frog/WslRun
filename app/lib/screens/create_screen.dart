@@ -1096,15 +1096,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           color: kText,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        '✨ AI 사진 추천',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: kText,
-                        ),
-                      ),
                       const SizedBox(height: 8),
                       TextField(
                         controller: _photoContext,

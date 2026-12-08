@@ -389,14 +389,11 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <p className="mb-1 text-[13px] font-bold text-neutral-600 dark:text-neutral-300">
               🤖 조금 기다리면 AI가 사진을 추천해요
             </p>
-            <p className="mb-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-300">
-              ✨ AI 사진 추천
-              {suggestQuery && (
-                <span className="ml-1 font-normal text-neutral-400">
-                  “{suggestQuery}”
-                </span>
-              )}
-            </p>
+            {suggestQuery && (
+              <p className="mb-1.5 text-xs font-normal text-neutral-400">
+                “{suggestQuery}”
+              </p>
+            )}
             <input
               value={photoContext}
               onChange={(e) => setPhotoContext(e.target.value)}
