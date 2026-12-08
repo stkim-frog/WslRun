@@ -42,6 +42,12 @@ const STYLES = [
   { value: "chalk", label: "칠판 아트" },
 ] as const;
 
+// 이미지 매체 선택 — 일러스트(기본) / 실사 사진
+const IMAGE_STYLES = [
+  { value: "illustration", label: "🎨 일러스트" },
+  { value: "photo", label: "📷 실사 사진" },
+] as const;
+
 // 카테고리별 추천 화풍 — 추천 목록을 먼저 보여주고 전체 화풍도 선택 가능
 const RECOMMENDED: Record<string, string[]> = {
   "🎄 크리스마스": ["festive", "vintage", "pop"],
@@ -160,6 +166,7 @@ export function AiStudio() {
   const [step, setStep] = useState(0);
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [style, setStyle] = useState<string>("warm");
+  const [imageStyle, setImageStyle] = useState<string>("illustration");
   const [phrase, setPhrase] = useState("");
   const [greetingIndex, setGreetingIndex] = useState(0);
   const [showAllStyles, setShowAllStyles] = useState(false);
@@ -202,8 +209,8 @@ export function AiStudio() {
   const descTouched = useRef(false);
 
   useEffect(() => {
-    previewKeyRef.current = `${category}|${style}`;
-  }, [category, style]);
+    previewKeyRef.current = `${category}|${style}|${imageStyle}`;
+  }, [category, style, imageStyle]);
   useEffect(() => {
     descRef.current = description;
   }, [description]);
@@ -300,6 +307,7 @@ export function AiStudio() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           theme: style,
+          imageStyle,
           phrase: phraseParts.slice(0, 100),
           title: title.trim().slice(0, 60),
           category: cat,
@@ -378,7 +386,7 @@ export function AiStudio() {
 
   // 테마+화풍에 맞는 AI 일러스트 미리보기 — 버튼 클릭 시에만 생성, 조합별 캐시
   function generatePreview(force = false) {
-    const key = `${category}|${style}`;
+    const key = `${category}|${style}|${imageStyle}`;
     const cached = previewImages.current[key];
     if (!force && cached) {
       setPreviewImage(cached);
@@ -392,6 +400,7 @@ export function AiStudio() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         theme: style,
+        imageStyle,
         phrase: cat.slice(0, 100),
         category: cat,
         fresh: force,
@@ -418,7 +427,7 @@ export function AiStudio() {
         onClick={() => {
           setStyle(value);
           // 화풍 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
-          setPreviewImage(previewImages.current[`${category}|${value}`] ?? null);
+          setPreviewImage(previewImages.current[`${category}|${value}|${imageStyle}`] ?? null);
         }}
         className={`shrink-0 whitespace-nowrap rounded-md border px-2 py-1.5 text-xs ${
           isSelected
@@ -477,7 +486,7 @@ export function AiStudio() {
                     onClick={() => {
                       setCategory(cat);
                       // 테마 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
-                      setPreviewImage(previewImages.current[`${cat}|${style}`] ?? null);
+                      setPreviewImage(previewImages.current[`${cat}|${style}|${imageStyle}`] ?? null);
                     }}
                     className={`block w-24 shrink-0 truncate rounded-full px-1 py-1 text-center text-xs font-bold ${
                       category === cat
@@ -521,6 +530,31 @@ export function AiStudio() {
               {STYLES.map((s) => styleButton(s.value, s.label))}
             </div>
           )}
+          {/* 이미지 매체 — 일러스트 / 실사 사진 */}
+          <p className="mb-1.5 mt-3 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+            🖼️ 이미지 스타일
+          </p>
+          <div className="mb-1 flex gap-2">
+            {IMAGE_STYLES.map((s) => (
+              <button
+                key={s.value}
+                type="button"
+                onClick={() => {
+                  setImageStyle(s.value);
+                  setPreviewImage(
+                    previewImages.current[`${category}|${style}|${s.value}`] ?? null,
+                  );
+                }}
+                className={`shrink-0 whitespace-nowrap rounded-md border px-3 py-1.5 text-xs ${
+                  imageStyle === s.value
+                    ? "border-yellow-500 bg-yellow-50 font-bold text-neutral-900 dark:bg-yellow-950/40 dark:text-neutral-100"
+                    : "border-neutral-200 text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
           <input
             value={phrase}
             onChange={(e) => setPhrase(e.target.value)}
@@ -535,18 +569,18 @@ export function AiStudio() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewImage}
-                alt="AI 일러스트 미리보기"
+                alt="AI 이미지 미리보기"
                 className="mt-3 h-40 w-full rounded-lg object-cover"
               />
               <p className="mt-1 text-xs text-neutral-400">
-                ✨ 테마+화풍에 맞게 AI가 생성한 일러스트입니다. 실제 초대장
+                ✨ 테마+화풍에 맞게 AI가 생성한 이미지입니다. 실제 초대장
                 시안은 다음 단계에서 만듭니다.
               </p>
             </>
           )}
           {!previewImage && previewLoading && (
             <div className="mt-3 flex h-40 w-full items-center justify-center rounded-lg border border-neutral-200 text-xs text-neutral-400 dark:border-neutral-800">
-              AI 일러스트 생성 중…
+              AI 이미지 생성 중…
             </div>
           )}
           <button
@@ -557,10 +591,10 @@ export function AiStudio() {
           >
             <span>✨</span>
             {previewLoading
-              ? "AI 일러스트 생성 중…"
+              ? "AI 이미지 생성 중…"
               : previewImage
-                ? "AI 일러스트 다시 생성"
-                : "AI 일러스트 미리보기"}
+                ? "AI 이미지 다시 생성"
+                : "AI 이미지 미리보기"}
           </button>
         </div>
       )}

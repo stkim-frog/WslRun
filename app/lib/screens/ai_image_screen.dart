@@ -242,7 +242,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   /// 테마+화풍에 맞는 AI 일러스트 미리보기 생성 — /api/generate-image
   /// 버튼 클릭 시에만 호출, 조합별 세션 캐시. [force]면 캐시 무시하고 재생성
   Future<void> _loadPreviewImage({bool force = false}) async {
-    final key = '$_category|$_style';
+    final key = '$_category|$_style|$_imageStyle';
     final cached = _previewImages[key];
     if (!force && cached != null) {
       setState(() => _previewImageUrl = cached);
@@ -262,6 +262,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
       req.write(
         jsonEncode({
           'theme': _style,
+          'imageStyle': _imageStyle,
           'phrase': cat,
           'category': cat,
           'fresh': force,
@@ -278,7 +279,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
       if (data['ok'] == true && data['url'] is String) {
         final url = data['url'] as String;
         _previewImages[key] = url;
-        if ('$_category|$_style' == key) {
+        if ('$_category|$_style|$_imageStyle' == key) {
           setState(() => _previewImageUrl = url);
         }
       }
@@ -292,6 +293,8 @@ class _AiImageScreenState extends State<AiImageScreen> {
   int _step = 0;
   String _category = _categories.first;
   String _style = 'warm';
+  // 이미지 매체 — illustration(기본) / photo(실사 사진)
+  String _imageStyle = 'illustration';
   int _greetingIndex = 0;
   bool _showAllStyles = false;
   List<String> _aiGreetings = [];
@@ -394,6 +397,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
       req.write(
         jsonEncode({
           'theme': _style,
+          'imageStyle': _imageStyle,
           'phrase': phraseParts,
           'title': _title.text.trim(),
           'category': cat,
@@ -664,6 +668,43 @@ class _AiImageScreenState extends State<AiImageScreen> {
     );
   }
 
+  /// 이미지 매체 선택 칩 — 일러스트/실사 사진
+  Widget _imageStyleChip(String value, String label) {
+    final selected = _imageStyle == value;
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _imageStyle = value;
+            // 매체 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
+            _previewImageUrl = _previewImages['$_category|$_style|$value'];
+          });
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? kYellow.withValues(alpha: 0.18) : kBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? kYellowDark : kLine,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+              color: selected ? kInk : kText,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// 화풍 선택 카드 — 추천 여부와 무관하게 탭하면 _style 변경
   Widget _styleCard(String key, {bool star = false}) {
     final selected = _style == key;
@@ -672,7 +713,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
         setState(() {
           _style = key;
           // 화풍 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
-          _previewImageUrl = _previewImages['$_category|$key'];
+          _previewImageUrl = _previewImages['$_category|$key|$_imageStyle'];
         });
         _scheduleGreetings();
       },
@@ -735,7 +776,8 @@ class _AiImageScreenState extends State<AiImageScreen> {
                     setState(() {
                       _category = cat;
                       // 테마 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
-                      _previewImageUrl = _previewImages['$cat|$_style'];
+                      _previewImageUrl =
+                          _previewImages['$cat|$_style|$_imageStyle'];
                     });
                     _scheduleGreetings();
                   },
@@ -826,6 +868,20 @@ class _AiImageScreenState extends State<AiImageScreen> {
             },
           ),
         ],
+        const SizedBox(height: 18),
+        // 이미지 매체 — 일러스트 / 실사 사진
+        const Text(
+          '🖼️ 이미지 스타일',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _imageStyleChip('illustration', '🎨 일러스트'),
+            const SizedBox(width: 8),
+            _imageStyleChip('photo', '📷 실사 사진'),
+          ],
+        ),
         const SizedBox(height: 24),
         TextField(
           controller: _phrase,
@@ -854,7 +910,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            '✨ 테마+화풍에 맞게 AI가 생성한 일러스트입니다. 실제 초대장 시안은 다음 단계에서 만듭니다.',
+            '✨ 테마+화풍에 맞게 AI가 생성한 이미지입니다. 실제 초대장 시안은 다음 단계에서 만듭니다.',
             style: TextStyle(color: kSubText, fontSize: 12),
           ),
           const SizedBox(height: 10),
@@ -879,7 +935,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    'AI 일러스트 생성 중',
+                    'AI 이미지 생성 중',
                     style: TextStyle(color: kSubText, fontSize: 12),
                   ),
                 ],
@@ -895,10 +951,10 @@ class _AiImageScreenState extends State<AiImageScreen> {
           icon: const Icon(Icons.auto_awesome, color: kSubText, size: 18),
           label: Text(
             _previewLoading
-                ? 'AI 일러스트 생성 중…'
+                ? 'AI 이미지 생성 중…'
                 : _previewImageUrl != null
-                ? 'AI 일러스트 다시 생성'
-                : 'AI 일러스트 미리보기',
+                ? 'AI 이미지 다시 생성'
+                : 'AI 이미지 미리보기',
             style: const TextStyle(color: kText, fontSize: 15),
           ),
           style: OutlinedButton.styleFrom(

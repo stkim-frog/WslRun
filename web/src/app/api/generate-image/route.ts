@@ -53,6 +53,31 @@ const THEMES: Record<string, string> = {
   chalk: "chalkboard chalk art illustration, hand-drawn chalk strokes on dark green-black board",
 };
 
+// imageStyle=photo 선택 시 사용하는 실사 사진용 디스크립터.
+// THEMES와 동일 키 — 화풍(분위기)은 유지하되 매체만 실사 사진으로 전환.
+const PHOTO_THEMES: Record<string, string> = {
+  warm: "warm candid photograph of friends at a cozy offline gathering, golden hour light, natural skin texture",
+  minimal: "clean minimal photograph of a small meetup scene, soft daylight, uncluttered composition",
+  festive: "vibrant festive party photograph with confetti, balloons and warm string lights",
+  dreamy: "dreamy soft-focus photograph of an emotional gathering, gentle golden light, shallow depth of field",
+  modern: "modern stylish photograph of a meetup, bold colors, fresh aesthetic",
+  vintage: "retro vintage film photograph, muted warm tones, subtle grain texture",
+  japanese: "japanese street-style photograph, soft natural light, clean composition",
+  oil: "richly detailed photograph with warm painterly light, textured surfaces",
+  line: "minimalist photograph with strong simple composition and soft shadows",
+  cute: "cute playful photograph of a fun gathering, bright cheerful colors",
+  neon: "neon-lit night photograph with glowing signs, cinematic urban mood",
+  clay: "warm photograph of handmade clay crafts on a table, soft studio light",
+  pixel: "playful photograph of colorful retro toys and games on a table",
+  sketch: "black and white documentary photograph, candid street-style moment",
+  pop: "bold colorful photograph with high contrast and graphic composition",
+  blueprint: "photograph of an industrial loft venue with exposed brick and pipes",
+  webtoon: "vibrant photograph of a lively korean hangout scene, bold colors",
+  render3d: "sleek modern photograph with soft studio lighting and glossy surfaces",
+  papercut: "warm photograph of a handmade paper-craft themed gathering",
+  chalk: "cozy photograph of a cafe corner with a handwritten chalkboard menu",
+};
+
 // FLUX는 한글을 거의 이해하지 못하므로 한글 키워드를 영어 장면 힌트로 변환.
 // 앞쪽(구체적 음식/장소)이 먼저 매칭되도록 정렬 — '삼겹살'이 '고기'보다 우선.
 const KO_EN_HINTS: [string, string][] = [
@@ -633,6 +658,7 @@ export async function POST(req: NextRequest) {
     category?: string;
     fresh?: boolean;
     exclude?: unknown;
+    imageStyle?: string;
   } | null;
 
   const theme = typeof body?.theme === "string" ? body.theme : "";
@@ -640,6 +666,10 @@ export async function POST(req: NextRequest) {
   if (!themeDesc) {
     return NextResponse.json({ ok: false, reason: "invalid" });
   }
+  // 이미지 매체 — "photo"면 실사 사진 디스크립터, 기본은 일러스트
+  const imageStyle = body?.imageStyle === "photo" ? "photo" : "illustration";
+  const mediaDesc =
+    imageStyle === "photo" ? (PHOTO_THEMES[theme] ?? themeDesc) : themeDesc;
 
   const phrase = (typeof body?.phrase === "string" ? body.phrase : "")
     .trim()
@@ -659,8 +689,12 @@ export async function POST(req: NextRequest) {
   const scene = hints.join(", ");
   // schnell은 ~256 토큰 제한 + negative prompt 미지원 → 텍스트 금지 문구를
   // 앞쪽에 배치해 잘리지 않게 하고, title(한글)은 문자 렌더링 유발로 제외
+  const noText =
+    "absolutely no text, no letters, no words, no characters, no Chinese characters, no Korean writing, no typography, no signage, no watermark";
   const prompt = [
-    `${themeDesc} for an offline meetup invitation, vertical portrait composition, absolutely no text, no letters, no words, no characters, no Chinese characters, no Korean writing, no typography, no signage, no watermark`,
+    imageStyle === "photo"
+      ? `${mediaDesc} for an offline meetup invitation, vertical portrait composition, photorealistic real-life photo, natural lighting, ${noText}`
+      : `${mediaDesc} for an offline meetup invitation, vertical portrait composition, ${noText}`,
     scene ? `Scene: ${scene}.` : "",
   ]
     .filter(Boolean)
@@ -668,7 +702,7 @@ export async function POST(req: NextRequest) {
 
   const supabase = createServiceClient();
   const publicUrl = (path: string) => r2PublicUrl(path);
-  const bucket = `${category}|${theme}`;
+  const bucket = `${category}|${theme}|${imageStyle}`;
   const sig = `${bucket}::${[...hints].sort().join("|")}`;
 
   try {
