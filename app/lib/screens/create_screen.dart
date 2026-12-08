@@ -1089,6 +1089,15 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
+                        '🤖 조금 기다리면 AI가 사진을 추천해요',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: kSubText,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
                         '✨ AI 사진 추천',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
