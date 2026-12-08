@@ -386,7 +386,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           )}
           {/* AI 사진 추천 — 테마+분위기 기반 Pixabay 후보 (수동 업로드보다 상단) */}
           <div className="rounded-lg border border-yellow-200 bg-yellow-50/60 p-3 dark:border-yellow-900 dark:bg-yellow-950/30">
-            <p className="mb-1 text-[11px] font-semibold text-neutral-400 dark:text-neutral-500">
+            <p className="mb-1 text-[13px] font-bold text-neutral-600 dark:text-neutral-300">
               🤖 조금 기다리면 AI가 사진을 추천해요
             </p>
             <p className="mb-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-300">
