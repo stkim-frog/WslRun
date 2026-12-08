@@ -9,7 +9,7 @@ import 'theme.dart';
 import 'util.dart';
 
 /// 홈 화면 "테마별 미리보기" 샘플 갤러리 — web SampleGallery 대응.
-/// 카테고리 칩(전체+15종) + 실사 사진 줄 + AI 일러스트 줄 (각각 가로 스크롤).
+/// 카테고리 칩(전체+15종) + 실사 사진 줄 + AI 일러스트 줄 + AI 실사사진 줄 (각각 가로 스크롤).
 /// 카드 탭 → 실제 상세 화면. 샘플 데이터가 없거나 조회 실패 시 섹션 숨김.
 class SampleGallery extends StatefulWidget {
   const SampleGallery({super.key});
@@ -76,8 +76,11 @@ class _SampleGalleryState extends State<SampleGallery> {
   Widget build(BuildContext context) {
     final photos = _visibleRefs('photo');
     final ais = _visibleRefs('ai');
+    final aiPhotos = _visibleRefs('ai-photo');
     // 표시할 샘플이 하나도 없으면 섹션 숨김
-    if (photos.isEmpty && ais.isEmpty) return const SizedBox.shrink();
+    if (photos.isEmpty && ais.isEmpty && aiPhotos.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,6 +164,19 @@ class _SampleGalleryState extends State<SampleGallery> {
           const SizedBox(height: 6),
           _SampleRow(refs: ais, rows: _rows),
         ],
+        if (aiPhotos.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const Text(
+            '📷 AI 실사사진',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: kSubText,
+            ),
+          ),
+          const SizedBox(height: 6),
+          _SampleRow(refs: aiPhotos, rows: _rows),
+        ],
         const SizedBox(height: 8),
         const Text(
           '🎵 배경음악도 분위기에 맞춰 AI가 추천해줘요',
@@ -216,9 +232,12 @@ class _SampleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAi = ref.kind == 'ai';
     final imageUrl = row['place_image_url'] as String? ?? '';
-    final badge = isAi ? 'AI가 그려주는 감성 초대장' : '✍️ 직접 만든 당신만의 초대장';
+    final badge = switch (ref.kind) {
+      'ai' => 'AI가 그려주는 감성 초대장',
+      'ai-photo' => 'AI가 찍어주는 실사 초대장',
+      _ => '✍️ 직접 만든 당신만의 초대장',
+    };
 
     return GestureDetector(
       onTap: () => Navigator.of(context).push(

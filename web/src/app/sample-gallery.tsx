@@ -6,11 +6,11 @@ import { bgmTracksByGenre, bgmUrl } from "@/lib/bgm";
 
 // 홈 화면 "테마별 미리보기" — 샘플 초대장 카드 가로 갤러리.
 // page.tsx(서버)에서 invitation 데이터를 조회해 samples prop으로 전달.
-// 레이아웃: 카테고리 칩(전체+15종) + 실사 사진 줄 + AI 일러스트 줄 (각각 가로 스크롤)
+// 레이아웃: 카테고리 칩(전체+15종) + 실사 사진 줄 + AI 일러스트 줄 + AI 실사사진 줄 (각각 가로 스크롤)
 export interface SampleCard {
   slug: string;
   category: string;
-  kind: "photo" | "ai";
+  kind: "photo" | "ai" | "ai-photo";
   title: string;
   eventAt: string;
   placeName: string | null;
@@ -20,11 +20,13 @@ export interface SampleCard {
 const KIND_BADGE: Record<string, string> = {
   photo: "✍️ 직접 만든 당신만의 초대장",
   ai: "AI가 그려주는 감성 초대장",
+  "ai-photo": "AI가 찍어주는 실사 초대장",
 };
 
 const ROW_LABEL: Record<string, string> = {
   photo: "📷 실사 사진",
   ai: "🎨 AI 일러스트",
+  "ai-photo": "📷 AI 실사사진",
 };
 
 const ALL = "전체";
@@ -102,6 +104,7 @@ export function SampleGallery({ samples }: { samples: SampleCard[] }) {
     );
   const photos = filter("photo");
   const ais = filter("ai");
+  const aiPhotos = filter("ai-photo");
 
   if (samples.length === 0) return null;
 
@@ -183,6 +186,7 @@ export function SampleGallery({ samples }: { samples: SampleCard[] }) {
 
       {renderRow("photo", photos)}
       {renderRow("ai", ais)}
+      {renderRow("ai-photo", aiPhotos)}
 
       <p className="mt-2 text-[11.5px] font-bold text-neutral-500 dark:text-neutral-400">
         🎵 배경음악도 분위기에 맞춰 AI가 추천해줘요

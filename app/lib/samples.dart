@@ -1,13 +1,13 @@
 /// 홈 화면 "테마별 미리보기" 샘플 초대장 매핑.
 /// web/src/lib/samples.ts와 동기화 — /api/seed-samples(Pixabay 실사) +
 /// /api/seed-ai-samples(AI 일러스트)가 생성한 invitation.slug.
-/// kind: "photo"=Pixabay 실사, "ai"=AI 일러스트
+/// kind: "photo"=Pixabay 실사, "ai"=AI 일러스트, "ai-photo"=AI 실사사진
 class SampleRef {
   const SampleRef(this.category, this.slug, this.kind);
 
   final String category;
   final String slug;
-  final String kind; // 'photo' | 'ai'
+  final String kind; // 'photo' | 'ai' | 'ai-photo'
 }
 
 const kSampleInvitations = <SampleRef>[

@@ -1,11 +1,11 @@
 // 홈 화면 "테마별 미리보기" 샘플 초대장 매핑.
 // /api/seed-samples(Pixabay 실사) + /api/seed-ai-samples(AI 일러스트)가
 // 생성한 invitation.slug ↔ 카테고리 연결.
-// kind: "photo"=Pixabay 실사, "ai"=AI 일러스트
+// kind: "photo"=Pixabay 실사, "ai"=AI 일러스트, "ai-photo"=AI 실사사진
 export interface SampleRef {
   category: string;
   slug: string;
-  kind: "photo" | "ai";
+  kind: "photo" | "ai" | "ai-photo";
 }
 
 export const SAMPLE_INVITATIONS: SampleRef[] = [
