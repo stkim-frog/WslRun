@@ -1,6 +1,10 @@
 import { connection, NextRequest, NextResponse } from "next/server";
+import { createServiceClient } from "@/lib/supabase";
+import { r2Put, r2PublicUrl } from "@/lib/r2";
 
 // 빌드 타임 프리렌더 방지 — 핸들러에서 await connection()으로 런타임 전용 표시
+
+export const maxDuration = 60;
 
 // AI 사진 추천 — 모임 테마+분위기(context)를 LLM이 Pixabay 검색용
 // 영어 키워드로 변환한 뒤 Pixabay API를 호출해 후보 사진을 반환.
@@ -16,6 +20,140 @@ const OR_MODELS = [
 ];
 
 const MAX_FIELD = 200;
+
+// ── Pixabay 사진 풀 ──────────────────────────────────────────────
+// 추천에 사용된 Pixabay 사진을 R2 `pixabay-pool/`에 저장하고
+// 인덱스(api-usage/pixabay-image-index.json)로 관리한다.
+// Pixabay API/CDN 장애 시 저장된 풀 이미지를 대신 반환하고,
+// cleanup-images는 인덱스 등록 경로를 참조로 보호해 삭제하지 않는다.
+const USAGE_BUCKET = "api-usage";
+const POOL_INDEX_PATH = "pixabay-image-index.json";
+const POOL_PREFIX = "pixabay-pool/";
+const MAX_POOL = 400;
+const POOL_MAX_DIM = 1280;
+const STORE_TIMEOUT_MS = 15_000;
+
+type PoolEntry = {
+  id: number;
+  thumb: string;
+  full: string;
+  path: string;
+  category: string;
+  query: string;
+  created: number;
+  uses: number;
+};
+type PoolIndex = Record<string, PoolEntry>;
+
+async function loadPoolIndex(): Promise<PoolIndex> {
+  try {
+    const supabase = createServiceClient();
+    const { data, error } = await supabase.storage
+      .from(USAGE_BUCKET)
+      .download(POOL_INDEX_PATH);
+    if (error || !data) return {};
+    const parsed = JSON.parse(await data.text()) as PoolIndex;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+async function savePoolIndex(index: PoolIndex): Promise<void> {
+  try {
+    const supabase = createServiceClient();
+    await supabase.storage.from(USAGE_BUCKET).upload(
+      POOL_INDEX_PATH,
+      JSON.stringify(index),
+      { contentType: "application/json", upsert: true },
+    );
+  } catch {
+    // 인덱스 저장 실패는 치명적이지 않음
+  }
+}
+
+// 풀 상한 초과 시 오래된 항목을 인덱스에서 제거 — 파일은 참조가
+// 끊기므로 cleanup-images cron이 고아로 정리한다.
+function evictPool(index: PoolIndex): void {
+  const keys = Object.keys(index);
+  if (keys.length <= MAX_POOL) return;
+  keys
+    .sort((a, b) => index[a].created - index[b].created)
+    .slice(0, keys.length - MAX_POOL)
+    .forEach((k) => delete index[k]);
+}
+
+// Pixabay hit 1건 → R2 풀 이미지 확보. 저장 성공 시 R2 URL,
+// 실패/미저장 시 원본 Pixabay URL로 폴백.
+async function ensurePoolPhoto(
+  hit: { id: number; previewURL: string; largeImageURL: string },
+  category: string,
+  query: string,
+  index: PoolIndex,
+): Promise<{ id: number; thumb: string; full: string }> {
+  const key = String(hit.id);
+  const existing = index[key];
+  if (existing) {
+    existing.uses += 1;
+    return { id: hit.id, thumb: existing.thumb, full: existing.full };
+  }
+  try {
+    const res = await fetch(hit.largeImageURL, {
+      signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`fetch ${res.status}`);
+    const raw = Buffer.from(await res.arrayBuffer());
+    const sharp = (await import("sharp")).default;
+    const processed = await sharp(raw)
+      .rotate()
+      .resize({
+        width: POOL_MAX_DIM,
+        height: POOL_MAX_DIM,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 80, mozjpeg: true })
+      .toBuffer();
+    const path = `${POOL_PREFIX}${hit.id}.jpg`;
+    const ok = await r2Put(path, processed, "image/jpeg");
+    if (!ok) throw new Error("r2 upload failed");
+    const url = r2PublicUrl(path);
+    index[key] = {
+      id: hit.id,
+      thumb: url,
+      full: url,
+      path,
+      category,
+      query,
+      created: Date.now(),
+      uses: 1,
+    };
+    return { id: hit.id, thumb: url, full: url };
+  } catch {
+    return { id: hit.id, thumb: hit.previewURL, full: hit.largeImageURL };
+  }
+}
+
+// Pixabay 장애 시 — 저장된 풀에서 카테고리 일치 우선, 최대 8장 반환
+function poolFallbackPhotos(
+  index: PoolIndex,
+  category: string,
+): { id: number; thumb: string; full: string }[] {
+  const entries = Object.values(index);
+  const sameCat = entries.filter((e) => e.category === category);
+  const pool = sameCat.length > 0 ? sameCat : entries;
+  // 최신순 정렬 후 셔플해 다양성 확보
+  const sorted = pool.sort((a, b) => b.created - a.created);
+  for (let i = sorted.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
+  }
+  return sorted.slice(0, 8).map((e) => ({
+    id: e.id,
+    thumb: e.thumb,
+    full: e.full,
+  }));
+}
 
 // LLM 텍스트 생성 — CF Workers AI → OpenRouter 폴백 (generate-greeting과 동일 체인)
 async function cfText(prompt: string): Promise<string | null> {
@@ -156,7 +294,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, reason: "llm" });
   }
 
-  // 2) Pixabay 검색 — 사진만, 안전검색, 상위 8장 반환
+  // 2) 저장된 풀 로드 — 추천 hit을 R2에 저장하고, Pixabay 장애 시 폴백으로 사용
+  const poolIndex = await loadPoolIndex();
+  const poolFallback = () => {
+    const photos = poolFallbackPhotos(poolIndex, category);
+    if (photos.length === 0) {
+      return NextResponse.json({ ok: false, reason: "pixabay" });
+    }
+    return NextResponse.json({
+      ok: true,
+      query: "저장된 사진",
+      photos,
+      fallback: true,
+    });
+  };
+
+  // 3) Pixabay 검색 — 사진만, 안전검색, 상위 8장 반환
   try {
     const url =
       "https://pixabay.com/api/" +
@@ -164,7 +317,7 @@ export async function POST(req: NextRequest) {
       "&image_type=photo&safesearch=true&per_page=12";
     const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) {
-      return NextResponse.json({ ok: false, reason: "pixabay" });
+      return poolFallback();
     }
     const data = (await res.json()) as {
       hits?: {
@@ -173,15 +326,15 @@ export async function POST(req: NextRequest) {
         largeImageURL: string;
       }[];
     };
-    const photos = (data.hits ?? [])
-      .slice(0, 8)
-      .map((h) => ({
-        id: h.id,
-        thumb: h.previewURL,
-        full: h.largeImageURL,
-      }));
+    const hits = (data.hits ?? []).slice(0, 8);
+    // 각 hit을 R2 풀에 저장(또는 기존 항목 재사용) — 병렬 처리
+    const photos = await Promise.all(
+      hits.map((h) => ensurePoolPhoto(h, category, query, poolIndex)),
+    );
+    evictPool(poolIndex);
+    await savePoolIndex(poolIndex);
     return NextResponse.json({ ok: true, query, photos });
   } catch {
-    return NextResponse.json({ ok: false, reason: "pixabay" });
+    return poolFallback();
   }
 }

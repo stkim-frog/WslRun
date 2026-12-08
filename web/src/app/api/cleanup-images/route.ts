@@ -12,13 +12,15 @@ import { r2Delete, r2List, R2_PUBLIC_BASE } from "@/lib/r2";
 // AI 이미지 풀(유료 포함)은 ai-image-index.json 등록 경로를 참조로 간주해
 // 초대장 삭제 후에도 보존 — 인덱스는 재사용 자산 풀이며, 미보호 시
 // 초대장 전량 삭제 시 유료 이미지까지 소실되고 캐시가 dead URL을 반환한다.
+// Pixabay 추천 풀(pixabay-image-index.json)도 동일하게 보호 —
+// Pixabay 장애 시 폴백용으로 보관된 이미지이므로 삭제하지 않는다.
 
 const KEEP_FILES = new Set(["og-default.png"]);
 const GRACE_MS = 24 * 60 * 60 * 1000;
 // generate-image/route.ts의 USAGE_BUCKET/IMAGE_INDEX_PATH와 동일 값 —
 // route 파일 간 import 대신 상수 중복 (Next.js route export 제약 회피).
-const AI_INDEX_BUCKET = "api-usage";
-const AI_INDEX_PATH = "ai-image-index.json";
+const USAGE_BUCKET = "api-usage";
+const INDEX_PATHS = ["ai-image-index.json", "pixabay-image-index.json"];
 
 export async function GET(req: NextRequest) {
   await connection();
@@ -53,27 +55,30 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // 1-2) AI 이미지 풀 보호 — ai-image-index.json의 등록 경로를 참조로 추가.
-  // 인덱스에 있는 이미지는 generate-image가 재사용하는 자산 풀(유료 paid
-  // 포함)이므로 초대장 참조가 없어도 삭제하지 않는다. 인덱스에서 밀려난
-  // 항목만 고아 정리 대상이 된다. 인덱스 로드 실패 시 보호 없이 진행.
-  try {
-    const { data: indexFile } = await supabase.storage
-      .from(AI_INDEX_BUCKET)
-      .download(AI_INDEX_PATH);
-    if (indexFile) {
-      const index = JSON.parse(await indexFile.text()) as Record<
-        string,
-        { path?: unknown }
-      >;
-      for (const entry of Object.values(index)) {
-        if (typeof entry?.path === "string" && entry.path) {
-          referenced.add(entry.path);
+  // 1-2) 재사용 이미지 풀 보호 — 인덱스(ai-image-index, pixabay-image-index)의
+  // 등록 경로를 참조로 추가. 인덱스에 있는 이미지는 generate-image/
+  // pixabay-suggest가 재사용하는 자산 풀(유료 paid 포함)이므로 초대장
+  // 참조가 없어도 삭제하지 않는다. 인덱스에서 밀려난 항목만 고아 정리
+  // 대상이 된다. 인덱스 로드 실패 시 보호 없이 진행.
+  for (const indexPath of INDEX_PATHS) {
+    try {
+      const { data: indexFile } = await supabase.storage
+        .from(USAGE_BUCKET)
+        .download(indexPath);
+      if (indexFile) {
+        const index = JSON.parse(await indexFile.text()) as Record<
+          string,
+          { path?: unknown }
+        >;
+        for (const entry of Object.values(index)) {
+          if (typeof entry?.path === "string" && entry.path) {
+            referenced.add(entry.path);
+          }
         }
       }
+    } catch {
+      // 인덱스 없음/파싱 실패 — 해당 풀 보호 없이 진행
     }
-  } catch {
-    // 인덱스 없음/파싱 실패 — 풀 보호 없이 기존 로직 유지
   }
 
   // 2) R2 전체 객체 스캔 → 고아 판정
