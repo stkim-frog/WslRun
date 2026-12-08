@@ -201,6 +201,8 @@ export function AiStudio() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const previewImages = useRef<Record<string, string>>({});
   const previewKeyRef = useRef("");
+  // 미리보기를 확인 단계 시안으로 시드했는지 — 최초 1회만
+  const previewSeeded = useRef(false);
   // 안내 메시지 자동 입력 추적 — 기본 문구/이전 AI값일 때만 덮어씀 (사용자 수정 보존)
   const initialDesc = useRef(description);
   const descAuto = useRef("");
@@ -839,6 +841,18 @@ export function AiStudio() {
             onClick={() => {
               setMessage(null);
               if (step === 1 && !validateStep2()) return;
+              // 테마 단계 미리보기 이미지를 확인 단계 시안으로 자동 시드 (최초 1회)
+              if (
+                step === 1 &&
+                !previewSeeded.current &&
+                previewImage &&
+                !candidates.includes(previewImage)
+              ) {
+                previewSeeded.current = true;
+                const next = [...candidates, previewImage];
+                setCandidates(next);
+                setSelected(next.length - 1);
+              }
               setStep((s) => s + 1);
             }}
             className="flex-1 rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900 disabled:opacity-50"

@@ -309,6 +309,8 @@ class _AiImageScreenState extends State<AiImageScreen> {
   // AI 일러스트 미리보기 — 테마 단계 버튼 클릭 시 생성 (테마+화풍 조합별 캐시)
   String? _previewImageUrl;
   bool _previewLoading = false;
+  // 미리보기를 확인 단계 시안으로 시드했는지 — 최초 1회만
+  bool _previewSeeded = false;
   final _previewImages = <String, String>{};
 
   // Step2 입력값
@@ -1429,7 +1431,18 @@ class _AiImageScreenState extends State<AiImageScreen> {
               style: primaryButtonStyle(),
               onPressed: () {
                 setState(() => _message = null);
-                if (_step == 1) _loadGreetings();
+                if (_step == 1) {
+                  _loadGreetings();
+                  // 테마 단계 미리보기 이미지를 확인 단계 시안으로 자동 시드 (최초 1회)
+                  final pv = _previewImageUrl;
+                  if (!_previewSeeded &&
+                      pv != null &&
+                      !_candidates.contains(pv)) {
+                    _previewSeeded = true;
+                    _candidates.add(pv);
+                    _selected = _candidates.length - 1;
+                  }
+                }
                 setState(() => _step++);
               },
               child: Text(_step == 0 ? '다음: 정보입력' : 'AI 생성하기'),
