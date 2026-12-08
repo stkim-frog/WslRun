@@ -102,7 +102,7 @@ export function AiPool() {
           onClick={() => setCategory("all")}
           className={chipClass(category === "all")}
         >
-          전체
+          전체모임
         </button>
         {AI_CATEGORIES.map((c) => {
           const key = aiCategoryKey(c);

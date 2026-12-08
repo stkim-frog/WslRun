@@ -191,7 +191,7 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
         children: [
           // 카테고리 필터
           _chipRow([
-            _chip('전체', _category == 'all', () => setState(() => _category = 'all')),
+            _chip('전체모임', _category == 'all', () => setState(() => _category = 'all')),
             ..._categoryLabels.entries.map(
               (e) => _chip(
                 e.value,
