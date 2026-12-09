@@ -37,6 +37,25 @@ class _HomeScreenState extends State<HomeScreen>
     duration: const Duration(milliseconds: 2400),
   )..repeat(reverse: true);
 
+  /// AI 히어로 카드 높이 측정용 — 측정값을 하단 2개 카드 높이에 그대로 사용
+  final GlobalKey _aiCardKey = GlobalKey();
+  double _cardHeight = 220;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncCardHeight());
+  }
+
+  void _syncCardHeight() {
+    final box = _aiCardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !mounted) return;
+    final h = box.size.height;
+    if ((h - _cardHeight).abs() > 0.5) {
+      setState(() => _cardHeight = h);
+    }
+  }
+
   @override
   void dispose() {
     _gradient.dispose();
@@ -57,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen>
               _buildTopHeader(),
               const SizedBox(height: 18),
               // AI 히어로 카드 — 탭 시 AI 화면
-              _buildAiHeroCard(),
+              KeyedSubtree(key: _aiCardKey, child: _buildAiHeroCard()),
               const SizedBox(height: 14),
               // 하단 2분할 — 직접 만들기 & 보관함 목록
               Row(
@@ -370,7 +389,7 @@ class _HomeScreenState extends State<HomeScreen>
       builder: (context, child) {
         final floatY = math.cos(_float.value * math.pi) * 5;
         return _PressableGlassCard(
-          height: 500,
+          height: _cardHeight,
           onTap: () => widget.onOpenMenu?.call(1),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
@@ -412,7 +431,7 @@ class _HomeScreenState extends State<HomeScreen>
       builder: (context, child) {
         final tiltAngle = math.sin(_float.value * math.pi) * 0.06;
         return _PressableGlassCard(
-          height: 500,
+          height: _cardHeight,
           onTap: () => widget.onOpenMenu?.call(3),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
@@ -567,11 +586,11 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  /// 3D 반투명 봉투 오브젝트 (직접 만들기용)
+  /// 3D 반투명 봉투 오브젝트 (직접 만들기용) — AI 카드 오브(74px)와 동일 스케일
   Widget _build3dEnvelopeGraphic() {
     return Container(
-      width: 104,
-      height: 88,
+      width: 76,
+      height: 64,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
@@ -587,37 +606,37 @@ class _HomeScreenState extends State<HomeScreen>
           width: 1.5,
         ),
       ),
-      child: const Icon(Icons.mail_outline_rounded, color: Colors.white, size: 48),
+      child: const Icon(Icons.mail_outline_rounded, color: Colors.white, size: 34),
     );
   }
 
-  /// 3D 겹쳐진 카드 스택 오브젝트 (보관함 목록용)
+  /// 3D 겹쳐진 카드 스택 오브젝트 (보관함 목록용) — AI 카드 오브(74px)와 동일 스케일
   Widget _build3dCardStackGraphic() {
     return SizedBox(
-      width: 116,
-      height: 100,
+      width: 80,
+      height: 68,
       child: Stack(
         alignment: Alignment.center,
         children: [
           Positioned(
-            right: 4,
-            top: 4,
+            right: 3,
+            top: 3,
             child: Transform.rotate(
               angle: 0.16,
               child: _glassMiniLayer(0.25),
             ),
           ),
           Positioned(
-            right: 14,
-            top: 10,
+            right: 9,
+            top: 7,
             child: Transform.rotate(
               angle: 0.08,
               child: _glassMiniLayer(0.45),
             ),
           ),
           Positioned(
-            right: 22,
-            top: 16,
+            right: 15,
+            top: 11,
             child: _glassMiniLayer(0.75, hasIcon: true),
           ),
         ],
@@ -627,8 +646,8 @@ class _HomeScreenState extends State<HomeScreen>
 
   Widget _glassMiniLayer(double opacity, {bool hasIcon = false}) {
     return Container(
-      width: 76,
-      height: 72,
+      width: 52,
+      height: 50,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         color: Colors.white.withValues(alpha: opacity * 0.6),
@@ -638,7 +657,7 @@ class _HomeScreenState extends State<HomeScreen>
         ),
       ),
       child: hasIcon
-          ? const Icon(Icons.layers_rounded, color: Colors.white, size: 34)
+          ? const Icon(Icons.layers_rounded, color: Colors.white, size: 24)
           : null,
     );
   }

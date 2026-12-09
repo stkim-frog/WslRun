@@ -43,7 +43,7 @@ function SparklesIcon() {
 
 function EnvelopeIcon() {
   return (
-    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <svg width="68" height="68" viewBox="0 0 24 24" fill="none" aria-hidden>
       <rect x="3" y="5" width="18" height="14" rx="3" stroke="white" strokeWidth="1.8" />
       <path d="M4 7l8 6 8-6" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
@@ -52,7 +52,7 @@ function EnvelopeIcon() {
 
 function CardStackIcon() {
   return (
-    <svg width="72" height="64" viewBox="0 0 48 42" fill="none" aria-hidden>
+    <svg width="76" height="66" viewBox="0 0 48 42" fill="none" aria-hidden>
       <rect x="16" y="4" width="26" height="24" rx="5" fill="white" opacity="0.35" transform="rotate(8 29 16)" />
       <rect x="10" y="8" width="26" height="24" rx="5" fill="white" opacity="0.55" transform="rotate(4 23 20)" />
       <rect x="6" y="12" width="26" height="24" rx="5" fill="white" opacity="0.8" />
@@ -124,7 +124,7 @@ export default async function Home() {
       {/* AI 히어로 카드 → /ai */}
       <Link
         href="/ai"
-        className="home-ai-gradient relative mt-5 block overflow-hidden rounded-[26px] p-6 shadow-[0_10px_22px_rgba(245,124,0,0.3)] transition-transform active:scale-[0.98]"
+        className="home-ai-gradient relative mt-5 block h-[220px] overflow-hidden rounded-[26px] p-6 shadow-[0_10px_22px_rgba(245,124,0,0.3)] transition-transform active:scale-[0.98]"
         style={{
           backgroundImage:
             "linear-gradient(120deg, #FEE500 0%, #FFB300 50%, #FF8A50 100%)",
@@ -180,7 +180,7 @@ export default async function Home() {
         <div className="flex flex-1 flex-col">
         <Link
           href="/create"
-          className="relative flex h-[500px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(239,108,0,0.3)] transition-transform active:scale-[0.98]"
+          className="relative flex h-[220px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(239,108,0,0.3)] transition-transform active:scale-[0.98]"
           style={{
             backgroundImage: "linear-gradient(135deg, #EF6C00 0%, #E65100 100%)",
           }}
@@ -204,7 +204,7 @@ export default async function Home() {
         <div className="flex flex-1 flex-col">
         <Link
           href="/list"
-          className="relative flex h-[500px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
+          className="relative flex h-[220px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
           style={{
             backgroundImage: "linear-gradient(135deg, #D9A21B 0%, #8F5A1D 100%)",
           }}
