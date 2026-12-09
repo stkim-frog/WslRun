@@ -63,6 +63,7 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
     '전시회/공연': '🎨 전시회/공연',
     '당일치기': '🏖️ 당일치기',
     '독서모임': '📚 독서모임',
+    '기타': '✨ 기타',
   };
   static const _themeLabels = {
     'warm': '따뜻한 일러스트',
