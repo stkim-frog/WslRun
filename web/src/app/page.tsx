@@ -218,7 +218,7 @@ export default async function Home() {
               만든 카드 보기
             </p>
             <p className="mt-0.5 text-[11px] font-bold text-yellow-200">
-              공지사항
+              공지사항 카톡전송
             </p>
           </div>
           <div className="home-float-alt pointer-events-none absolute bottom-3 right-3">

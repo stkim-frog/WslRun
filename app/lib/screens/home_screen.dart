@@ -481,7 +481,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   SizedBox(height: 2),
                   Text(
-                    '공지사항',
+                    '공지사항 카톡전송',
                     style: TextStyle(
                       color: Color(0xFFFDE68A),
                       fontSize: 11,
