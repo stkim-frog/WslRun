@@ -171,6 +171,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     '🎄 크리스마스', '🍻 팀 회식', '🥂 연말 파티', '🎂 생일 축하', '🏃 동호회 모임',
     '🍱 소풍/피크닉', '⛺ 캠핑', '🥾 등산/트레킹', '🎬 영화 감상', '🎲 보드게임',
     '☕ 브런치/카페', '⚽ 운동/스포츠', '🎨 전시회/공연', '🏖️ 당일치기', '📚 독서모임',
+    '✨ 기타',
   ];
   String _category = _categories.first;
   // 카테고리 → AI 이미지 생성용 화풍 매핑은 AI 스튜디오(ai_image_screen)에서 관리

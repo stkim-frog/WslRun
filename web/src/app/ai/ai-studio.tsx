@@ -37,6 +37,7 @@ const RECOMMENDED: Record<string, string[]> = {
   "🎨 전시회/공연": ["oil", "blueprint", "pop"],
   "🏖️ 당일치기": ["japanese", "render3d", "neon"],
   "📚 독서모임": ["line", "sketch", "papercut"],
+  "✨ 기타": ["warm", "minimal", "japanese"],
 };
 
 // 카테고리/키워드에 맞춘 AI 추천 인사말 템플릿

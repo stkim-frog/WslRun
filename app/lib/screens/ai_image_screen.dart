@@ -33,6 +33,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
     '🎄 크리스마스', '🍻 팀 회식', '🥂 연말 파티', '🎂 생일 축하', '🏃 동호회 모임',
     '🍱 소풍/피크닉', '⛺ 캠핑', '🥾 등산/트레킹', '🎬 영화 감상', '🎲 보드게임',
     '☕ 브런치/카페', '⚽ 운동/스포츠', '🎨 전시회/공연', '🏖️ 당일치기', '📚 독서모임',
+    '✨ 기타',
   ];
   static const _styles = {
     'warm': '따뜻한 일러스트',
@@ -74,6 +75,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
     '🎨 전시회/공연': ['oil', 'blueprint', 'pop'],
     '🏖️ 당일치기': ['japanese', 'render3d', 'neon'],
     '📚 독서모임': ['line', 'sketch', 'papercut'],
+    '✨ 기타': ['warm', 'minimal', 'japanese'],
   };
 
   // Step2 — 카테고리/키워드에 맞춘 AI 추천 인사말 (탭하면 안내 메시지에 적용)

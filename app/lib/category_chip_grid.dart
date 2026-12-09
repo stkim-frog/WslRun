@@ -22,8 +22,10 @@ class CategoryChipGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 컬럼당 최대 행 수 = ceil(n/3) — 칩+간격 32px/행
+    final rows = (categories.length / 3).ceil();
     return SizedBox(
-      height: 160,
+      height: rows * 32.0,
       child: LayoutBuilder(
         builder: (context, constraints) {
           // 3컬럼 + 컬럼 사이 8px 간격 2개 — 남는 폭을 컬럼이 균등 분할
