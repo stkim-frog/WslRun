@@ -9,6 +9,8 @@ import { PixabayPicker } from "../pixabay-picker";
 import { BgmSelect } from "../bgm-select";
 import { NoImageDialog } from "../no-image-dialog";
 import { suggestBgm } from "@/lib/bgm";
+import { AI_CATEGORIES as CATEGORIES } from "@/lib/ai-styles";
+import { CategoryChipGrid } from "@/components/category-chip-grid";
 
 // 만들기 3단계 위저드 — 테마+사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
 // 비활성 단계는 hidden으로 숨기되 DOM에는 유지 — required 검증/폼 제출값 보존
@@ -18,12 +20,6 @@ const input =
 const label = "block text-sm font-medium mb-1";
 const DEFAULT_GUIDE =
   "소중한 사람들과 따뜻한 시간 나누고 싶어 작은 자리를 준비했습니다.\n맛있는 음식과 즐거운 이야기가 가득한 밤, 가벼운 마음으로 오셔서 함께 즐겨주세요!";
-
-const CATEGORIES = [
-  "🎄 크리스마스", "🍻 팀 회식", "🥂 연말 파티", "🎂 생일 축하", "🏃 동호회 모임",
-  "🍱 소풍/피크닉", "⛺ 캠핑", "🥾 등산/트레킹", "🎬 영화 감상", "🎲 보드게임",
-  "☕ 브런치/카페", "⚽ 운동/스포츠", "🎨 전시회/공연", "🏖️ 당일치기", "📚 독서모임",
-];
 
 const STEPS = ["모임", "정보입력", "확인"];
 
@@ -349,29 +345,11 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             </p>
             {/* AI 초대장 테마 단계와 동일 배치/크기 — 3줄 가로 스크롤, 스크롤바는 칩 아래 별도 줄 */}
             <div className="pb-2">
-            <div
-              className="flex gap-2 overflow-x-auto"
-              style={{ scrollbarWidth: "thin" }}
-            >
-              {[0, 1, 2].map((row) => (
-                <div key={row} className="flex shrink-0 flex-col gap-2">
-                  {CATEGORIES.filter((_, i) => i % 3 === row).map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setCategory(c)}
-                      className={`block w-24 shrink-0 truncate rounded-full px-1 py-1 text-center text-xs font-bold ${
-                        category === c
-                          ? "bg-yellow-400 text-neutral-900"
-                          : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
-                      }`}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
+              <CategoryChipGrid
+                categories={CATEGORIES}
+                selected={category}
+                onSelect={setCategory}
+              />
             </div>
             <p className="mt-1 text-right text-[11px] text-neutral-400">
               ‹ 좌우로 밀어 전체 테마 보기 ›

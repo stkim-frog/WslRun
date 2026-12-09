@@ -68,3 +68,15 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .home-ai-gradient, .home-float, .home-float-alt { animation: none; }
 }
+
+/* 카테고리 칩 탭 시 확대 미리보기 — 앱 CategoryChipGrid peek과 동일 타이밍 */
+@keyframes category-peek {
+  0% { transform: scale(0.6); opacity: 0; }
+  15% { transform: scale(1.35); opacity: 1; }
+  70% { transform: scale(1.35); opacity: 1; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.category-peek { animation: category-peek 0.8s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .category-peek { animation: none; }
+}

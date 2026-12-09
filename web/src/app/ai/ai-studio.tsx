@@ -12,6 +12,7 @@ import {
   AI_STYLES as STYLES,
 } from "@/lib/ai-styles";
 import { BgmSelect } from "../bgm-select";
+import { CategoryChipGrid } from "@/components/category-chip-grid";
 import { createInvitation } from "../actions";
 
 // AI 초대장 만들기 — 3단계 마법사 (앱 99_Template/AI.모바일 화면 시안과 동일 흐름)
@@ -449,31 +450,16 @@ export function AiStudio() {
             어떤 모임인가요?
           </p>
           {/* 3줄 가로 스크롤 그리드 — 3개 컬럼을 가로로 나열 */}
-          <div
-            className="mb-4 flex gap-2 overflow-x-auto pb-1"
-          >
-            {[0, 1, 2].map((row) => (
-              <div key={row} className="flex shrink-0 flex-col gap-2">
-                {CATEGORIES.filter((_, i) => i % 3 === row).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => {
-                      setCategory(cat);
-                      // 테마 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
-                      setPreviewImage(previewImages.current[`${cat}|${style}|${imageStyle}`] ?? null);
-                    }}
-                    className={`block w-24 shrink-0 truncate rounded-full px-1 py-1 text-center text-xs font-bold ${
-                      category === cat
-                        ? "bg-yellow-400 text-neutral-900"
-                        : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            ))}
+          <div className="mb-4 pb-1">
+            <CategoryChipGrid
+              categories={CATEGORIES}
+              selected={category}
+              onSelect={(cat) => {
+                setCategory(cat);
+                // 테마 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
+                setPreviewImage(previewImages.current[`${cat}|${style}|${imageStyle}`] ?? null);
+              }}
+            />
           </div>
           {/* 카테고리별 추천 화풍 — 1줄 가로 스크롤 */}
           <p className="mb-1.5 mt-3 text-sm font-bold text-neutral-700 dark:text-neutral-300">
