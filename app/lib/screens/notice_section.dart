@@ -459,6 +459,11 @@ class _NoticeSectionState extends State<NoticeSection> {
             ),
             const SizedBox(height: 8),
             // 공지 사진 첨부 — 로컬 미리보기 또는 기존 R2 이미지
+            const Text(
+              '🖼️ 실사사진첨부',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kSubText),
+            ),
+            const SizedBox(height: 4),
             if (_formImageLocal != null ||
                 (_formImageLocal == null && _formImageUrl != null))
               Padding(
@@ -493,49 +498,53 @@ class _NoticeSectionState extends State<NoticeSection> {
                 ),
               )
             else
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
+              Row(
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: _pickImage,
-                    icon: const Icon(Icons.photo_library_outlined, size: 16),
-                    label: const Text('앨범에서 선택',
-                        style: TextStyle(fontSize: 12)),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 32),
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickImage,
+                      icon: const Icon(Icons.photo_library_outlined, size: 15),
+                      label: const Text('앨범',
+                          style: TextStyle(fontSize: 11)),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 32),
+                        padding: EdgeInsets.zero,
+                      ),
                     ),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: _openPixabaySearch,
-                    icon: const Icon(Icons.search, size: 16),
-                    label: const Text('Pixabay 검색',
-                        style: TextStyle(fontSize: 12)),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 32),
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 12),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _openPixabaySearch,
+                      icon: const Icon(Icons.search, size: 15),
+                      label: const Text('Pixabay',
+                          style: TextStyle(fontSize: 11)),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 32),
+                        padding: EdgeInsets.zero,
+                      ),
                     ),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: _suggestLoading ? null : _loadSuggestions,
-                    icon: _suggestLoading
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.auto_awesome, size: 16),
-                    label: Text(
-                      _suggestLoading ? '추천 중…' : 'AI 추천',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 32),
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 12),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _suggestLoading ? null : _loadSuggestions,
+                      icon: _suggestLoading
+                          ? const SizedBox(
+                              width: 12,
+                              height: 12,
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.auto_awesome, size: 15),
+                      label: Text(
+                        _suggestLoading ? '추천 중' : 'AI추천',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 32),
+                        padding: EdgeInsets.zero,
+                      ),
                     ),
                   ),
                 ],

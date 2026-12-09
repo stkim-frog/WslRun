@@ -378,6 +378,9 @@ export function NoticeSection({
               className="hidden"
               id="notice-image-input"
             />
+            <p className="mb-1.5 text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
+              🖼️ 실사사진첨부
+            </p>
             {formImagePreview ? (
               <div className="relative inline-block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -396,27 +399,27 @@ export function NoticeSection({
                 </button>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-3 gap-1.5">
                 <label
                   htmlFor="notice-image-input"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-neutral-300 px-3 py-2 text-xs font-medium text-neutral-500 dark:border-neutral-600"
+                  className="flex cursor-pointer items-center justify-center gap-1 rounded-md border border-dashed border-neutral-300 px-1 py-2 text-[11px] font-medium text-neutral-500 dark:border-neutral-600"
                 >
-                  📷 앨범에서 선택
+                  📷 앨범
                 </label>
                 <button
                   type="button"
                   onClick={() => setPixabayOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-3 py-2 text-xs font-medium text-neutral-600 dark:border-neutral-600 dark:text-neutral-300"
+                  className="flex items-center justify-center gap-1 rounded-md border border-neutral-300 px-1 py-2 text-[11px] font-medium text-neutral-600 dark:border-neutral-600 dark:text-neutral-300"
                 >
-                  🔍 Pixabay 검색
+                  🔍 Pixabay
                 </button>
                 <button
                   type="button"
                   onClick={() => void loadSuggestions()}
                   disabled={suggestLoading}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-50 dark:border-neutral-600 dark:text-neutral-300"
+                  className="flex items-center justify-center gap-1 rounded-md border border-neutral-300 px-1 py-2 text-[11px] font-medium text-neutral-600 disabled:opacity-50 dark:border-neutral-600 dark:text-neutral-300"
                 >
-                  {suggestLoading ? "추천 중…" : "✨ AI 추천"}
+                  {suggestLoading ? "추천 중…" : "✨ AI추천"}
                 </button>
               </div>
             )}
