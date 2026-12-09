@@ -479,12 +479,12 @@ class _HomeScreenState extends State<HomeScreen>
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     '공지사항 카톡전송',
                     style: TextStyle(
                       color: Color(0xFFFDE68A),
-                      fontSize: 11,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
