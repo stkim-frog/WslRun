@@ -4,7 +4,7 @@ import { ListClient } from "./list-client";
 // "내가 만든/받은" 초대장만 클라이언트가 조회한다 (REQ-035).
 export const instant = false;
 
-export const metadata = { title: "내 초대장" };
+export const metadata = { title: "초대장목록" };
 
 export default function ListPage() {
   return (

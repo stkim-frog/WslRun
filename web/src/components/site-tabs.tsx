@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   { href: "/", label: "🏠 홈", match: (p: string) => p === "/" },
-  { href: "/create", label: "📝 만들기", match: (p: string) => p.startsWith("/create") },
-  { href: "/ai", label: "✨ AI", match: (p: string) => p.startsWith("/ai") },
-  { href: "/list", label: "📋 목록", match: (p: string) => p.startsWith("/list") },
+  { href: "/create", label: "📝 정성초대장", match: (p: string) => p.startsWith("/create") },
+  { href: "/ai", label: "✨ 감성초대장", match: (p: string) => p.startsWith("/ai") },
+  { href: "/list", label: "📋 초대장목록", match: (p: string) => p.startsWith("/list") },
 ];
 
 // 모바일은 하단 고정 탭(앱과 동일), 데스크톱은 상단 sticky 탭.

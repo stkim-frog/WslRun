@@ -156,7 +156,7 @@ export default async function Home() {
             className="mt-3 text-[22px] font-extrabold tracking-tight"
             style={{ color: INK }}
           >
-            AI 감성 초대장
+            감성초대장
           </h2>
           <p className="mt-1.5 text-[13.5px] font-medium" style={{ color: "rgba(60,30,30,0.75)" }}>
             문구와 디자인을 한 번에 추천받아요
@@ -180,13 +180,13 @@ export default async function Home() {
         <div className="flex flex-1 flex-col">
         <Link
           href="/create"
-          className="relative flex h-[165px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(239,108,0,0.3)] transition-transform active:scale-[0.98]"
+          className="relative flex h-[165px] flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(239,108,0,0.3)] transition-transform active:scale-[0.98]"
           style={{
             backgroundImage: "linear-gradient(135deg, #EF6C00 0%, #E65100 100%)",
           }}
         >
           <div>
-            <p className="text-lg font-extrabold">나만의 정성 초대장</p>
+            <p className="text-lg font-extrabold">정성초대장</p>
           </div>
           <div className="home-float pointer-events-none absolute bottom-3 right-3">
             <EnvelopeIcon />
@@ -204,13 +204,13 @@ export default async function Home() {
         <div className="flex flex-1 flex-col">
         <Link
           href="/list"
-          className="relative flex h-[165px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
+          className="relative flex h-[165px] flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
           style={{
             backgroundImage: "linear-gradient(135deg, #D9A21B 0%, #8F5A1D 100%)",
           }}
         >
           <div>
-            <p className="text-lg font-extrabold">초대장 목록</p>
+            <p className="text-lg font-extrabold">초대장목록</p>
             <p className="mt-1 text-[12.5px] font-medium text-white/70">
               만든 카드 보기
             </p>
