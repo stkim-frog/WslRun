@@ -106,6 +106,7 @@ class _PixabaySearchScreenState extends State<PixabaySearchScreen> {
                   child: TextField(
                     controller: _query,
                     textInputAction: TextInputAction.search,
+                    onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _search(1),
                     decoration: fieldDecoration(
                       null,
