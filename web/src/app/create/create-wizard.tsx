@@ -387,7 +387,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             </>
           )}
           {/* AI 사진 추천 — 테마+분위기 기반 Pixabay 후보 (수동 업로드보다 상단) */}
-          <div className="rounded-lg border border-yellow-200 bg-yellow-50/60 p-3 dark:border-yellow-900 dark:bg-yellow-950/30">
+          <div className="rounded-lg border border-yellow-200 bg-yellow-50/60 px-3 py-2.5 dark:border-yellow-900 dark:bg-yellow-950/30">
             <p className="mb-1 text-[13px] font-bold text-neutral-600 dark:text-neutral-300">
               🤖 조금 기다리면 AI가 사진을 추천해요
             </p>
@@ -409,7 +409,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               </p>
             )}
             {suggestions.length > 0 && (
-              <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+              <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
                 {suggestions.map((p) => (
                   <button
                     key={p.id}
@@ -418,7 +418,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                       setPickedSuggestId(p.id);
                       void handlePixabaySelect(p.full, `pixabay-${p.id}.jpg`);
                     }}
-                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                    className={`relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-lg border-2 transition ${
                       pickedSuggestId === p.id
                         ? "border-yellow-500 ring-2 ring-yellow-300"
                         : "border-transparent hover:border-yellow-300"
@@ -439,7 +439,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                 ))}
               </div>
             )}
-            <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">
+            <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
               입력할 때마다 테마에 맞는 실사 사진을 다시 추천합니다. 마음에
               드는 사진을 탭하면 첨부됩니다.
             </p>

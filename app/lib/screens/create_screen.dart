@@ -1128,7 +1128,10 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                 // ✨ AI 사진 추천 — 테마+분위기 기반 Pixabay 후보 (수동 업로드보다 상단)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFF8E1),
                     borderRadius: BorderRadius.circular(12),
@@ -1145,7 +1148,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           color: kText,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       TextField(
                         controller: _photoContext,
                         onChanged: _onPhotoContextChanged,
@@ -1156,21 +1159,21 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         ),
                       ),
                       if (_suggestLoading && _suggestions.isEmpty) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         const Text(
                           '테마와 분위기에 맞는 사진을 고르는 중…',
                           style: TextStyle(fontSize: 11, color: kSubText),
                         ),
                       ],
                       if (_suggestions.isNotEmpty) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         SizedBox(
-                          height: 92,
+                          height: 76,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: _suggestions.length,
                             separatorBuilder: (_, _) =>
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 6),
                             itemBuilder: (context, i) {
                               final p = _suggestions[i];
                               final id = (p['id'] as num?)?.toInt();
@@ -1179,8 +1182,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                               return GestureDetector(
                                 onTap: () => _pickSuggestion(p),
                                 child: Container(
-                                  width: 84,
-                                  height: 84,
+                                  width: 68,
+                                  height: 68,
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
@@ -1244,7 +1247,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       const Text(
                         '입력할 때마다 테마에 맞는 실사 사진을 다시 추천합니다. 사진을 탭하면 첨부됩니다.',
                         style: TextStyle(
