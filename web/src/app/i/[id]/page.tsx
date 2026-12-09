@@ -5,6 +5,7 @@ import { createServiceClient } from "@/lib/supabase";
 import { findInvitationByRef } from "@/lib/slug";
 import { RespondForm } from "./respond-form";
 import { ShareButton } from "./share-button";
+import { NoticeSection } from "./notice-section";
 import { AdminPanel } from "./admin-panel";
 import { EventCountdown } from "./countdown";
 import { PlacePhoto } from "./place-photo";
@@ -288,6 +289,15 @@ export default async function InvitationPage({
           </span>
         </li>
       </ul>
+
+      {/* 공지사항 — 작성/수정/삭제는 주최자(isAdmin)만 */}
+      <NoticeSection
+        invitationRef={publicId}
+        invitationTitle={invitation.title}
+        isAdmin={isAdmin}
+        adminToken={isAdmin ? invitation.admin_token : null}
+        shareUrl={shareUrl}
+      />
 
       {/* 음식점 홈페이지 링크 버튼 */}
       {invitation.place_url && (

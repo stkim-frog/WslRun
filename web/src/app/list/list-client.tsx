@@ -482,6 +482,11 @@ function InvitationCard({
                 🔒 잠김
               </span>
             )}
+            {item.noticeCount > 0 && (
+              <span className="ml-1 rounded bg-yellow-100 px-1 py-0.5 text-[10px] font-bold text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-300">
+                📢 공지 {item.noticeCount}
+              </span>
+            )}
           </p>
           <p className="truncate text-xs text-neutral-500">
             {when}
@@ -492,6 +497,11 @@ function InvitationCard({
             {item.capacity}
             {item.shareCount > 0 && ` · 공유 ${item.shareCount}`}
           </p>
+          {item.noticeCount > 0 && item.latestNotice && (
+            <p className="mt-0.5 truncate text-xs text-yellow-700 dark:text-yellow-400">
+              📢 {item.latestNotice}
+            </p>
+          )}
         </div>
         <span className="shrink-0 text-xs text-neutral-400">›</span>
       </a>

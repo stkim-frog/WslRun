@@ -13,6 +13,15 @@ import { buildWatermarkSvg } from "@/lib/watermark-svg";
 import { geocodePlace } from "@/lib/geocode";
 import { BGM_TRACKS } from "@/lib/bgm";
 import { r2PublicUrl, r2Put } from "@/lib/r2";
+import {
+  countAttendees,
+  deleteNotice,
+  insertNotice,
+  listNotices,
+  markNoticeRead,
+  unmarkNoticeRead,
+  updateNotice,
+} from "@/lib/notices";
 
 export interface ActionResult {
   ok: boolean;
@@ -582,6 +591,8 @@ export interface RegistryListItem {
   shareCount: number;
   attendCount: number;
   locked: boolean;
+  noticeCount: number;
+  latestNotice: string | null;
 }
 
 const UUID_RE =
@@ -634,8 +645,24 @@ export async function getRegistryInvitations(
     attendByInv.set(iid, (attendByInv.get(iid) ?? 0) + 1);
   }
 
+  // 공지 배지용 — 초대장별 공지 수 + 최신 공지 미리보기
+  const noticeByInv = new Map<string, { count: number; latest: string | null }>();
+  const { data: notices } = await supabase
+    .from("notices")
+    .select("invitation_id,title,body,created_at")
+    .in("invitation_id", ids)
+    .order("created_at", { ascending: false });
+  for (const n of notices ?? []) {
+    const iid = n.invitation_id as string;
+    const e = noticeByInv.get(iid) ?? { count: 0, latest: null };
+    e.count += 1;
+    if (!e.latest) e.latest = (n.title || n.body) as string;
+    noticeByInv.set(iid, e);
+  }
+
   return ids.map((id) => {
     const r = rows.get(id)!;
+    const ne = noticeByInv.get(id);
     return {
       ref: (r.slug ?? r.id) as string,
       id,
@@ -650,6 +677,8 @@ export async function getRegistryInvitations(
       shareCount: (r.share_count as number) ?? 0,
       attendCount: attendByInv.get(id) ?? 0,
       locked: r.locked === true,
+      noticeCount: ne?.count ?? 0,
+      latestNotice: ne?.latest ?? null,
     };
   });
 }
@@ -739,4 +768,135 @@ function normalizeUrl(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+// ── 공지사항 (notices) — REQ-086 ─────────────────────────────
+
+export interface NoticeState {
+  ok: boolean;
+  notices: {
+    id: string;
+    title: string | null;
+    body: string;
+    createdAt: string;
+    updatedAt: string;
+    readCount: number;
+    respondentReadCount: number;
+    readByMe: boolean;
+  }[];
+  // 관리자 전용 통계 — adminToken이 유효할 때만 포함
+  stats?: { attendeeCount: number } | null;
+}
+
+// 공지 목록 조회 — readerKey로 본인 확인 여부, adminToken으로 참석자 통계 포함 여부 결정
+export async function getNoticesState(
+  invitationRef: string,
+  readerKey?: string,
+  adminToken?: string,
+): Promise<NoticeState> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation) return { ok: false, notices: [] };
+
+  const isAdmin =
+    typeof adminToken === "string" &&
+    adminToken.length > 0 &&
+    isAdminToken(adminToken, invitation.admin_token);
+
+  const notices = await listNotices(
+    supabase,
+    invitation.id,
+    typeof readerKey === "string" ? readerKey : null,
+  );
+  return {
+    ok: true,
+    notices,
+    stats: isAdmin ? { attendeeCount: await countAttendees(supabase, invitation.id) } : null,
+  };
+}
+
+export async function createNoticeAction(
+  invitationRef: string,
+  adminToken: string,
+  title: string,
+  body: string,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || !isAdminToken(adminToken, invitation.admin_token)) {
+    return { ok: false, reason: "unauthorized" };
+  }
+  const trimmedBody = body.trim();
+  if (!trimmedBody || trimmedBody.length > 1000) {
+    return { ok: false, reason: "invalid" };
+  }
+  const result = await insertNotice(
+    supabase,
+    invitation.id,
+    title.trim() || null,
+    trimmedBody,
+  );
+  if (!result.ok) return { ok: false, reason: "error" };
+  revalidatePath(`/i/${invitationRef}`);
+  return { ok: true };
+}
+
+export async function updateNoticeAction(
+  invitationRef: string,
+  adminToken: string,
+  noticeId: string,
+  title: string,
+  body: string,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || !isAdminToken(adminToken, invitation.admin_token)) {
+    return { ok: false, reason: "unauthorized" };
+  }
+  const trimmedBody = body.trim();
+  if (!trimmedBody || trimmedBody.length > 1000) {
+    return { ok: false, reason: "invalid" };
+  }
+  const ok = await updateNotice(
+    supabase,
+    noticeId,
+    invitation.id,
+    title.trim() || null,
+    trimmedBody,
+  );
+  if (!ok) return { ok: false, reason: "error" };
+  revalidatePath(`/i/${invitationRef}`);
+  return { ok: true };
+}
+
+export async function deleteNoticeAction(
+  invitationRef: string,
+  adminToken: string,
+  noticeId: string,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation || !isAdminToken(adminToken, invitation.admin_token)) {
+    return { ok: false, reason: "unauthorized" };
+  }
+  const ok = await deleteNotice(supabase, noticeId, invitation.id);
+  if (!ok) return { ok: false, reason: "error" };
+  revalidatePath(`/i/${invitationRef}`);
+  return { ok: true };
+}
+
+// 공지 확인/해제 — readerKey는 응답자 respondent_key 또는 기기 임시 키
+export async function toggleNoticeReadAction(
+  invitationRef: string,
+  noticeId: string,
+  readerKey: string,
+  read: boolean,
+): Promise<ActionResult> {
+  const supabase = createServiceClient();
+  const invitation = await findInvitationByRef(supabase, invitationRef);
+  if (!invitation) return { ok: false, reason: "invalid" };
+  const ok = read
+    ? (await markNoticeRead(supabase, invitation.id, noticeId, readerKey)).ok
+    : await unmarkNoticeRead(supabase, noticeId, readerKey);
+  return ok ? { ok: true } : { ok: false, reason: "error" };
 }

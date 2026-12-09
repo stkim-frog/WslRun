@@ -16,6 +16,7 @@ import '../resp_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
 import 'admin_screen.dart';
+import 'notice_section.dart';
 
 /// 초대장 상세/응답 화면 (05_App_UX_Design §3.3)
 class InvitationDetailScreen extends StatefulWidget {
@@ -842,6 +843,13 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
                 ),
               ),
           ],
+          // 공지사항 — 작성/수정/삭제는 만든 사람(_isMaker)에게만 표시
+          NoticeSection(
+            invitationRef: (inv['slug'] ?? inv['id']) as String,
+            invitationTitle: inv['title'] as String? ?? '',
+            isMaker: _isMaker,
+          ),
+          const SizedBox(height: 14),
           // 음식점 홈페이지 링크 버튼
           if ((inv['place_url'] as String?)?.isNotEmpty ?? false) ...[
             const SizedBox(height: 12),

@@ -25,6 +25,8 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   List<Map<String, dynamic>> _invitations = [];
   List<Map<String, dynamic>> _hiddenInvitations = [];
   Map<String, int> _attendeeCounts = {};
+  Map<String, int> _noticeCounts = {};
+  Map<String, String> _latestNotices = {};
   bool _loading = true;
   bool _loadFailed = false;
   // 역할 탭 — 'made'=초대한 초대장, 'received'=초대받은 초대장
@@ -64,6 +66,8 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
             _invitations = [];
             _hiddenInvitations = [];
             _attendeeCounts = {};
+            _noticeCounts = {};
+            _latestNotices = {};
             _loading = false;
             _loadFailed = false;
           });
@@ -127,6 +131,30 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
         }
       } catch (_) {}
 
+      // 공지 배지 — notices 테이블 직접 조회 (anon SELECT grant).
+      // 테이블 미생성/권한 미적용 환경은 조용히 스킵
+      final noticeCounts = <String, int>{};
+      final latestNotices = <String, String>{};
+      try {
+        if (ids.isNotEmpty) {
+          final notices = await client
+              .from('notices')
+              .select('invitation_id,title,body,created_at')
+              .inFilter('invitation_id', ids)
+              .order('created_at', ascending: false);
+          for (final n in notices as List) {
+            final id = n['invitation_id'] as String;
+            noticeCounts[id] = (noticeCounts[id] ?? 0) + 1;
+            latestNotices.putIfAbsent(
+              id,
+              () => ((n['title'] as String?)?.isNotEmpty == true
+                      ? n['title'] as String
+                      : (n['body'] as String? ?? '')),
+            );
+          }
+        }
+      } catch (_) {}
+
       // 레지스트리 최신순 유지 (서버 정렬 대신 저장 순서 사용)
       final order = {for (var i = 0; i < _entries.length; i++) _entries[i].ref: i};
       rows.sort((a, b) {
@@ -148,6 +176,8 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
           _invitations = visible;
           _hiddenInvitations = hidden;
           _attendeeCounts = counts;
+          _noticeCounts = noticeCounts;
+          _latestNotices = latestNotices;
           _loading = false;
           _loadFailed = false;
         });
@@ -510,6 +540,8 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                     _InvitationCard(
                       invitation: inv,
                       attendeeCount: _attendeeCounts[inv['id']] ?? 0,
+                      noticeCount: _noticeCounts[inv['id']] ?? 0,
+                      latestNotice: _latestNotices[inv['id']],
                       role: _roleOf((inv['slug'] ?? inv['id']) as String),
                       onHide: () =>
                           _hide((inv['slug'] ?? inv['id']) as String),
@@ -551,6 +583,8 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                           _InvitationCard(
                             invitation: inv,
                             attendeeCount: _attendeeCounts[inv['id']] ?? 0,
+                            noticeCount: _noticeCounts[inv['id']] ?? 0,
+                            latestNotice: _latestNotices[inv['id']],
                             role: _roleOf(
                               (inv['slug'] ?? inv['id']) as String,
                             ),
@@ -578,6 +612,8 @@ class _InvitationCard extends StatelessWidget {
   const _InvitationCard({
     required this.invitation,
     required this.attendeeCount,
+    this.noticeCount = 0,
+    this.latestNotice,
     required this.role,
     this.onHide,
     this.onManage,
@@ -588,6 +624,8 @@ class _InvitationCard extends StatelessWidget {
 
   final Map<String, dynamic> invitation;
   final int attendeeCount;
+  final int noticeCount;
+  final String? latestNotice;
   final String role;
   final VoidCallback? onHide;
   final VoidCallback? onManage; // '관리(수정/삭제)' — 관리자 화면 진입
@@ -659,6 +697,14 @@ class _InvitationCard extends StatelessWidget {
                               padding: EdgeInsets.only(left: 4),
                               child: Text('🔒', style: TextStyle(fontSize: 12)),
                             ),
+                          if (noticeCount > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: Text(
+                                '📢$noticeCount',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -668,6 +714,19 @@ class _InvitationCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 13, color: kSubText),
                       ),
+                      if (noticeCount > 0 && latestNotice != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            '📢 $latestNotice',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.amber.shade800,
+                            ),
+                          ),
+                        ),
                       const SizedBox(height: 2),
                       Text(
                         '${role == 'made' ? '내가 만든 초대장' : '받음'}'
