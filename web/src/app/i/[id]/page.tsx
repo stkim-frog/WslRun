@@ -297,6 +297,7 @@ export default async function InvitationPage({
         isAdmin={isAdmin}
         adminToken={isAdmin ? invitation.admin_token : null}
         shareUrl={shareUrl}
+        shareImageUrl={ogImageUrl}
       />
 
       {/* 음식점 홈페이지 링크 버튼 */}

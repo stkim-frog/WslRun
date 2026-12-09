@@ -38,3 +38,18 @@ grant select (id, invitation_id, title, body, created_at, updated_at)
 
 -- notice_reads는 reader_key(기기/응답자 식별자)를 포함하므로 anon grant 없음.
 -- service_role은 RLS를 우회하므로 정책 없이 서버 액션/API에서만 접근.
+
+-- ── 후속: 공지 사진 첨부 + anon 읽기 정책 (2026-12-10) ──────────
+-- notices.image_url: 공지 첨부 사진 (R2 pub-*.jpg 공개 URL)
+alter table public.notices add column if not exists image_url text;
+
+-- 앱 목록 뱃지가 anon으로 notices를 직접 조회 — RLS 정책 필요
+-- (컬럼 grant만으로는 RLS가 행을 차단함)
+-- create policy는 if not exists 미지원 — 중복 실행 대비 drop 후 생성
+drop policy if exists notices_anon_read on public.notices;
+create policy notices_anon_read on public.notices
+  for select to anon, authenticated using (true);
+
+-- image_url 컬럼도 anon SELECT에 포함 (앱 목록 미리보기/향후 활용)
+grant select (id, invitation_id, title, body, image_url, created_at, updated_at)
+  on public.notices to anon, authenticated;

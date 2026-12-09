@@ -36,12 +36,15 @@ export function NoticeSection({
   isAdmin,
   adminToken,
   shareUrl,
+  shareImageUrl,
 }: {
   invitationRef: string;
   invitationTitle: string;
   isAdmin: boolean;
   adminToken: string | null;
   shareUrl: string;
+  // 공지 사진 없을 때 공유 이미지 폴백 — 초대장 대표 이미지
+  shareImageUrl?: string | null;
 }) {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [attendeeCount, setAttendeeCount] = useState<number | null>(null);
@@ -51,6 +54,11 @@ export function NoticeSection({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formTitle, setFormTitle] = useState("");
   const [formBody, setFormBody] = useState("");
+  // 공지 사진 — formImageUrl: null=없음, string=R2 URL. formImageFile=새로 고른 파일
+  const [formImageUrl, setFormImageUrl] = useState<string | null>(null);
+  const [formImageFile, setFormImageFile] = useState<File | null>(null);
+  const [formImagePreview, setFormImagePreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [kakaoReady, setKakaoReady] = useState(false);
@@ -121,10 +129,17 @@ export function NoticeSection({
     void load();
   }
 
-  function openCreate() {
-    setEditingId(null);
+  function resetForm() {
     setFormTitle("");
     setFormBody("");
+    setFormImageUrl(null);
+    setFormImageFile(null);
+    setFormImagePreview(null);
+  }
+
+  function openCreate() {
+    setEditingId(null);
+    resetForm();
     setComposing(true);
     setError(null);
   }
@@ -133,8 +148,49 @@ export function NoticeSection({
     setEditingId(n.id);
     setFormTitle(n.title ?? "");
     setFormBody(n.body);
+    setFormImageUrl(n.imageUrl);
+    setFormImageFile(null);
+    setFormImagePreview(n.imageUrl);
     setComposing(true);
     setError(null);
+  }
+
+  function pickImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setFormImageFile(f);
+    setFormImagePreview((prev) => {
+      if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(f);
+    });
+  }
+
+  function removeImage() {
+    setFormImageFile(null);
+    setFormImageUrl(null);
+    setFormImagePreview((prev) => {
+      if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return null;
+    });
+  }
+
+  // 공지 사진 업로드 — kind=public (R2 pub-*.jpg)
+  async function uploadImage(file: File): Promise<string | null> {
+    try {
+      const res = await fetch("/api/image-upload", {
+        method: "POST",
+        headers: {
+          "Content-Type": file.type || "image/jpeg",
+          "x-upload-kind": "public",
+        },
+        body: file,
+      });
+      const data = (await res.json()) as { ok?: boolean; url?: string };
+      return data.ok && data.url ? data.url : null;
+    } catch {
+      return null;
+    }
   }
 
   async function submit() {
@@ -146,6 +202,19 @@ export function NoticeSection({
     }
     setBusy(true);
     setError(null);
+    // 새 사진 선택 시 먼저 업로드 — 실패하면 등록 중단
+    let imageUrl = formImageUrl;
+    if (formImageFile) {
+      setUploading(true);
+      const uploaded = await uploadImage(formImageFile);
+      setUploading(false);
+      if (!uploaded) {
+        setBusy(false);
+        setError("사진 업로드에 실패했습니다. 다시 시도해주세요.");
+        return;
+      }
+      imageUrl = uploaded;
+    }
     const res = editingId
       ? await updateNoticeAction(
           invitationRef,
@@ -153,14 +222,20 @@ export function NoticeSection({
           editingId,
           formTitle,
           body,
+          imageUrl,
         )
-      : await createNoticeAction(invitationRef, adminToken, formTitle, body);
+      : await createNoticeAction(
+          invitationRef,
+          adminToken,
+          formTitle,
+          body,
+          imageUrl,
+        );
     setBusy(false);
     if (res.ok) {
       setComposing(false);
       setEditingId(null);
-      setFormTitle("");
-      setFormBody("");
+      resetForm();
       await load();
     } else {
       setError("저장에 실패했습니다. 다시 시도해주세요.");
@@ -179,12 +254,14 @@ export function NoticeSection({
   function shareNotice(n: Notice) {
     if (!window.Kakao?.isInitialized?.() && !kakaoReady) return;
     const summary = (n.title || n.body).slice(0, 80);
+    // 공유 이미지 — 공지 사진 → 초대장 대표 이미지 → OG 기본 이미지 순
+    const img = n.imageUrl ?? shareImageUrl ?? FALLBACK_SHARE_IMAGE;
     window.Kakao?.Share.sendDefault({
       objectType: "feed",
       content: {
         title: `📢 ${invitationTitle} — 새 공지`,
         description: summary,
-        imageUrl: FALLBACK_SHARE_IMAGE,
+        imageUrl: img,
         link: { mobileWebUrl: shareUrl, webUrl: shareUrl },
       },
       buttons: [
@@ -237,14 +314,60 @@ export function NoticeSection({
             maxLength={1000}
             className="mb-2 w-full rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm dark:border-neutral-600 dark:bg-neutral-800"
           />
+          {/* 공지 사진 첨부 — 선택/미리보기/삭제 */}
+          <div className="mb-2">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={pickImage}
+              className="hidden"
+              id="notice-image-input"
+            />
+            {formImagePreview ? (
+              <div className="relative inline-block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={formImagePreview}
+                  alt="공지 사진"
+                  className="h-20 w-20 rounded-md border border-neutral-300 object-cover dark:border-neutral-600"
+                />
+                <button
+                  type="button"
+                  onClick={removeImage}
+                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-neutral-800 text-[10px] text-white"
+                  aria-label="사진 삭제"
+                >
+                  ✕
+                </button>
+              </div>
+            ) : (
+              <label
+                htmlFor="notice-image-input"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-neutral-300 px-3 py-2 text-xs font-medium text-neutral-500 dark:border-neutral-600"
+              >
+                🖼️ 사진 첨부 (선택)
+              </label>
+            )}
+            {formImageFile && (
+              <span className="ml-2 text-[11px] text-neutral-400">
+                {formImageFile.name}
+              </span>
+            )}
+          </div>
           {error && <p className="mb-2 text-xs text-red-500">{error}</p>}
           <div className="flex gap-2">
             <button
               onClick={() => void submit()}
-              disabled={busy}
+              disabled={busy || uploading}
               className="flex-1 rounded-md bg-yellow-400 py-2 text-sm font-bold text-yellow-950 disabled:opacity-50"
             >
-              {busy ? "저장 중..." : editingId ? "수정 저장" : "공지 등록"}
+              {busy || uploading
+                ? uploading
+                  ? "사진 업로드 중..."
+                  : "저장 중..."
+                : editingId
+                  ? "수정 저장"
+                  : "공지 등록"}
             </button>
             <button
               onClick={() => {
@@ -282,6 +405,15 @@ export function NoticeSection({
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
               {n.body}
             </p>
+            {n.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={n.imageUrl}
+                alt="공지 사진"
+                className="mt-2 max-h-48 w-full rounded-md object-cover"
+                loading="lazy"
+              />
+            )}
             <div className="mt-2 flex items-center gap-2">
               <button
                 onClick={() => void toggleRead(n)}

@@ -778,6 +778,7 @@ export interface NoticeState {
     id: string;
     title: string | null;
     body: string;
+    imageUrl: string | null;
     createdAt: string;
     updatedAt: string;
     readCount: number;
@@ -820,6 +821,7 @@ export async function createNoticeAction(
   adminToken: string,
   title: string,
   body: string,
+  imageUrl?: string | null,
 ): Promise<ActionResult> {
   const supabase = createServiceClient();
   const invitation = await findInvitationByRef(supabase, invitationRef);
@@ -835,6 +837,7 @@ export async function createNoticeAction(
     invitation.id,
     title.trim() || null,
     trimmedBody,
+    imageUrl ?? null,
   );
   if (!result.ok) return { ok: false, reason: "error" };
   revalidatePath(`/i/${invitationRef}`);
@@ -847,6 +850,7 @@ export async function updateNoticeAction(
   noticeId: string,
   title: string,
   body: string,
+  imageUrl?: string | null,
 ): Promise<ActionResult> {
   const supabase = createServiceClient();
   const invitation = await findInvitationByRef(supabase, invitationRef);
@@ -863,6 +867,7 @@ export async function updateNoticeAction(
     invitation.id,
     title.trim() || null,
     trimmedBody,
+    imageUrl,
   );
   if (!ok) return { ok: false, reason: "error" };
   revalidatePath(`/i/${invitationRef}`);

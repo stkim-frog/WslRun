@@ -7,6 +7,7 @@ export interface NoticeItem {
   id: string;
   title: string | null;
   body: string;
+  imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
   readCount: number;
@@ -19,6 +20,7 @@ interface NoticeRow {
   invitation_id: string;
   title: string | null;
   body: string;
+  image_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -35,11 +37,21 @@ export async function listNotices(
   invitationId: string,
   readerKey?: string | null,
 ): Promise<NoticeItem[]> {
-  const { data: notices, error } = await supabase
+  // image_url 컬럼은 후속 마이그레이션 — 미적용 환경은 구 컬럼으로 재조회
+  let { data: notices, error } = await supabase
     .from("notices")
-    .select("id,invitation_id,title,body,created_at,updated_at")
+    .select("id,invitation_id,title,body,image_url,created_at,updated_at")
     .eq("invitation_id", invitationId)
     .order("created_at", { ascending: false });
+  if (error) {
+    const fallback = await supabase
+      .from("notices")
+      .select("id,invitation_id,title,body,created_at,updated_at")
+      .eq("invitation_id", invitationId)
+      .order("created_at", { ascending: false });
+    notices = fallback.data as unknown as typeof notices;
+    error = fallback.error;
+  }
   if (error || !notices || notices.length === 0) return [];
 
   const ids = (notices as NoticeRow[]).map((n) => n.id);
@@ -64,6 +76,7 @@ export async function listNotices(
       id: n.id,
       title: n.title,
       body: n.body,
+      imageUrl: n.image_url ?? null,
       createdAt: n.created_at,
       updatedAt: n.updated_at,
       readCount: s?.total ?? 0,
@@ -92,12 +105,28 @@ export async function insertNotice(
   invitationId: string,
   title: string | null,
   body: string,
+  imageUrl?: string | null,
 ): Promise<{ ok: boolean; id?: string }> {
-  const { data, error } = await supabase
+  // image_url은 후속 마이그레이션 컬럼 — 값이 있을 때만 포함해 구 스키마에서도 동작
+  const payload: Record<string, unknown> = {
+    invitation_id: invitationId,
+    title,
+    body,
+    ...(imageUrl ? { image_url: imageUrl } : {}),
+  };
+  let { data, error } = await supabase
     .from("notices")
-    .insert({ invitation_id: invitationId, title, body })
+    .insert(payload)
     .select("id")
     .single();
+  if (error?.message?.includes("image_url")) {
+    delete payload.image_url;
+    ({ data, error } = await supabase
+      .from("notices")
+      .insert(payload)
+      .select("id")
+      .single());
+  }
   if (error || !data) return { ok: false };
   return { ok: true, id: data.id as string };
 }
@@ -108,12 +137,28 @@ export async function updateNotice(
   invitationId: string,
   title: string | null,
   body: string,
+  imageUrl?: string | null,
 ): Promise<boolean> {
-  const { error } = await supabase
+  const payload: Record<string, unknown> = {
+    title,
+    body,
+    updated_at: new Date().toISOString(),
+    // imageUrl 명시 시에만 교체 (undefined=유지, null=삭제, string=새 이미지)
+    ...(imageUrl !== undefined ? { image_url: imageUrl } : {}),
+  };
+  let { error } = await supabase
     .from("notices")
-    .update({ title, body, updated_at: new Date().toISOString() })
+    .update(payload)
     .eq("id", noticeId)
     .eq("invitation_id", invitationId);
+  if (error?.message?.includes("image_url")) {
+    delete payload.image_url;
+    ({ error } = await supabase
+      .from("notices")
+      .update(payload)
+      .eq("id", noticeId)
+      .eq("invitation_id", invitationId));
+  }
   return !error;
 }
 

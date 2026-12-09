@@ -848,6 +848,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             invitationRef: (inv['slug'] ?? inv['id']) as String,
             invitationTitle: inv['title'] as String? ?? '',
             isMaker: _isMaker,
+            shareImageUrl: inv['place_image_url'] as String?,
           ),
           const SizedBox(height: 14),
           // 음식점 홈페이지 링크 버튼

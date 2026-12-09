@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
     noticeId?: string;
     title?: string;
     body?: string;
+    imageUrl?: string | null;
     readerKey?: string;
     read?: boolean;
   } | null;
@@ -87,10 +88,20 @@ export async function POST(req: NextRequest) {
   if (action === "create") {
     const text = String(body?.body ?? "").trim();
     const title = String(body?.title ?? "").trim() || null;
+    const imageUrl =
+      typeof body?.imageUrl === "string" && body.imageUrl.trim()
+        ? body.imageUrl.trim()
+        : null;
     if (!text || text.length > 1000) {
       return NextResponse.json({ ok: false, reason: "invalid" });
     }
-    const result = await insertNotice(supabase, invitation.id, title, text);
+    const result = await insertNotice(
+      supabase,
+      invitation.id,
+      title,
+      text,
+      imageUrl,
+    );
     return result.ok
       ? NextResponse.json({ ok: true, id: result.id })
       : NextResponse.json({ ok: false, reason: "error" });
@@ -100,6 +111,13 @@ export async function POST(req: NextRequest) {
     const noticeId = String(body?.noticeId ?? "");
     const text = String(body?.body ?? "").trim();
     const title = String(body?.title ?? "").trim() || null;
+    // imageUrl: 문자열=교체, null=삭제, 필드 없음=유지
+    const hasImage = body != null && "imageUrl" in body;
+    const imageUrl = hasImage
+      ? typeof body?.imageUrl === "string" && body.imageUrl.trim()
+        ? body.imageUrl.trim()
+        : null
+      : undefined;
     if (!noticeId || !text || text.length > 1000) {
       return NextResponse.json({ ok: false, reason: "invalid" });
     }
@@ -109,6 +127,7 @@ export async function POST(req: NextRequest) {
       invitation.id,
       title,
       text,
+      imageUrl,
     );
     return ok
       ? NextResponse.json({ ok: true })

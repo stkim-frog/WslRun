@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,11 +22,15 @@ class NoticeSection extends StatefulWidget {
     required this.invitationRef,
     required this.invitationTitle,
     required this.isMaker,
+    this.shareImageUrl,
   });
 
   final String invitationRef;
   final String invitationTitle;
   final bool isMaker;
+
+  /// 공지 사진 없을 때 카톡 공유 이미지 폴백 — 초대장 대표 이미지
+  final String? shareImageUrl;
 
   @override
   State<NoticeSection> createState() => _NoticeSectionState();
@@ -42,6 +48,10 @@ class _NoticeSectionState extends State<NoticeSection> {
   final _bodyCtrl = TextEditingController();
   bool _busy = false;
   String? _error;
+  // 공지 사진 — _formImageUrl: 등록/수정 시 전송할 R2 URL (null=삭제)
+  String? _formImageUrl;
+  String? _formImageLocal; // 기기 로컬 미리보기 경로
+  bool _uploading = false;
 
   @override
   void initState() {
@@ -137,11 +147,17 @@ class _NoticeSectionState extends State<NoticeSection> {
     unawaited(_load()); // 응답자 여부 집계는 서버만 앎 — 재조회
   }
 
+  void _resetForm() {
+    _titleCtrl.clear();
+    _bodyCtrl.clear();
+    _formImageUrl = null;
+    _formImageLocal = null;
+  }
+
   void _openCreate() {
     setState(() {
       _editingId = null;
-      _titleCtrl.clear();
-      _bodyCtrl.clear();
+      _resetForm();
       _composing = true;
       _error = null;
     });
@@ -152,9 +168,45 @@ class _NoticeSectionState extends State<NoticeSection> {
       _editingId = n['id'] as String;
       _titleCtrl.text = (n['title'] as String?) ?? '';
       _bodyCtrl.text = (n['body'] as String?) ?? '';
+      _formImageUrl = n['imageUrl'] as String?;
+      _formImageLocal = null;
       _composing = true;
       _error = null;
     });
+  }
+
+  Future<void> _pickImage() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+      setState(() {
+        _formImageLocal = picked.path;
+        _formImageUrl = null; // 새 파일 — 제출 시 업로드
+      });
+    } catch (_) {}
+  }
+
+  void _removeImage() {
+    setState(() {
+      _formImageLocal = null;
+      _formImageUrl = null;
+    });
+  }
+
+  // 공지 사진 업로드 — kind=public (R2 pub-*)
+  Future<String?> _uploadNoticeImage(String path) async {
+    try {
+      final bytes = await File(path).readAsBytes();
+      if (bytes.isEmpty) return null;
+      final uploaded = await uploadImageBytes('public', bytes, 'image/jpeg');
+      return uploaded?.url;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _submit() async {
@@ -169,6 +221,22 @@ class _NoticeSectionState extends State<NoticeSection> {
       _busy = true;
       _error = null;
     });
+    // 새 사진 선택 시 먼저 업로드 — 실패하면 등록 중단
+    var imageUrl = _formImageUrl;
+    final local = _formImageLocal;
+    if (local != null) {
+      setState(() => _uploading = true);
+      imageUrl = await _uploadNoticeImage(local);
+      if (!mounted) return;
+      setState(() => _uploading = false);
+      if (imageUrl == null) {
+        setState(() {
+          _busy = false;
+          _error = '사진 업로드에 실패했습니다. 다시 시도해주세요.';
+        });
+        return;
+      }
+    }
     final res = await _post({
       'ref': widget.invitationRef,
       'token': token,
@@ -176,6 +244,7 @@ class _NoticeSectionState extends State<NoticeSection> {
       if (_editingId != null) 'noticeId': _editingId,
       'title': _titleCtrl.text.trim(),
       'body': body,
+      'imageUrl': imageUrl,
     });
     if (!mounted) return;
     setState(() => _busy = false);
@@ -184,8 +253,7 @@ class _NoticeSectionState extends State<NoticeSection> {
         _composing = false;
         _editingId = null;
       });
-      _titleCtrl.clear();
-      _bodyCtrl.clear();
+      _resetForm();
       await _load();
     } else {
       setState(() => _error = '저장에 실패했습니다. 다시 시도해주세요.');
@@ -230,12 +298,18 @@ class _NoticeSectionState extends State<NoticeSection> {
         ? n['title'] as String
         : (n['body'] as String? ?? '');
     final summary = raw.length > 80 ? raw.substring(0, 80) : raw;
+    // 공유 이미지 — 공지 사진 → 초대장 대표 이미지 → OG 기본 이미지 순
+    final imgUrl = (n['imageUrl'] as String?)?.isNotEmpty == true
+        ? n['imageUrl'] as String
+        : (widget.shareImageUrl?.isNotEmpty == true
+            ? widget.shareImageUrl!
+            : '$r2ImageBase/og-default.png');
     try {
       final template = FeedTemplate(
         content: Content(
           title: '📢 ${widget.invitationTitle} — 새 공지',
           description: summary,
-          imageUrl: Uri.tryParse('$r2ImageBase/og-default.png'),
+          imageUrl: Uri.tryParse(imgUrl),
           link: Link(
             webUrl: Uri.parse(_shareUrl),
             mobileWebUrl: Uri.parse(_shareUrl),
@@ -307,6 +381,56 @@ class _NoticeSectionState extends State<NoticeSection> {
                 counterText: '',
               ),
             ),
+            const SizedBox(height: 8),
+            // 공지 사진 첨부 — 로컬 미리보기 또는 기존 R2 이미지
+            if (_formImageLocal != null ||
+                (_formImageLocal == null && _formImageUrl != null))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: _formImageLocal != null
+                          ? Image.file(
+                              File(_formImageLocal!),
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
+                            )
+                          : Image.network(
+                              _formImageUrl!,
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox(width: 64, height: 64),
+                            ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: _removeImage,
+                      child: const Text('사진 삭제',
+                          style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: _pickImage,
+                  icon: const Icon(Icons.photo_library_outlined, size: 16),
+                  label: const Text('사진 첨부 (선택)',
+                      style: TextStyle(fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                ),
+              ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -320,12 +444,14 @@ class _NoticeSectionState extends State<NoticeSection> {
               children: [
                 Expanded(
                   child: FilledButton(
-                    onPressed: _busy ? null : _submit,
-                    child: Text(_busy
-                        ? '저장 중...'
-                        : _editingId == null
-                            ? '공지 등록'
-                            : '수정 저장'),
+                    onPressed: _busy || _uploading ? null : _submit,
+                    child: Text(_uploading
+                        ? '사진 업로드 중...'
+                        : _busy
+                            ? '저장 중...'
+                            : _editingId == null
+                                ? '공지 등록'
+                                : '수정 저장'),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -380,6 +506,20 @@ class _NoticeSectionState extends State<NoticeSection> {
                       style: const TextStyle(fontSize: 14, height: 1.4),
                     ),
                   ),
+                  if ((n['imageUrl'] as String?)?.isNotEmpty == true)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: Image.network(
+                          n['imageUrl'] as String,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
