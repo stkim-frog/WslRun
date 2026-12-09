@@ -180,7 +180,7 @@ export default async function Home() {
         <div className="flex flex-1 flex-col">
         <Link
           href="/create"
-          className="relative flex h-[220px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(239,108,0,0.3)] transition-transform active:scale-[0.98]"
+          className="relative flex h-[165px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(239,108,0,0.3)] transition-transform active:scale-[0.98]"
           style={{
             backgroundImage: "linear-gradient(135deg, #EF6C00 0%, #E65100 100%)",
           }}
@@ -204,7 +204,7 @@ export default async function Home() {
         <div className="flex flex-1 flex-col">
         <Link
           href="/list"
-          className="relative flex h-[220px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
+          className="relative flex h-[165px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
           style={{
             backgroundImage: "linear-gradient(135deg, #D9A21B 0%, #8F5A1D 100%)",
           }}
