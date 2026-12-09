@@ -479,6 +479,15 @@ class _HomeScreenState extends State<HomeScreen>
                       fontWeight: FontWeight.w500,
                     ),
                   ),
+                  SizedBox(height: 2),
+                  Text(
+                    '공지사항',
+                    style: TextStyle(
+                      color: Color(0xFFFDE68A),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
               ),
               Align(
