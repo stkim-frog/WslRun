@@ -40,8 +40,8 @@ interface Summary {
 export function CreateWizard({ ai }: { ai?: string | null }) {
   const [step, setStep] = useState(0);
   const [summary, setSummary] = useState<Summary | null>(null);
-  // 정보입력 단계 실시간 미리보기 — 폼 onChange마다 FormData로 갱신
-  const [live, setLive] = useState<Summary | null>(null);
+  // 직접 업로드 사진 로컬 미리보기 — ImageField의 object URL (확인 단계 이미지 표시용)
+  const [uploadPreview, setUploadPreview] = useState<string | null>(null);
   const [imageMode, setImageMode] = useState<"private" | "public">("private");
   const [imageFile, setImageFile] = useState<string | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -144,22 +144,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
       ? el.value.trim()
       : "";
-  }
-
-  // 정보입력 단계 미리보기 갱신 — 폼 내 어떤 input이든 변경 시 호출
-  function syncLive() {
-    if (!formRef.current) return;
-    const f = new FormData(formRef.current);
-    const v = (k: string) => String(f.get(k) ?? "").trim();
-    setLive({
-      title: v("title"),
-      eventAt: v("event_at"),
-      capacity: v("capacity"),
-      placeName: v("place_name"),
-      placeUrl: v("place_url"),
-      placeAddress: v("place_address"),
-      description: v("description"),
-    });
   }
 
   function infoValid(): boolean {
@@ -349,7 +333,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
       <form
         ref={formRef}
         action={createInvitation}
-        onChange={syncLive}
         className="flex flex-1 flex-col gap-3 pt-1"
       >
         <RespKeyField />
@@ -495,6 +478,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               className="w-full text-sm"
               onModeChange={setImageMode}
               onFileChange={setImageFile}
+              onPreviewUrlChange={setUploadPreview}
             />
           </div>
 
@@ -584,56 +568,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             </p>
           </div>
           {greetingSection()}
-
-          {/* 실시간 미리보기 — 입력 중 확인 단계와 동일한 구성이 바로 반영 */}
-          <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-            <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
-              📋 초대장 미리보기
-            </p>
-            {/* 첨부 이미지 — Pixabay는 blob 미리보기, AI 이미지는 URL. 직접 업로드는 서버 처리라 생략 */}
-            {(pixabayPreview || (!imageFile && ai)) && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={pixabayPreview ?? (ai as string)}
-                alt="초대장 이미지 미리보기"
-                className="mb-2 h-36 w-full rounded-lg object-cover"
-              />
-            )}
-            <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
-              {row("모임 이름", live?.title ?? "")}
-              {row(
-                "일시",
-                live?.eventAt
-                  ? new Date(live.eventAt).toLocaleString("ko-KR", {
-                      month: "long",
-                      day: "numeric",
-                      weekday: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })
-                  : "",
-              )}
-              {row("정원", live?.capacity ? `${live.capacity}명` : "")}
-              {row("장소", live?.placeName ?? "")}
-              {row("주소", live?.placeAddress ?? "")}
-              {row("링크", live?.placeUrl ?? "")}
-              {row(
-                "사진",
-                pixabayPreview
-                  ? "🖼️ Pixabay 사진"
-                  : imageFile
-                    ? `업로드됨 · ${imageMode === "private" ? "🔒 비공개" : "공개"}`
-                    : ai
-                      ? "✨ AI 이미지"
-                      : "없음",
-              )}
-            </div>
-            {description.trim() && (
-              <p className="mt-2 whitespace-pre-line border-t border-neutral-100 pt-2 text-xs leading-relaxed text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-                {description}
-              </p>
-            )}
-          </div>
         </div>
 
         {/* Step2 — 확인 */}
@@ -641,11 +575,11 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             📋 초대장 미리보기
           </p>
-          {/* 적용될 이미지 — 직접 업로드는 서버 처리라 미리보기 생략, Pixabay/AI 이미지만 표시 */}
-          {(pixabayPreview || (!imageFile && ai)) && (
+          {/* 적용될 이미지 — Pixabay/직접 업로드는 로컬 미리보기, AI 이미지는 URL */}
+          {(pixabayPreview ?? uploadPreview ?? (!imageFile ? ai : null)) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={pixabayPreview ?? (ai as string)}
+              src={(pixabayPreview ?? uploadPreview ?? ai) as string}
               alt="초대장 이미지 미리보기"
               className="mb-2 h-36 w-full rounded-lg object-cover"
             />

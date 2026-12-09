@@ -41,6 +41,8 @@ export const ImageField = forwardRef<ImageFieldHandle, {
   mode?: "private" | "public";
   // 선택된 파일명 변경 알림 (만들기 위저드 확인 단계용)
   onFileChange?: (name: string | null) => void;
+  // 로컬 미리보기 object URL 변경 알림 (만들기 위저드 확인 단계 이미지 표시용)
+  onPreviewUrlChange?: (url: string | null) => void;
 }>(function ImageField({
   className,
   id = "image",
@@ -48,6 +50,7 @@ export const ImageField = forwardRef<ImageFieldHandle, {
   title,
   mode = "private",
   onFileChange,
+  onPreviewUrlChange,
 }, ref) {
   const inputRef = useRef<HTMLInputElement>(null);
   const urlRef = useRef<HTMLInputElement>(null);
@@ -71,6 +74,7 @@ export const ImageField = forwardRef<ImageFieldHandle, {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     previewUrlRef.current = url;
     setPreviewUrl(url);
+    onPreviewUrlChange?.(url);
   }
 
   useEffect(() => {

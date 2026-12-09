@@ -1501,14 +1501,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   child: _buildGreetingSection(_description),
                 ),
                 const SizedBox(height: 14),
-                // Step1 — 실시간 초대장 미리보기 (입력값/첨부 사진이 확인 단계와 동일하게 반영)
-                Visibility(
-                  visible: _step == 1,
-                  maintainState: true,
-                  child: _buildConfirmCard(),
-                ),
-                const SizedBox(height: 14),
-                // Step2 — 확인
+                // Step2 — 확인 (미리보기는 확인 단계에서만 표시)
                 Visibility(
                   visible: _step == 2,
                   maintainState: true,

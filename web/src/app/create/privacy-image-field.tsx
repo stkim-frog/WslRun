@@ -9,10 +9,12 @@ export const PrivacyImageField = forwardRef<ImageFieldHandle, {
   className?: string;
   onModeChange?: (mode: "private" | "public") => void;
   onFileChange?: (name: string | null) => void;
+  onPreviewUrlChange?: (url: string | null) => void;
 }>(function PrivacyImageField({
   className,
   onModeChange,
   onFileChange,
+  onPreviewUrlChange,
 }, ref) {
   const [mode, setMode] = useState<"private" | "public">("private");
   const [showInfo, setShowInfo] = useState(false);
@@ -30,6 +32,7 @@ export const PrivacyImageField = forwardRef<ImageFieldHandle, {
         className={className}
         mode={mode}
         onFileChange={onFileChange}
+        onPreviewUrlChange={onPreviewUrlChange}
       />
 
       <div className="mt-3 mb-2 flex items-center gap-2">
