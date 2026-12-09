@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../bgm.dart';
+import '../category_chip_grid.dart';
 import '../image_upload.dart';
 import '../resp_crypto.dart';
 import '../theme.dart';
@@ -753,40 +754,19 @@ class _AiImageScreenState extends State<AiImageScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
         const SizedBox(height: 10),
-        // 3줄 가로 스크롤 그리드 — 옆으로 밀어 전체 카테고리 탐색
-        SizedBox(
-          height: 136,
-          child: GridView.count(
-            scrollDirection: Axis.horizontal,
-            crossAxisCount: 3,
-            mainAxisExtent: 112,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            children: _categories.map((cat) {
-              final selected = _category == cat;
-              return SizedBox(
-                width: 104,
-                child: ChoiceChip(
-                  label: Text(
-                    cat,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  selected: selected,
-                  selectedColor: kYellow.withValues(alpha: 0.4),
-                  onSelected: (_) {
-                    setState(() {
-                      _category = cat;
-                      // 테마 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
-                      _previewImageUrl =
-                          _previewImages['$cat|$_style|$_imageStyle'];
-                    });
-                    _scheduleGreetings();
-                  },
-                ),
-              );
-            }).toList(),
-          ),
+        // 웹과 동일 배치 — 3개 세로 컬럼 가로 스크롤, 96px 알약 칩
+        CategoryChipGrid(
+          categories: _categories,
+          selected: _category,
+          onSelected: (cat) {
+            setState(() {
+              _category = cat;
+              // 테마 변경 시 미리보기는 해당 조합의 캐시 이미지로 교체
+              _previewImageUrl =
+                  _previewImages['$cat|$_style|$_imageStyle'];
+            });
+            _scheduleGreetings();
+          },
         ),
         const SizedBox(height: 18),
         // 카테고리별 추천 화풍 — 추천을 먼저 보여주고 전체 화풍도 선택 가능

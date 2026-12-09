@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../bgm.dart';
+import '../category_chip_grid.dart';
 import '../e2ee.dart';
 import '../image_crypto.dart';
 import '../image_upload.dart';
@@ -944,35 +945,18 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        // 3줄 가로 스크롤 그리드 — AI 초대장 테마 단계와 동일 배치/크기
-                        SizedBox(
-                          height: 136,
-                          child: GridView.count(
-                            controller: _catScroll,
-                            scrollDirection: Axis.horizontal,
-                            crossAxisCount: 3,
-                            mainAxisExtent: 112,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                            children: _categories.map((cat) {
-                              final selected = _category == cat;
-                              return SizedBox(
-                                width: 104,
-                                child: ChoiceChip(
-                                  label: Text(
-                                    cat,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  selected: selected,
-                                  selectedColor: kYellow.withValues(
-                                    alpha: 0.4,
-                                  ),
-                                  onSelected: (_) =>
-                                      _onCategorySelected(cat),
-                                ),
-                              );
-                            }).toList(),
+                        // 웹과 동일 배치 — 3개 세로 컬럼 가로 스크롤, 96px 알약 칩
+                        CategoryChipGrid(
+                          controller: _catScroll,
+                          categories: _categories,
+                          selected: _category,
+                          onSelected: _onCategorySelected,
+                        ),
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '‹ 좌우로 밀어 전체 테마 보기 ›',
+                            style: TextStyle(fontSize: 11, color: kSubText),
                           ),
                         ),
                       ],
