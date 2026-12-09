@@ -113,8 +113,8 @@ class _CategoryPeekState extends State<_CategoryPeek>
         animation: _controller,
         builder: (context, child) {
           final t = _controller.value;
-          // 0~25%: 0.6→1.8 확대, 25~75%: 유지, 75~100%: 페이드아웃
-          final scale = t < 0.25 ? 0.6 + (t / 0.25) * 1.2 : 1.8;
+          // 0~25%: 0.6→1.35 확대, 25~75%: 유지, 75~100%: 페이드아웃
+          final scale = t < 0.25 ? 0.6 + (t / 0.25) * 0.75 : 1.35;
           final opacity = t < 0.75 ? 1.0 : 1 - (t - 0.75) / 0.25;
           return Stack(
             children: [
@@ -128,8 +128,8 @@ class _CategoryPeekState extends State<_CategoryPeek>
                     scale: scale,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 14,
+                        horizontal: 20,
+                        vertical: 10,
                       ),
                       decoration: BoxDecoration(
                         color: kYellow,
@@ -146,7 +146,7 @@ class _CategoryPeekState extends State<_CategoryPeek>
                       child: Text(
                         widget.label,
                         style: const TextStyle(
-                          fontSize: 20,
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: kInk,
                         ),
