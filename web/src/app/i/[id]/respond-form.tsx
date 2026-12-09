@@ -23,6 +23,9 @@ export function RespondForm({
 }) {
   const [name, setName] = useState(defaultName);
   const [msg, setMsg] = useState("");
+  const [picked, setPicked] = useState<"attend" | "decline" | "maybe" | null>(
+    null,
+  );
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   // 만든 사람(role='made')에게는 응답 폼 숨김 — 본인 초대에 응답 불필요
@@ -44,6 +47,7 @@ export function RespondForm({
       setMessage("별명을 입력해주세요.");
       return;
     }
+    setPicked(status);
     setMessage(null);
     startTransition(async () => {
       const alias = name.trim();
@@ -116,21 +120,27 @@ export function RespondForm({
         <button
           onClick={() => respond("attend")}
           disabled={disabled || pending}
-          className="rounded-md bg-yellow-400 py-3 font-bold text-neutral-900 active:bg-yellow-500 disabled:opacity-40"
+          className={`rounded-md py-3 font-bold text-neutral-900 transition active:bg-yellow-500 disabled:opacity-40 ${
+            picked === "attend" ? "bg-yellow-500 ring-2 ring-yellow-700" : "bg-yellow-400"
+          }`}
         >
           참석
         </button>
         <button
           onClick={() => respond("maybe")}
           disabled={pending}
-          className="rounded-md bg-orange-400 py-3 font-bold text-white active:bg-orange-500 disabled:opacity-40"
+          className={`rounded-md py-3 font-bold text-white transition active:bg-orange-500 disabled:opacity-40 ${
+            picked === "maybe" ? "bg-orange-500 ring-2 ring-orange-700" : "bg-orange-400"
+          }`}
         >
           미정
         </button>
         <button
           onClick={() => respond("decline")}
           disabled={pending}
-          className="rounded-md bg-red-400 py-3 font-bold text-white active:bg-red-500 disabled:opacity-40"
+          className={`rounded-md py-3 font-bold text-white transition active:bg-red-500 disabled:opacity-40 ${
+            picked === "decline" ? "bg-red-500 ring-2 ring-red-700" : "bg-red-400"
+          }`}
         >
           불참
         </button>
