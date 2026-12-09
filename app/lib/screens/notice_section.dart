@@ -13,6 +13,7 @@ import '../image_upload.dart';
 import '../resp_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
+import 'pixabay_search_screen.dart';
 
 /// 공지사항 섹션 — 수신자: 목록+확인 버튼 / 주최자(isMaker): 작성·수정·삭제+통계+공유
 /// 서버: web/src/app/api/notices (GET 목록 / POST read·unread·create·update·delete)
@@ -52,6 +53,9 @@ class _NoticeSectionState extends State<NoticeSection> {
   String? _formImageUrl;
   String? _formImageLocal; // 기기 로컬 미리보기 경로
   bool _uploading = false;
+  // Pixabay/AI 추천 사진 — {id, thumb, full}
+  List<Map<String, dynamic>> _suggestions = [];
+  bool _suggestLoading = false;
 
   @override
   void initState() {
@@ -195,6 +199,78 @@ class _NoticeSectionState extends State<NoticeSection> {
       _formImageLocal = null;
       _formImageUrl = null;
     });
+  }
+
+  /// Pixabay/AI 추천 사진 선택 — full URL 다운로드 → R2 공개 업로드 → _formImageUrl
+  Future<void> _pickRemotePhoto(Map<String, dynamic> photo) async {
+    final full = photo['full'] as String? ?? '';
+    if (full.isEmpty) return;
+    try {
+      final res = await http
+          .get(Uri.parse(full))
+          .timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200) throw StateError('download failed');
+      final up = await uploadImageBytes('public', res.bodyBytes, 'image/jpeg');
+      if (!mounted) return;
+      if (up != null && up.url.isNotEmpty) {
+        setState(() {
+          _formImageUrl = up.url;
+          _formImageLocal = null;
+        });
+      } else {
+        _snack('사진을 가져오지 못했습니다.');
+      }
+    } catch (_) {
+      if (mounted) _snack('사진을 가져오지 못했습니다.');
+    }
+  }
+
+  /// Pixabay 검색 화면 — 선택 사진을 _pickRemotePhoto로 연결
+  Future<void> _openPixabaySearch() async {
+    final photo = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(builder: (_) => const PixabaySearchScreen()),
+    );
+    if (photo != null && mounted) await _pickRemotePhoto(photo);
+  }
+
+  /// AI 추천 — 공지 제목/내용 키워드로 Pixabay 사진 후보 조회
+  Future<void> _loadSuggestions() async {
+    if (_suggestLoading) return;
+    setState(() => _suggestLoading = true);
+    try {
+      final raw =
+          '${widget.invitationTitle} 공지: ${_titleCtrl.text} ${_bodyCtrl.text}'
+              .trim();
+      final context = raw.isEmpty ? widget.invitationTitle : raw;
+      final res = await http
+          .post(
+            Uri.parse('$siteUrl/api/pixabay-suggest'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'context': context}),
+          )
+          .timeout(const Duration(seconds: 30));
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      if (!mounted) return;
+      if (data['ok'] == true && data['photos'] is List) {
+        setState(() {
+          _suggestions = List<Map<String, dynamic>>.from(
+            (data['photos'] as List).map(
+              (e) => Map<String, dynamic>.from(e as Map),
+            ),
+          );
+        });
+      }
+    } catch (_) {
+      // 추천 실패는 조용히 — 수동 검색/업로드로 진행 가능
+    } finally {
+      if (mounted) setState(() => _suggestLoading = false);
+    }
+  }
+
+  void _snack(String msg) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   // 공지 사진 업로드 — kind=public (R2 pub-*)
@@ -417,18 +493,102 @@ class _NoticeSectionState extends State<NoticeSection> {
                 ),
               )
             else
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: _pickImage,
-                  icon: const Icon(Icons.photo_library_outlined, size: 16),
-                  label: const Text('사진 첨부 (선택)',
-                      style: TextStyle(fontSize: 12)),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 32),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _pickImage,
+                    icon: const Icon(Icons.photo_library_outlined, size: 16),
+                    label: const Text('앨범에서 선택',
+                        style: TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 32),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 12),
+                    ),
                   ),
+                  OutlinedButton.icon(
+                    onPressed: _openPixabaySearch,
+                    icon: const Icon(Icons.search, size: 16),
+                    label: const Text('Pixabay 검색',
+                        style: TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 32),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _suggestLoading ? null : _loadSuggestions,
+                    icon: _suggestLoading
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.auto_awesome, size: 16),
+                    label: Text(
+                      _suggestLoading ? '추천 중…' : 'AI 추천',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 32),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                  ),
+                ],
+              ),
+            // AI 추천 사진 후보 — 탭하면 선택
+            if (_suggestLoading || _suggestions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '✨ 공지 내용에 맞는 사진 추천 — 탭하여 선택',
+                      style: TextStyle(fontSize: 11, color: kSubText),
+                    ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 64,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _suggestions.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 6),
+                        itemBuilder: (context, i) {
+                          final p = _suggestions[i];
+                          final thumb = p['thumb'] as String? ?? '';
+                          return GestureDetector(
+                            onTap: () => _pickRemotePhoto(p),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: thumb.isEmpty
+                                  ? Container(
+                                      width: 64,
+                                      height: 64,
+                                      color: kLine,
+                                    )
+                                  : Image.network(
+                                      thumb,
+                                      width: 64,
+                                      height: 64,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) =>
+                                          Container(
+                                        width: 64,
+                                        height: 64,
+                                        color: kLine,
+                                      ),
+                                    ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
             if (_error != null)

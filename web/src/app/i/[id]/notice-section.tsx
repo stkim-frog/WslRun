@@ -10,6 +10,7 @@ import {
   type NoticeState,
 } from "../../actions";
 import { getOrCreateRespondentKey } from "@/lib/resp-crypto";
+import { PixabayPicker } from "../../pixabay-picker";
 
 declare global {
   interface Window {
@@ -25,6 +26,7 @@ declare global {
 }
 
 const KAKAO_SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.8.0/kakao.min.js";
+
 const FALLBACK_SHARE_IMAGE = "https://img.thinkthenrun.com/og-default.png";
 
 type Notice = NoticeState["notices"][number];
@@ -59,6 +61,12 @@ export function NoticeSection({
   const [formImageFile, setFormImageFile] = useState<File | null>(null);
   const [formImagePreview, setFormImagePreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [pixabayOpen, setPixabayOpen] = useState(false);
+  // AI 추천 — 공지 내용 키워드로 Pixabay 후보 자동 추천
+  const [suggestions, setSuggestions] = useState<
+    { id: number; thumb: string; full: string }[]
+  >([]);
+  const [suggestLoading, setSuggestLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [kakaoReady, setKakaoReady] = useState(false);
@@ -173,6 +181,53 @@ export function NoticeSection({
       if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
       return null;
     });
+  }
+
+  // Pixabay/AI 추천 사진 선택 — URL → Blob → File (제출 시 R2 업로드 경로와 동일)
+  async function pickRemoteImage(fullUrl: string, name: string) {
+    try {
+      const res = await fetch(fullUrl);
+      if (!res.ok) throw new Error("fetch failed");
+      const blob = await res.blob();
+      const file = new File([blob], name, {
+        type: blob.type || "image/jpeg",
+      });
+      setFormImageFile(file);
+      setFormImageUrl(null);
+      setFormImagePreview((prev) => {
+        if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(blob);
+      });
+    } catch {
+      setError("사진을 가져오지 못했습니다. 다시 시도해주세요.");
+    }
+  }
+
+  // AI 추천 — 공지 제목/내용 키워드로 Pixabay 사진 후보 조회
+  async function loadSuggestions() {
+    if (suggestLoading) return;
+    setSuggestLoading(true);
+    try {
+      const context =
+        `${invitationTitle} 공지: ${formTitle} ${formBody}`.trim() ||
+        invitationTitle;
+      const res = await fetch("/api/pixabay-suggest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ context }),
+      });
+      const d = (await res.json()) as {
+        ok?: boolean;
+        photos?: { id: number; thumb: string; full: string }[];
+      };
+      if (d?.ok && Array.isArray(d.photos)) {
+        setSuggestions(d.photos);
+      }
+    } catch {
+      // 추천 실패는 조용히 — 수동 검색/업로드로 진행 가능
+    } finally {
+      setSuggestLoading(false);
+    }
   }
 
   // 공지 사진 업로드 — kind=public (R2 pub-*.jpg)
@@ -341,17 +396,67 @@ export function NoticeSection({
                 </button>
               </div>
             ) : (
-              <label
-                htmlFor="notice-image-input"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-neutral-300 px-3 py-2 text-xs font-medium text-neutral-500 dark:border-neutral-600"
-              >
-                🖼️ 사진 첨부 (선택)
-              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  htmlFor="notice-image-input"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-neutral-300 px-3 py-2 text-xs font-medium text-neutral-500 dark:border-neutral-600"
+                >
+                  📷 앨범에서 선택
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setPixabayOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-3 py-2 text-xs font-medium text-neutral-600 dark:border-neutral-600 dark:text-neutral-300"
+                >
+                  🔍 Pixabay 검색
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void loadSuggestions()}
+                  disabled={suggestLoading}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-3 py-2 text-xs font-medium text-neutral-600 disabled:opacity-50 dark:border-neutral-600 dark:text-neutral-300"
+                >
+                  {suggestLoading ? "추천 중…" : "✨ AI 추천"}
+                </button>
+              </div>
             )}
             {formImageFile && (
               <span className="ml-2 text-[11px] text-neutral-400">
                 {formImageFile.name}
               </span>
+            )}
+            {/* AI 추천 사진 후보 — 탭하면 선택 */}
+            {(suggestLoading || suggestions.length > 0) && (
+              <div className="mt-2">
+                <p className="mb-1 text-[11px] text-neutral-400">
+                  ✨ 공지 내용에 맞는 사진 추천 — 탭하여 선택
+                </p>
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {suggestLoading && suggestions.length === 0 && (
+                    <span className="py-3 text-[11px] text-neutral-400">
+                      사진을 고르는 중…
+                    </span>
+                  )}
+                  {suggestions.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() =>
+                        void pickRemoteImage(p.full, `pixabay-${p.id}.jpg`)
+                      }
+                      className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border border-neutral-200 transition hover:border-yellow-400"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={p.thumb}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
           {error && <p className="mb-2 text-xs text-red-500">{error}</p>}
@@ -461,6 +566,11 @@ export function NoticeSection({
           </li>
         ))}
       </ul>
+      <PixabayPicker
+        open={pixabayOpen}
+        onSelect={(url, name) => void pickRemoteImage(url, name)}
+        onClose={() => setPixabayOpen(false)}
+      />
     </section>
   );
 }
