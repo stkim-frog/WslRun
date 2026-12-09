@@ -370,7 +370,7 @@ class _HomeScreenState extends State<HomeScreen>
       builder: (context, child) {
         final floatY = math.cos(_float.value * math.pi) * 5;
         return _PressableGlassCard(
-          height: 350,
+          height: 400,
           onTap: () => widget.onOpenMenu?.call(1),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
@@ -412,7 +412,7 @@ class _HomeScreenState extends State<HomeScreen>
       builder: (context, child) {
         final tiltAngle = math.sin(_float.value * math.pi) * 0.06;
         return _PressableGlassCard(
-          height: 350,
+          height: 400,
           onTap: () => widget.onOpenMenu?.call(3),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
@@ -570,10 +570,10 @@ class _HomeScreenState extends State<HomeScreen>
   /// 3D 반투명 봉투 오브젝트 (직접 만들기용)
   Widget _build3dEnvelopeGraphic() {
     return Container(
-      width: 62,
-      height: 52,
+      width: 104,
+      height: 88,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -587,37 +587,37 @@ class _HomeScreenState extends State<HomeScreen>
           width: 1.5,
         ),
       ),
-      child: const Icon(Icons.mail_outline_rounded, color: Colors.white, size: 30),
+      child: const Icon(Icons.mail_outline_rounded, color: Colors.white, size: 48),
     );
   }
 
   /// 3D 겹쳐진 카드 스택 오브젝트 (보관함 목록용)
   Widget _build3dCardStackGraphic() {
     return SizedBox(
-      width: 68,
-      height: 58,
+      width: 116,
+      height: 100,
       child: Stack(
         alignment: Alignment.center,
         children: [
           Positioned(
-            right: 2,
-            top: 2,
+            right: 4,
+            top: 4,
             child: Transform.rotate(
               angle: 0.16,
               child: _glassMiniLayer(0.25),
             ),
           ),
           Positioned(
-            right: 8,
-            top: 6,
+            right: 14,
+            top: 10,
             child: Transform.rotate(
               angle: 0.08,
               child: _glassMiniLayer(0.45),
             ),
           ),
           Positioned(
-            right: 14,
-            top: 10,
+            right: 22,
+            top: 16,
             child: _glassMiniLayer(0.75, hasIcon: true),
           ),
         ],
@@ -627,10 +627,10 @@ class _HomeScreenState extends State<HomeScreen>
 
   Widget _glassMiniLayer(double opacity, {bool hasIcon = false}) {
     return Container(
-      width: 46,
-      height: 44,
+      width: 76,
+      height: 72,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(16),
         color: Colors.white.withValues(alpha: opacity * 0.6),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.85),
@@ -638,7 +638,7 @@ class _HomeScreenState extends State<HomeScreen>
         ),
       ),
       child: hasIcon
-          ? const Icon(Icons.layers_rounded, color: Colors.white, size: 22)
+          ? const Icon(Icons.layers_rounded, color: Colors.white, size: 34)
           : null,
     );
   }
