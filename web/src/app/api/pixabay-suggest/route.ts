@@ -258,6 +258,8 @@ export async function POST(req: NextRequest) {
   if (!category && !context) {
     return NextResponse.json({ ok: false, reason: "invalid" });
   }
+  // '기타' 카테고리는 주제 정보가 없어 LLM 프롬프트/풀 매칭에서 제외
+  const catKey = category === "기타" ? "" : category;
 
   const pixabayKey = process.env.PIXABAY_API_KEY;
   if (!pixabayKey) {
@@ -270,7 +272,7 @@ export async function POST(req: NextRequest) {
     "Rules:",
     "- Output ONLY the search query in English, 2-5 words, no punctuation or quotes",
     "- Prefer concrete visual subjects (food, place, activity, decor) over abstract moods",
-    `- Meetup type: ${category || "general meetup"}`,
+    `- Meetup type: ${catKey || "general meetup"}`,
     context ? `- Vibe/context: ${context}` : "",
   ]
     .filter(Boolean)
@@ -297,7 +299,7 @@ export async function POST(req: NextRequest) {
   // 2) 저장된 풀 로드 — 추천 hit을 R2에 저장하고, Pixabay 장애 시 폴백으로 사용
   const poolIndex = await loadPoolIndex();
   const poolFallback = () => {
-    const photos = poolFallbackPhotos(poolIndex, category);
+    const photos = poolFallbackPhotos(poolIndex, catKey);
     if (photos.length === 0) {
       return NextResponse.json({ ok: false, reason: "pixabay" });
     }
@@ -329,7 +331,7 @@ export async function POST(req: NextRequest) {
     const hits = (data.hits ?? []).slice(0, 8);
     // 각 hit을 R2 풀에 저장(또는 기존 항목 재사용) — 병렬 처리
     const photos = await Promise.all(
-      hits.map((h) => ensurePoolPhoto(h, category, query, poolIndex)),
+      hits.map((h) => ensurePoolPhoto(h, catKey, query, poolIndex)),
     );
     evictPool(poolIndex);
     await savePoolIndex(poolIndex);

@@ -139,6 +139,11 @@ export async function POST(req: NextRequest) {
   if (!category) {
     return NextResponse.json({ ok: false, reason: "invalid" });
   }
+  // '기타' 카테고리는 주제 정보가 없어 인사말 프롬프트에서 제외
+  const catKey =
+    category.replace(/^[^\w가-힣]+/u, "") === "기타"
+      ? "오프라인 모임"
+      : category;
   const style = (typeof body?.style === "string" ? body.style : "")
     .trim()
     .slice(0, MAX_FIELD);
@@ -158,7 +163,7 @@ export async function POST(req: NextRequest) {
     "- 4개를 작성하되 톤과 표현을 서로 다르게 (정중한 안내형, 따뜻한 초대형, 활기찬 분위기형, 감성적인 초대형 등)",
     "- 각 문구의 첫 문장이 겹치지 않게 다양하게 작성",
     '- 출력 형식: [{"text":"인사말1"},{"text":"인사말2"},{"text":"인사말3"},{"text":"인사말4"}] 만 출력 (다른 텍스트/마크다운 금지)',
-    `- 모임 종류: ${category}`,
+    `- 모임 종류: ${catKey}`,
     style ? `- desired illustration style: ${style}` : "",
     phrase ? `- 분위기 키워드: ${phrase}` : "",
     attempt > 0 ? `- 이전 추천과는 다른 새로운 표현으로 작성 (재생성 ${attempt}회차)` : "",
