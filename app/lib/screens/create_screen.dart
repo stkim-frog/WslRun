@@ -16,6 +16,7 @@ import '../resp_crypto.dart';
 import '../theme.dart';
 import '../util.dart';
 import 'detail_screen.dart';
+import 'pixabay_search_screen.dart';
 
 /// 추가하기 탭 — 웹 생성 폼과 동일한 항목 (05_App_UX_Design §3.1)
 class CreateInvitationScreen extends StatefulWidget {
@@ -57,6 +58,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   Uint8List? _imageBytes;
   // 사진 공개 범위 — Private(기본): E2EE+픽셀화 미리보기 / Public: 워터마크 공개 업로드
   bool _imagePrivate = true;
+  // 사진 소스 탭 — upload(직접 업로드) / pixabay(실사 사진 검색) — 웹 create-wizard와 동일
+  String _photoSource = 'upload';
   // AI 갤러리에서 선택한 장소 이미지 — 파일 업로드가 있으면 업로드가 우선 적용
   String? _aiImageUrl;
   String? _appliedExternalUrl;
@@ -565,6 +568,52 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         );
       }
     }
+  }
+
+  /// Pixabay 검색 화면에서 선택한 사진 — full URL 다운로드 → 공개 업로드 (추천 사진과 동일 경로)
+  Future<void> _openPixabaySearch() async {
+    final photo = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(builder: (_) => const PixabaySearchScreen()),
+    );
+    if (photo != null && mounted) {
+      await _pickSuggestion(photo);
+    }
+  }
+
+  /// 사진 소스 탭 버튼 — 선택 시 흰색 배경 + 그림자 (웹 탭 스타일과 동일 개념)
+  Widget _photoSourceTab(String value, String label) {
+    final sel = _photoSource == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _photoSource = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: sel ? kCard : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: sel
+                ? const [
+                    BoxShadow(
+                      color: Colors.black12,
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: sel ? kText : kSubText,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   /// 분위기 키워드 입력 — 0.6초 디바운스 후 테마+키워드로 AI 인사말 생성
@@ -1208,12 +1257,28 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                // 사진 — 썸네일 프리뷰 포함 (직접 업로드 전용 — AI 추천/Pixabay는 위 카드에서 선택)
+                // 사진 — 썸네일 프리뷰 포함, 소스 탭(내 사진/Pixabay) 구조 (웹과 동일)
                 const Text(
                   '🖼️ 개인사진을 올려주세요 (선택)',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
                 const SizedBox(height: 10),
+                // 사진 소스 탭 — 내 사진 / Pixabay
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: kBg,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      _photoSourceTab('upload', '📷 내 사진'),
+                      _photoSourceTab('pixabay', '🖼️ Pixabay'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (_photoSource == 'upload') ...[
                 OutlinedButton.icon(
                   onPressed: _pickImage,
                   icon: const Icon(
@@ -1243,42 +1308,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       width: double.infinity,
                       fit: BoxFit.cover,
                     ),
-                  ),
-                ] else if (_pixabayImageUrl != null) ...[
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(kRadiusField),
-                    child: Image.network(
-                      _pixabayImageUrl!,
-                      height: 140,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    '🖼️ AI가 추천한 Pixabay 사진이 첨부되었습니다. 공개 이미지로 업로드됩니다.',
-                    style: TextStyle(color: kSubText, fontSize: 12),
-                  ),
-                ],
-                // AI 일러스트 생성은 AI 스튜디오(/ai) 전용 — 직접 만들기에서는 미노출
-                if (_aiImageUrl != null && _imageBytes == null) ...[
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(kRadiusField),
-                    child: Image.network(
-                      _aiImageUrl!,
-                      height: 140,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    '✨ AI 스튜디오에서 선택한 이미지가 적용됩니다. 사진을 업로드하면 업로드한 사진이 우선합니다.',
-                    style: TextStyle(color: kSubText, fontSize: 12),
                   ),
                 ],
                 // 사진 공개 범위 — 직접 업로드한 사진에만 적용 (AI 추천/Pixabay는 항상 공개)
@@ -1379,6 +1408,70 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         ],
                       ),
                     ),
+                ] else ...[
+                  // 🖼️ Pixabay 탭 — 실사 사진 검색/첨부 (웹 PixabayPicker와 동일, 공개 업로드)
+                  OutlinedButton.icon(
+                    onPressed: _openPixabaySearch,
+                    icon: const Icon(
+                      Icons.photo_library_outlined,
+                      color: kSubText,
+                    ),
+                    label: const Text(
+                      'Pixabay에서 사진 찾기',
+                      style: TextStyle(color: kText, fontSize: 15),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      alignment: Alignment.centerLeft,
+                      side: const BorderSide(color: kLine),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(kRadiusField),
+                      ),
+                    ),
+                  ),
+                  if (_pixabayImageUrl != null) ...[
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(kRadiusField),
+                      child: Image.network(
+                        _pixabayImageUrl!,
+                        height: 140,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      '🖼️ Pixabay 사진이 첨부되었습니다. 공개 이미지로 업로드됩니다.',
+                      style: TextStyle(color: kSubText, fontSize: 12),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Pixabay 사진은 누구나 쓸 수 있는 무료 스톡 이미지라 암호화 없이 공개 이미지로 저장됩니다.',
+                    style: TextStyle(color: kSubText, fontSize: 11.5, height: 1.4),
+                  ),
+                ],
+                // AI 일러스트 생성은 AI 스튜디오(/ai) 전용 — 탭과 무관하게 표시
+                if (_aiImageUrl != null && _imageBytes == null) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(kRadiusField),
+                    child: Image.network(
+                      _aiImageUrl!,
+                      height: 140,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    '✨ AI 스튜디오에서 선택한 이미지가 적용됩니다. 사진을 업로드하면 업로드한 사진이 우선합니다.',
+                    style: TextStyle(color: kSubText, fontSize: 12),
+                  ),
+                ],
                 // 사진 미첨부 시 안내 — AI 일러스트는 이 화면에서 제공하지 않으므로 중립 문구
                 if (_imageBytes == null &&
                     _aiImageUrl == null &&
