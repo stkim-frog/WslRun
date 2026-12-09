@@ -370,7 +370,7 @@ class _HomeScreenState extends State<HomeScreen>
       builder: (context, child) {
         final floatY = math.cos(_float.value * math.pi) * 5;
         return _PressableGlassCard(
-          height: 175,
+          height: 350,
           onTap: () => widget.onOpenMenu?.call(1),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
@@ -412,7 +412,7 @@ class _HomeScreenState extends State<HomeScreen>
       builder: (context, child) {
         final tiltAngle = math.sin(_float.value * math.pi) * 0.06;
         return _PressableGlassCard(
-          height: 175,
+          height: 350,
           onTap: () => widget.onOpenMenu?.call(3),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,

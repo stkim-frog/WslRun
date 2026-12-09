@@ -180,7 +180,7 @@ export default async function Home() {
         <div className="flex flex-1 flex-col">
         <Link
           href="/create"
-          className="relative flex h-[175px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(239,108,0,0.3)] transition-transform active:scale-[0.98]"
+          className="relative flex h-[350px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(239,108,0,0.3)] transition-transform active:scale-[0.98]"
           style={{
             backgroundImage: "linear-gradient(135deg, #EF6C00 0%, #E65100 100%)",
           }}
@@ -188,7 +188,7 @@ export default async function Home() {
           <div>
             <p className="text-lg font-extrabold">나만의 정성 초대장</p>
           </div>
-          <div className="home-float pointer-events-none absolute -bottom-1 -right-1">
+          <div className="home-float pointer-events-none absolute bottom-3 right-3">
             <EnvelopeIcon />
           </div>
         </Link>
@@ -204,7 +204,7 @@ export default async function Home() {
         <div className="flex flex-1 flex-col">
         <Link
           href="/list"
-          className="relative flex h-[175px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
+          className="relative flex h-[350px] flex-1 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
           style={{
             backgroundImage: "linear-gradient(135deg, #D9A21B 0%, #8F5A1D 100%)",
           }}
@@ -215,7 +215,7 @@ export default async function Home() {
               만든 카드 보기
             </p>
           </div>
-          <div className="home-float-alt pointer-events-none absolute -bottom-1 -right-1">
+          <div className="home-float-alt pointer-events-none absolute bottom-3 right-3">
             <CardStackIcon />
           </div>
         </Link>
