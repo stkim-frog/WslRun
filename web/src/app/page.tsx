@@ -187,6 +187,9 @@ export default async function Home() {
         >
           <div>
             <p className="text-lg font-extrabold">정성초대장</p>
+            <p className="mt-1 whitespace-pre-line text-[12.5px] font-medium text-white/70">
+              AI추천 실사사진{"\n"}내사진첨부
+            </p>
           </div>
           <div className="home-float pointer-events-none absolute bottom-3 right-3">
             <EnvelopeIcon />
