@@ -208,6 +208,8 @@ class _SampleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 카드 2장이 한 화면에 꽉 차게 — 홈 좌우 패딩 20×2 + 카드 간격 10 제외한 절반
+    final cardWidth = (MediaQuery.sizeOf(context).width - 50) / 2;
     return SizedBox(
       height: 208,
       child: ListView.separated(
@@ -215,7 +217,7 @@ class _SampleRow extends StatelessWidget {
         itemCount: refs.length,
         separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (context, i) => SizedBox(
-          width: 176,
+          width: cardWidth,
           child: _SampleCard(ref: refs[i], row: rows[refs[i].slug]!),
         ),
       ),
