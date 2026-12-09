@@ -69,6 +69,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   List<Map<String, dynamic>> _suggestions = const [];
   bool _suggestLoading = false;
   int? _pickedSuggestId;
+  // 추천 사진 탭 시 박스 아래에 표시하는 확대 미리보기 URL
+  String? _suggestPreviewUrl;
   // 추천 사진 선택 시 R2에 업로드된 공개 URL — 제출 시 _aiImageUrl 다음 순위
   String? _pixabayImageUrl;
   // 사진 공개 범위 설명 말풍선 표시 여부
@@ -528,6 +530,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
               (e) => Map<String, dynamic>.from(e as Map),
             ),
           );
+          _suggestPreviewUrl = null;
         });
       }
     } catch (_) {
@@ -544,6 +547,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     if (full.isEmpty) return;
     setState(() {
       _pickedSuggestId = id?.toInt();
+      _suggestPreviewUrl = full;
       _pixabayImageUrl = null;
       // 추천 사진 선택 = 첨부 사진 교체 — 로컬 업로드/AI 스튜디오 이미지 해제
       _image = null;
@@ -1244,6 +1248,21 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                                 ),
                               );
                             },
+                          ),
+                        ),
+                      ],
+                      // 추천 사진 탭 시 확대 미리보기 — 박스 아래에 큰 이미지 표시
+                      if (_suggestPreviewUrl != null) ...[
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            _suggestPreviewUrl!,
+                            height: 180,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const SizedBox.shrink(),
                           ),
                         ),
                       ],

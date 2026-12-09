@@ -71,6 +71,8 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const [suggestQuery, setSuggestQuery] = useState("");
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [pickedSuggestId, setPickedSuggestId] = useState<number | null>(null);
+  // 추천 사진 탭 시 박스 아래에 표시하는 확대 미리보기 URL
+  const [suggestPreview, setSuggestPreview] = useState<string | null>(null);
   const suggestAbort = useRef<AbortController | null>(null);
   const imageFieldRef = useRef<ImageFieldHandle>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -198,6 +200,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
           if (d?.ok && Array.isArray(d.photos)) {
             setSuggestions(d.photos);
             setSuggestQuery(typeof d.query === "string" ? d.query : "");
+            setSuggestPreview(null);
           }
         })
         .catch(() => {})
@@ -416,6 +419,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                     type="button"
                     onClick={() => {
                       setPickedSuggestId(p.id);
+                      setSuggestPreview(p.full);
                       void handlePixabaySelect(p.full, `pixabay-${p.id}.jpg`);
                     }}
                     className={`relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-lg border-2 transition ${
@@ -438,6 +442,15 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                   </button>
                 ))}
               </div>
+            )}
+            {/* 추천 사진 탭 시 확대 미리보기 — 박스 아래 큰 이미지 */}
+            {suggestPreview && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={suggestPreview}
+                alt="추천 사진 미리보기"
+                className="mt-2 h-44 w-full rounded-lg object-cover"
+              />
             )}
             <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
               입력할 때마다 테마에 맞는 실사 사진을 다시 추천합니다. 마음에
