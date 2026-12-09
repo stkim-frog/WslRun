@@ -5,6 +5,7 @@ import 'theme.dart';
 /// 카테고리 칩 그리드 — 웹 create-wizard/ai-studio와 동일 배치:
 /// 3개 세로 컬럼(i % 3 분배). 칩 너비는 컬럼 균등 분할이라
 /// 좁은 화면에서도 가로 스크롤 없이 3컬럼이 한 화면에 들어온다.
+/// 칩 탭 시 화면 중앙에 확대 미리보기를 잠시 표시한다.
 class CategoryChipGrid extends StatelessWidget {
   const CategoryChipGrid({
     super.key,
@@ -45,12 +46,113 @@ class CategoryChipGrid extends StatelessWidget {
                             label: categories[i],
                             width: colWidth,
                             selected: categories[i] == selected,
-                            onTap: () => onSelected(categories[i]),
+                            onTap: () {
+                              // 탭한 카테고리는 선택 상태가 되므로 노란색으로 표시
+                              _showCategoryPeek(context, categories[i]);
+                              onSelected(categories[i]);
+                            },
                           ),
                         ),
                     ],
                   ),
                 ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// 탭한 카테고리 칩을 화면 중앙에 확대 표시했다가 자동으로 사라진다.
+  static void _showCategoryPeek(BuildContext context, String label) {
+    final overlay = Overlay.of(context);
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => _CategoryPeek(label: label, onDone: () => entry.remove()),
+    );
+    overlay.insert(entry);
+  }
+}
+
+/// 확대 미리보기 — 0.8초 동안 커졌다가 페이드아웃
+class _CategoryPeek extends StatefulWidget {
+  const _CategoryPeek({required this.label, required this.onDone});
+
+  final String label;
+  final VoidCallback onDone;
+
+  @override
+  State<_CategoryPeek> createState() => _CategoryPeekState();
+}
+
+class _CategoryPeekState extends State<_CategoryPeek>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    )..forward().then((_) => widget.onDone());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final t = _controller.value;
+          // 0~25%: 0.6→1.8 확대, 25~75%: 유지, 75~100%: 페이드아웃
+          final scale = t < 0.25 ? 0.6 + (t / 0.25) * 1.2 : 1.8;
+          final opacity = t < 0.75 ? 1.0 : 1 - (t - 0.75) / 0.25;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: Container(color: Colors.black.withValues(alpha: 0.25)),
+              ),
+              Center(
+                child: Opacity(
+                  opacity: opacity.clamp(0.0, 1.0),
+                  child: Transform.scale(
+                    scale: scale,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        color: kYellow,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: kYellowDark, width: 2),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black26,
+                            blurRadius: 16,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        widget.label,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: kInk,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           );
         },
