@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 
-// [AI모임초대방] 개인정보 보호 및 저작권 안내 — 사용자 제공 문구 (2026-12)
+// [Gather] 개인정보 보호 및 저작권 안내 — 사용자 제공 문구 (2026-12)
 const INTRO =
-  "안녕하세요, [AI모임초대방]입니다. 소중한 날을 기념하는 초대장을 안심하고 제작하고 공유하실 수 있도록, 본 서비스가 사용자의 개인정보와 사진 데이터를 어떻게 안전하게 보호하고 처리하는지 안내해 드립니다.";
+  "안녕하세요, [Gather]입니다. 소중한 날을 기념하는 초대장을 안심하고 제작하고 공유하실 수 있도록, 본 서비스가 사용자의 개인정보와 사진 데이터를 어떻게 안전하게 보호하고 처리하는지 안내해 드립니다.";
 
 const SECTIONS: { title: string; lines: string[] }[] = [
   {
@@ -64,7 +64,7 @@ export default function PrivacyPage() {
           ←
         </button>
         <h1 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-          [AI모임초대방] 개인정보 보호 및 저작권 안내
+          [Gather] 개인정보 보호 및 저작권 안내
         </h1>
       </header>
 

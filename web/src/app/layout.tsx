@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI모임초대방",
+  title: "Gather",
   description:
     "AI가 그려주는 감성 모임 초대장, 우리끼리만 열리는 암호화 공간.",
 };

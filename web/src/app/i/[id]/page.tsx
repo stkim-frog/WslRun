@@ -34,7 +34,7 @@ export async function generateMetadata({
     hour: "numeric",
     minute: "2-digit",
   });
-  const title = `[AI모임초대방] ${inv.title} — 초대장`;
+  const title = `[Gather] ${inv.title} — 초대장`;
   const description = [
     when,
     inv.place_name,
@@ -81,7 +81,7 @@ export async function generateMetadata({
     description,
     openGraph: {
       type: "website",
-      siteName: "AI모임초대방",
+      siteName: "Gather",
       title,
       description,
       url: `${siteUrl}/i/${encodeURI(canonicalId)}`,
@@ -161,7 +161,7 @@ export default async function InvitationPage({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/brand-logo.svg"
-          alt="AI모임초대방"
+          alt="Gather"
           className="mb-8 w-40"
         />
         <p className="text-4xl mb-4">🔒</p>
@@ -407,7 +407,7 @@ export default async function InvitationPage({
           href="/privacy"
           className="text-xs text-neutral-400 underline underline-offset-2"
         >
-          [AI모임초대방] 개인정보 보호 및 저작권 안내
+          [Gather] 개인정보 보호 및 저작권 안내
         </Link>
       </p>
     </main>
