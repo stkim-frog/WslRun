@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// [모임초대방] 개인정보 보호 및 저작권 안내 — 사용자 제공 문구 (2026-12)
+/// [AI모임초대방] 개인정보 보호 및 저작권 안내 — 사용자 제공 문구 (2026-12)
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
 
@@ -53,7 +53,7 @@ class PrivacyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('[모임초대방] 개인정보 보호 및 저작권 안내')),
+      appBar: AppBar(title: const Text('[AI모임초대방] 개인정보 보호 및 저작권 안내')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
@@ -66,7 +66,7 @@ class PrivacyScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
             ),
             child: const Text(
-              '안녕하세요, [모임초대방]입니다.\n소중한 날을 기념하는 초대장을 안심하고 제작하고 공유하실 수 있도록, 본 서비스가 사용자의 개인정보와 사진 데이터를 어떻게 안전하게 보호하고 처리하는지 안내해 드립니다.',
+              '안녕하세요, [AI모임초대방]입니다.\n소중한 날을 기념하는 초대장을 안심하고 제작하고 공유하실 수 있도록, 본 서비스가 사용자의 개인정보와 사진 데이터를 어떻게 안전하게 보호하고 처리하는지 안내해 드립니다.',
               style: TextStyle(fontSize: 13, height: 1.65, color: kSubText),
             ),
           ),
