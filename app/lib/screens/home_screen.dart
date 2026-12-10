@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../sample_gallery.dart';
 import '../theme.dart';
 import 'ai_pool_screen.dart';
+import 'jazz_screen.dart';
 import 'oneline_screen.dart';
 import 'privacy_screen.dart';
 
@@ -131,6 +132,57 @@ class _HomeScreenState extends State<HomeScreen>
                             SizedBox(height: 2),
                             Text(
                               '카테고리·화풍·스타일별 AI 생성 이미지 모아보기',
+                              style: TextStyle(
+                                color: kSubText,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: kSubText, size: 22),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              // 재즈 연주 — 듣기 전용 100곡 (R2 jazz/ 카탈로그)
+              InkWell(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const JazzScreen()),
+                ),
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: kLine),
+                  ),
+                  child: const Row(
+                    children: [
+                      Text('🎷', style: TextStyle(fontSize: 22)),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '재즈 연주',
+                              style: TextStyle(
+                                color: kInk,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              '재즈 연주곡 100곡 듣기 — 초대장과 무관한 감상 공간',
                               style: TextStyle(
                                 color: kSubText,
                                 fontSize: 11.5,

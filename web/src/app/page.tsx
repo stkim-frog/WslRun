@@ -271,6 +271,25 @@ export default async function Home() {
         <span className="ml-auto shrink-0 text-neutral-300">›</span>
       </Link>
 
+      {/* 재즈 연주 → /jazz — 듣기 전용 100곡 */}
+      <Link
+        href="/jazz"
+        className="mt-3.5 flex items-center gap-3 rounded-[22px] border border-neutral-200 bg-white px-4 py-3.5 shadow-sm transition-transform active:scale-[0.98]"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-50 text-lg">
+          🎷
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[14px] font-extrabold" style={{ color: INK }}>
+            재즈 연주
+          </span>
+          <span className="mt-0.5 block truncate text-[11.5px] font-medium" style={{ color: SUB }}>
+            재즈 연주곡 100곡 듣기 — 초대장과 무관한 감상 공간
+          </span>
+        </span>
+        <span className="ml-auto shrink-0 text-neutral-300">›</span>
+      </Link>
+
       {/* E2EE 보안 글래스 배너 */}
       <div
         className="mt-4.5 flex items-center gap-3.5 rounded-[22px] border p-4"
