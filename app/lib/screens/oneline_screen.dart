@@ -459,7 +459,14 @@ class _OnelineScreenState extends State<OnelineScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        // 하단 시스템 내비게이션(제스처 바) 영역만큼 추가 여백 —
+        // '이대로 만들기' 버튼이 키와 겹치지 않도록 한다.
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          16 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         children: [
           Container(
             padding: const EdgeInsets.all(14),

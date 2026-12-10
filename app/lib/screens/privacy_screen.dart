@@ -55,7 +55,12 @@ class PrivacyScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('[Gather] 개인정보 보호 및 저작권 안내')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          32 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         children: [
           // 도입부
           Container(

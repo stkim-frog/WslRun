@@ -728,7 +728,12 @@ class _InvitationAdminScreenState extends State<InvitationAdminScreen> {
       child: Scaffold(
       appBar: AppBar(title: const Text('초대자')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          16 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         children: [
           if (!_verified) ...[
             AppCard(

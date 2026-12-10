@@ -285,7 +285,12 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
                     ),
                   )
                 : GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      4,
+                      16,
+                      20 + MediaQuery.viewPaddingOf(context).bottom,
+                    ),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,

@@ -168,7 +168,12 @@ class _PixabaySearchScreenState extends State<PixabaySearchScreen> {
     }
     return GridView.builder(
       controller: _scroll,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.fromLTRB(
+        12,
+        12,
+        12,
+        12 + MediaQuery.viewPaddingOf(context).bottom,
+      ),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         mainAxisSpacing: 8,
