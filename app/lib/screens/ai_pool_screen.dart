@@ -73,7 +73,6 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
     '입학/졸업식': '🎓 입학/졸업식',
     '개업/기념식': '🎊 개업/기념식',
     '기념일 파티': '💐 기념일 파티',
-    '기타': '✨ 기타',
   };
   static const _themeLabels = {
     'warm': '따뜻한 일러스트',
