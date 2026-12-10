@@ -1,5 +1,6 @@
 import { connection, NextRequest, NextResponse } from "next/server";
-import { AI_CATEGORIES } from "@/lib/ai-styles";
+import { AI_CATEGORIES, AI_IMAGE_STYLES, AI_STYLES } from "@/lib/ai-styles";
+import { CARD_KINDS } from "@/lib/cards";
 
 // 빌드 타임 프리렌더 방지
 export const maxDuration = 60;
@@ -135,6 +136,23 @@ function cleanCategory(v: unknown): string {
 }
 
 function buildPrompt(text: string, kind: string, today: string): string {
+  if (kind === "card") {
+    return [
+      "You convert a Korean one-line greeting request into a greeting card JSON for an app.",
+      "Output ONLY a JSON object:",
+      '{"kind": "thanks"|"celebrate"|"farewell"|"again", "recipient": string|null, "sender": string|null, "message": string, "theme": string, "image_style": "illustration"|"photo"}',
+      "Rules:",
+      "- kind: thanks=감사/고마움 인사, celebrate=축하(합격·승진·결혼·생일 등), farewell=작별/퇴사/이별 인사, again=다시 만나요/재회 인사",
+      "- recipient: person being greeted if mentioned, else null",
+      "- sender: sender name if mentioned, else null",
+      "- message: warm polished Korean card message, 2-4 sentences, max 300 chars; keep the user's facts, do not invent names",
+      "- theme: EXACTLY one of: " + AI_STYLES.map((s) => s.value).join(", "),
+      "- image_style: 'illustration' for illustrated cards, 'photo' for realistic photo cards",
+      "- No markdown, no explanation",
+      `- Today is ${today}`,
+      `Input: ${text}`,
+    ].join("\n");
+  }
   if (kind === "notice") {
     return [
       "You rewrite a Korean notice/announcement request into a structured JSON for a meetup invitation app.",
@@ -179,7 +197,12 @@ export async function POST(req: NextRequest) {
   const text = (typeof body?.text === "string" ? body.text : "")
     .trim()
     .slice(0, MAX_TEXT);
-  const kind = body?.kind === "notice" ? "notice" : "invitation";
+  const kind =
+    body?.kind === "notice"
+      ? "notice"
+      : body?.kind === "card"
+        ? "card"
+        : "invitation";
   if (!text) {
     return NextResponse.json({ ok: false, reason: "invalid" });
   }
@@ -201,6 +224,33 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, reason: "llm" });
     }
     return NextResponse.json({ ok: true, data: { title, body: noticeBody } });
+  }
+
+  if (kind === "card") {
+    const cardKind = CARD_KINDS.some((k) => k.id === json.kind)
+      ? (json.kind as string)
+      : "thanks";
+    const cardMessage = str(json.message, 600);
+    if (!cardMessage) {
+      return NextResponse.json({ ok: false, reason: "llm" });
+    }
+    const theme = AI_STYLES.some((s) => s.value === json.theme)
+      ? (json.theme as string)
+      : "warm";
+    const imageStyle = AI_IMAGE_STYLES.some((s) => s.value === json.image_style)
+      ? (json.image_style as string)
+      : "illustration";
+    return NextResponse.json({
+      ok: true,
+      data: {
+        kind: cardKind,
+        recipient: str(json.recipient, 60),
+        sender: str(json.sender, 60),
+        message: cardMessage,
+        theme,
+        image_style: imageStyle,
+      },
+    });
   }
 
   const description = str(json.description, 600);

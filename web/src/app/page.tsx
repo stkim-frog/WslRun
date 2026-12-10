@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { createServiceClient } from "@/lib/supabase";
 import { SAMPLE_INVITATIONS } from "@/lib/samples";
-import { CARD_SAMPLES } from "@/lib/card-samples";
 import { SampleGallery, type SampleCard } from "./sample-gallery";
 
 // 앱 홈 화면(99.Template 11/12 시안)과 동일한 글래스 카드 구성.
@@ -176,6 +175,26 @@ export default async function Home() {
         </div>
       </Link>
 
+      {/* 한줄카드장 → /card — 한줄초대장 바로 아래, AI 원클릭 인사 카드 (로즈 톤) */}
+      <Link
+        href="/card"
+        className="relative mt-3.5 flex h-[105px] items-center gap-4 overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(244,63,94,0.28)] transition-transform active:scale-[0.98]"
+        style={{
+          backgroundImage: "linear-gradient(135deg, #FB7185 0%, #F43F5E 60%, #E11D48 100%)",
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <span className="inline-block rounded-lg bg-white/20 px-2 py-0.5 text-[10px] font-bold">
+            ✨ AI 원클릭
+          </span>
+          <p className="mt-1.5 text-lg font-extrabold">한줄카드장</p>
+          <p className="mt-0.5 whitespace-pre-line text-[12px] font-medium text-white/85">
+            {"한 줄만 적으면 AI가\n인사 카드를 완성해드려요"}
+          </p>
+        </div>
+        <div className="pointer-events-none shrink-0 text-3xl">💌</div>
+      </Link>
+
       {/* 서브 2분할 — 감성초대장 / 정성초대장 */}
       <div className="mt-3.5 flex items-start gap-3.5">
         <div className="flex flex-1 flex-col">
@@ -290,51 +309,6 @@ export default async function Home() {
         </span>
         <span className="ml-auto shrink-0 text-neutral-300">›</span>
       </Link>
-
-      {/* 인사 카드 → /card — 초대장과 별개의 감성 카드 섹션 (로즈 톤으로 구분) */}
-      <section className="mt-4 rounded-[22px] border border-rose-200 bg-gradient-to-br from-rose-50 to-pink-50 p-4">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-[15px] font-extrabold" style={{ color: "#9F1239" }}>
-            💌 인사 카드
-          </h2>
-          <span className="text-[11px]" style={{ color: SUB }}>
-            모임 말고 마음을 전할 때
-          </span>
-        </div>
-        {/* 샘플 카드 썸네일 — 실제 생성 결과물 */}
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          {CARD_SAMPLES.map((s) => (
-            <Link
-              key={s.slug}
-              href={`/c/${encodeURIComponent(s.slug)}`}
-              className="w-24 shrink-0 overflow-hidden rounded-xl border border-white/70 bg-white shadow-sm"
-            >
-              {s.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={s.image}
-                  alt={s.label}
-                  className="h-20 w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-20 items-center justify-center bg-rose-100 text-2xl">
-                  {s.emoji}
-                </div>
-              )}
-              <p className="truncate px-1.5 py-1 text-center text-[10px] font-bold text-neutral-600">
-                {s.label}
-              </p>
-            </Link>
-          ))}
-        </div>
-        <Link
-          href="/card"
-          className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-rose-500 py-2.5 text-sm font-extrabold text-white transition-transform active:scale-[0.98]"
-        >
-          카드 만들기
-          <span>→</span>
-        </Link>
-      </section>
 
       {/* E2EE 보안 글래스 배너 */}
       <div
