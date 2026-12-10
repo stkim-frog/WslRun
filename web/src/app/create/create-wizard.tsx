@@ -647,6 +647,9 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
         open={pixabayOpen}
         onSelect={(url, name) => {
           setPixabayOpen(false);
+          // 검색 픽커로 선택 — AI 추천 미리보기/선택 표시 해제 (사진 섹션에만 표시)
+          setPickedSuggestId(null);
+          setSuggestPreview(null);
           void handlePixabaySelect(url, name);
         }}
         onClose={() => setPixabayOpen(false)}

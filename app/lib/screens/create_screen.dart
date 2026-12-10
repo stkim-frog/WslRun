@@ -535,7 +535,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     }
   }
 
-  /// 추천 사진 선택 — full URL 다운로드 → R2 공개 업로드 → 초대장 이미지로 사용
+  /// 추천 사진 선택 — 확대 미리보기를 AI 추천 박스에 표시 후 첨부
   Future<void> _pickSuggestion(Map<String, dynamic> photo) async {
     final id = photo['id'] as num?;
     final full = photo['full'] as String? ?? '';
@@ -543,12 +543,36 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
     setState(() {
       _pickedSuggestId = id?.toInt();
       _suggestPreviewUrl = full;
-      _pixabayImageUrl = null;
       // 추천 사진 선택 = 첨부 사진 교체 — 로컬 업로드/AI 스튜디오 이미지 해제
       _image = null;
       _imageBytes = null;
       _aiImageUrl = null;
     });
+    await _attachPixabayPhoto(full);
+  }
+
+  /// Pixabay 검색 화면에서 선택한 사진 — 사진 섹션에만 표시
+  /// (AI 추천 미리보기/선택 표시와 무관 — 같은 이미지가 두 번 보이지 않도록)
+  Future<void> _openPixabaySearch() async {
+    final photo = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(builder: (_) => const PixabaySearchScreen()),
+    );
+    if (photo == null || !mounted) return;
+    final full = photo['full'] as String? ?? '';
+    if (full.isEmpty) return;
+    setState(() {
+      _pickedSuggestId = null;
+      _suggestPreviewUrl = null;
+      _image = null;
+      _imageBytes = null;
+      _aiImageUrl = null;
+    });
+    await _attachPixabayPhoto(full);
+  }
+
+  /// Pixabay full URL → 다운로드 → R2 공개 업로드 → 초대장 이미지로 사용
+  Future<void> _attachPixabayPhoto(String full) async {
+    setState(() => _pixabayImageUrl = null);
     try {
       final client = HttpClient();
       final req = await client.getUrl(Uri.parse(full));
@@ -566,16 +590,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
           const SnackBar(content: Text('사진을 가져오지 못했습니다.')),
         );
       }
-    }
-  }
-
-  /// Pixabay 검색 화면에서 선택한 사진 — full URL 다운로드 → 공개 업로드 (추천 사진과 동일 경로)
-  Future<void> _openPixabaySearch() async {
-    final photo = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(builder: (_) => const PixabaySearchScreen()),
-    );
-    if (photo != null && mounted) {
-      await _pickSuggestion(photo);
     }
   }
 
