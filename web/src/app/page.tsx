@@ -175,6 +175,26 @@ export default async function Home() {
         </div>
       </Link>
 
+      {/* 한줄초대장 — 한 줄 입력 → AI가 초대장 작성 */}
+      <Link
+        href="/oneline"
+        className="relative mt-3.5 flex items-center gap-3 overflow-hidden rounded-[22px] p-4 text-white shadow-[0_8px_18px_rgba(124,77,255,0.28)] transition-transform active:scale-[0.98]"
+        style={{
+          backgroundImage:
+            "linear-gradient(120deg, #7C4DFF 0%, #536DFE 55%, #40C4FF 100%)",
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-extrabold">✨ 한줄초대장</p>
+          <p className="mt-0.5 text-[12px] font-medium text-white/80">
+            한 줄만 적으면 AI가 초대장 완성
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full bg-white/20 px-3 py-1.5 text-[11px] font-bold">
+          시작하기 →
+        </span>
+      </Link>
+
       {/* 하단 2분할 — 직접 만들기 / 보관함 목록 */}
       <div className="mt-3.5 flex items-start gap-3.5">
         <div className="flex flex-1 flex-col">

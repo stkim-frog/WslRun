@@ -1,0 +1,525 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../image_upload.dart';
+import '../resp_crypto.dart';
+import '../theme.dart';
+import '../util.dart';
+import 'detail_screen.dart';
+
+/// 한줄초대장 — 한 줄 설명 → AI가 초안 작성 → 수정 후 바로 생성
+/// 웹 /oneline과 동일 플로우: /api/ai-compose → /api/pixabay-suggest → RPC create_invitation_v5
+class OnelineScreen extends StatefulWidget {
+  const OnelineScreen({super.key});
+
+  @override
+  State<OnelineScreen> createState() => _OnelineScreenState();
+}
+
+class _OnelineScreenState extends State<OnelineScreen> {
+  final _input = TextEditingController();
+  bool _loading = false;
+  String? _msg;
+
+  // AI 초안 — 사용자가 수정 가능
+  final _title = TextEditingController();
+  final _capacity = TextEditingController();
+  final _placeName = TextEditingController();
+  final _placeAddress = TextEditingController();
+  final _description = TextEditingController();
+  DateTime? _eventAt;
+  bool _hasDraft = false;
+
+  // 사진 추천 — {id, thumb, full}
+  List<Map<String, dynamic>> _suggestions = const [];
+  bool _suggestLoading = false;
+  String? _imageUrl; // R2 pub-* URL — 제출 시 p_place_image_url
+  bool _uploading = false;
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    for (final c in [
+      _input,
+      _title,
+      _capacity,
+      _placeName,
+      _placeAddress,
+      _description,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  /// AI 초안 생성 — /api/ai-compose(kind=invitation)
+  Future<void> _runCompose() async {
+    final text = _input.text.trim();
+    if (text.isEmpty || _loading) return;
+    setState(() {
+      _loading = true;
+      _msg = null;
+    });
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$siteUrl/api/ai-compose'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'text': text, 'kind': 'invitation'}),
+          )
+          .timeout(const Duration(seconds: 60));
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final v = data['data'] as Map<String, dynamic>?;
+      final desc = v?['description'] as String?;
+      if (data['ok'] != true || v == null || desc == null) {
+        setState(() => _msg = 'AI 작성에 실패했습니다. 다시 시도해주세요.');
+        return;
+      }
+      setState(() {
+        _title.text = (v['title'] as String?) ?? '';
+        _capacity.text = v['capacity'] == null ? '' : '${v['capacity']}';
+        _placeName.text = (v['place_name'] as String?) ?? '';
+        _placeAddress.text = (v['place_address'] as String?) ?? '';
+        _description.text = desc;
+        final ev = v['event_at'] as String?;
+        _eventAt = ev == null ? null : DateTime.tryParse(ev);
+        _hasDraft = true;
+        _msg = '✨ AI가 초안을 작성했습니다 — 내용을 확인·수정 후 만들기를 눌러주세요.';
+      });
+      final pc = (v['photo_context'] as String?)?.trim();
+      if (pc != null && pc.isNotEmpty) unawaited(_loadSuggestions(pc));
+    } catch (_) {
+      if (mounted) {
+        setState(() => _msg = '네트워크 오류로 AI 작성에 실패했습니다.');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// 사진 추천 — /api/pixabay-suggest
+  Future<void> _loadSuggestions(String context) async {
+    setState(() => _suggestLoading = true);
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$siteUrl/api/pixabay-suggest'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'context': context}),
+          )
+          .timeout(const Duration(seconds: 30));
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      if (!mounted) return;
+      if (data['ok'] == true && data['photos'] is List) {
+        setState(() {
+          _suggestions = List<Map<String, dynamic>>.from(
+            (data['photos'] as List).map(
+              (e) => Map<String, dynamic>.from(e as Map),
+            ),
+          );
+        });
+      }
+    } catch (_) {
+      // 추천 실패는 무시 — 사진 없이 진행 가능
+    } finally {
+      if (mounted) setState(() => _suggestLoading = false);
+    }
+  }
+
+  /// 추천 사진 선택 — Pixabay URL 다운로드 → R2 pub-* 업로드
+  Future<void> _pickPhoto(Map<String, dynamic> photo) async {
+    final full = photo['full'] as String? ?? '';
+    if (full.isEmpty || _uploading) return;
+    setState(() => _uploading = true);
+    try {
+      final res = await http
+          .get(Uri.parse(full))
+          .timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200) throw StateError('download failed');
+      final up = await uploadImageBytes('public', res.bodyBytes, 'image/jpeg');
+      if (!mounted) return;
+      if (up != null && up.url.isNotEmpty) {
+        setState(() => _imageUrl = up.url);
+      } else {
+        _snack('사진을 가져오지 못했습니다.');
+      }
+    } catch (_) {
+      if (mounted) _snack('사진을 가져오지 못했습니다.');
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  void _snack(String msg) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _pickDateTime() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _eventAt ?? now.add(const Duration(days: 1)),
+      firstDate: now.subtract(const Duration(days: 1)),
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_eventAt ?? now),
+    );
+    if (time == null || !mounted) return;
+    setState(() {
+      _eventAt = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
+    });
+  }
+
+  bool get _valid {
+    if (!_hasDraft) return false;
+    if (_title.text.trim().isEmpty || _eventAt == null) return false;
+    final cap = int.tryParse(_capacity.text.trim());
+    return cap != null && cap > 0;
+  }
+
+  /// 초대장 생성 — create_screen._submit과 동일 경로 (RPC create_invitation_v5)
+  Future<void> _submit() async {
+    if (_submitting || !_valid) return;
+    setState(() => _submitting = true);
+    try {
+      final client = Supabase.instance.client;
+      ResponseKeyPair? respKeyPair;
+      try {
+        respKeyPair = await generateResponseKeyPair();
+      } catch (_) {
+        respKeyPair = null;
+      }
+      final result = await client.rpc(
+        'create_invitation_v5',
+        params: {
+          'p_title': _title.text.trim(),
+          'p_event_at': _eventAt!.toUtc().toIso8601String(),
+          'p_capacity': int.parse(_capacity.text.trim()),
+          'p_description': _description.text.trim().isEmpty
+              ? null
+              : _description.text.trim(),
+          'p_place_name': _placeName.text.trim().isEmpty
+              ? null
+              : _placeName.text.trim(),
+          'p_place_address': _placeAddress.text.trim().isEmpty
+              ? null
+              : _placeAddress.text.trim(),
+          'p_place_lat': null,
+          'p_place_lng': null,
+          'p_place_image_url': _imageUrl,
+          'p_place_url': null,
+          'p_place_image_enc_path': null,
+          'p_response_pubkey': respKeyPair?.publicB64,
+          'p_bgm': null,
+        },
+      );
+      final ok = result is Map && result['ok'] == true;
+      if (!ok) {
+        setState(() => _msg = '초대장 생성에 실패했습니다.');
+        return;
+      }
+      final slug = result['slug'] as String;
+      final invId = result['id'] as String;
+      if (respKeyPair != null) {
+        await saveResponseKey(invId, respKeyPair);
+      }
+      await recordRegistryVisit(slug, _title.text.trim(), role: 'made');
+      final adminToken = result['admin_token'] as String?;
+      if (adminToken != null && adminToken.isNotEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('wslrun_admin_app:$slug', adminToken);
+      }
+      if (!mounted) return;
+      _snack('초대장이 생성되었습니다.');
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => InvitationDetailScreen(invitationId: slug),
+        ),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _msg = '초대장 생성에 실패했습니다.');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: kBg,
+      appBar: AppBar(
+        backgroundColor: kCard,
+        foregroundColor: kText,
+        elevation: 0,
+        title: const Text(
+          '✨ 한줄초대장',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF7C4DFF), Color(0xFF536DFE), Color(0xFF40C4FF)],
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '한 줄만 적으면 AI가 초대장을 작성해드립니다',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          // 한 줄 입력
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _input,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _runCompose(),
+                  decoration: fieldDecoration(
+                    null,
+                    hint: '예: 다음 주 토요일 저녁 강남에서 회사 동료 10명 회식',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: _loading ? null : _runCompose,
+                style: FilledButton.styleFrom(
+                  backgroundColor: kYellow,
+                  foregroundColor: kInk,
+                  minimumSize: const Size(64, 48),
+                ),
+                child: Text(
+                  _loading ? '작성 중…' : 'AI 작성',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          if (_msg != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                _msg!,
+                style: const TextStyle(fontSize: 11, color: kSubText),
+              ),
+            ),
+          if (_hasDraft) ...[
+            const SizedBox(height: 16),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    '📋 AI 초안 — 수정 후 만들기',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _title,
+                    decoration: fieldDecoration('모임 이름 *'),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _pickDateTime,
+                    icon: const Icon(Icons.event_outlined, size: 18),
+                    label: Text(
+                      _eventAt == null
+                          ? '일시 *'
+                          : formatEventAt(_eventAt!.toIso8601String()),
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      alignment: Alignment.centerLeft,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _capacity,
+                    decoration: fieldDecoration('정원 *', hint: '예: 10'),
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _placeName,
+                    decoration: fieldDecoration('장소'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _placeAddress,
+                    decoration: fieldDecoration('주소'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _description,
+                    maxLines: 4,
+                    decoration: fieldDecoration('안내 메시지'),
+                  ),
+                  const SizedBox(height: 14),
+                  // 사진 추천
+                  const Text(
+                    '🖼️ 초대장 사진 (선택)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: kSubText,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  if (_suggestLoading && _suggestions.isEmpty)
+                    const Text(
+                      '사진을 고르는 중…',
+                      style: TextStyle(fontSize: 11, color: kSubText),
+                    )
+                  else if (_suggestions.isNotEmpty)
+                    SizedBox(
+                      height: 72,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _suggestions.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 6),
+                        itemBuilder: (context, i) {
+                          final p = _suggestions[i];
+                          final thumb = p['thumb'] as String? ?? '';
+                          return GestureDetector(
+                            onTap: () => _pickPhoto(p),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Container(
+                                width: 72,
+                                height: 72,
+                                color: kLine,
+                                child: thumb.isEmpty
+                                    ? const Icon(
+                                        Icons.image_outlined,
+                                        color: kSubText,
+                                      )
+                                    : Image.network(
+                                        thumb,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) =>
+                                            const Icon(
+                                          Icons.broken_image_outlined,
+                                          color: kSubText,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    )
+                  else
+                    const Text(
+                      '사진 없이 만들 수도 있습니다 — 카톡 공유 시 기본 이미지가 쓰입니다.',
+                      style: TextStyle(fontSize: 11, color: kSubText),
+                    ),
+                  if (_imageUrl != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Image.network(
+                              _imageUrl!,
+                              width: 48,
+                              height: 48,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox(width: 48, height: 48),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              '사진 선택됨',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: kSubText,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => _imageUrl = null),
+                            child: const Text('삭제',
+                                style: TextStyle(fontSize: 12)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    onPressed: (_valid && !_submitting && !_uploading)
+                        ? _submit
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: kYellow,
+                      foregroundColor: kInk,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: Text(
+                      _uploading
+                          ? '사진 업로드 중…'
+                          : _submitting
+                              ? '만드는 중…'
+                              : '이대로 만들기',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  if (!_valid)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text(
+                        '모임 이름·일시·정원(1 이상)을 확인해주세요.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 11, color: kSubText),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

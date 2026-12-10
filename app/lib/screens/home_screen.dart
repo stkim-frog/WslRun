@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../sample_gallery.dart';
 import '../theme.dart';
 import 'ai_pool_screen.dart';
+import 'oneline_screen.dart';
 import 'privacy_screen.dart';
 
 /// 홈 화면 — 99.Template/11.홈화면 + 12.홈화면2 시안 기반 글래스 카드 디자인
@@ -77,6 +78,9 @@ class _HomeScreenState extends State<HomeScreen>
               const SizedBox(height: 18),
               // AI 히어로 카드 — 탭 시 AI 화면
               KeyedSubtree(key: _aiCardKey, child: _buildAiHeroCard()),
+              const SizedBox(height: 14),
+              // 한줄초대장 — 한 줄 입력 → AI가 초대장 작성
+              _buildOnelineCard(),
               const SizedBox(height: 14),
               // 하단 2분할 — 직접 만들기 & 보관함 목록
               Row(
@@ -382,6 +386,77 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  /// 한줄초대장 카드 — 탭 시 /oneline 전용 화면
+  Widget _buildOnelineCard() {
+    return GestureDetector(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const OnelineScreen()),
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF7C4DFF), Color(0xFF536DFE), Color(0xFF40C4FF)],
+          ),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF7C4DFF).withValues(alpha: 0.28),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '✨ 한줄초대장',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    '한 줄만 적으면 AI가 초대장 완성',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white24,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text(
+                '시작하기 →',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// 하단 좌측: 직접 만들기 카드
   Widget _buildCreateCard() {
     return AnimatedBuilder(
@@ -479,7 +554,7 @@ class _HomeScreenState extends State<HomeScreen>
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
                     '공지사항 카톡전송',
                     style: TextStyle(
