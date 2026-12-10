@@ -16,6 +16,9 @@ import { r2Delete, r2List, R2_PUBLIC_BASE } from "@/lib/r2";
 // Pixabay 장애 시 폴백용으로 보관된 이미지이므로 삭제하지 않는다.
 
 const KEEP_FILES = new Set(["og-default.png"]);
+// 이미지가 아닌 자산 prefix — BGM 음원(bgm/*.mp3)은 invitation가 참조하지
+// 않으므로 별도 보호 필요. 삭제 시 전체 카탈로그 음원이 소실된다.
+const KEEP_PREFIXES = ["bgm/"];
 const GRACE_MS = 24 * 60 * 60 * 1000;
 // generate-image/route.ts의 USAGE_BUCKET/IMAGE_INDEX_PATH와 동일 값 —
 // route 파일 간 import 대신 상수 중복 (Next.js route export 제약 회피).
@@ -89,7 +92,12 @@ export async function GET(req: NextRequest) {
     const base = o.key.split("/").pop() ?? o.key;
     const createdAt = o.lastModified ? Date.parse(o.lastModified) : 0;
     const inGrace = now - createdAt < GRACE_MS;
-    if (KEEP_FILES.has(base) || inGrace || referenced.has(o.key)) {
+    if (
+      KEEP_FILES.has(base) ||
+      KEEP_PREFIXES.some((p) => o.key.startsWith(p)) ||
+      inGrace ||
+      referenced.has(o.key)
+    ) {
       kept++;
       continue;
     }
