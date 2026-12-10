@@ -140,7 +140,14 @@ function poolFallbackPhotos(
   category: string,
 ): { id: number; thumb: string; full: string }[] {
   const entries = Object.values(index);
-  const sameCat = entries.filter((e) => e.category === category);
+  // catKey는 '기타'를 ""로 정규화하지만 인덱스는 원본 카테고리("기타")를
+  // 저장하므로 양쪽 표기를 동일 카테고리로 간주한다.
+  const sameCat = entries.filter(
+    (e) =>
+      e.category === category ||
+      (category === "" && e.category === "기타") ||
+      (category === "기타" && e.category === ""),
+  );
   const pool = sameCat.length > 0 ? sameCat : entries;
   // 최신순 정렬 후 셔플해 다양성 확보
   const sorted = pool.sort((a, b) => b.created - a.created);
@@ -331,7 +338,9 @@ export async function POST(req: NextRequest) {
     const hits = (data.hits ?? []).slice(0, 12);
     // 각 hit을 R2 풀에 저장(또는 기존 항목 재사용) — 병렬 처리
     const photos = await Promise.all(
-      hits.map((h) => ensurePoolPhoto(h, catKey, query, poolIndex)),
+      // catKey('기타'→"")가 아닌 원본 category를 저장 — 풀 화면의
+      // 카테고리 분류에 사용되므로 '기타'도 값으로 보존한다.
+      hits.map((h) => ensurePoolPhoto(h, category || catKey, query, poolIndex)),
     );
     evictPool(poolIndex);
     await savePoolIndex(poolIndex);
