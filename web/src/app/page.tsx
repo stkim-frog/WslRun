@@ -252,7 +252,7 @@ export default async function Home() {
       {/* 테마별 샘플 초대장 갤러리 (하단에 BGM 샘플 포함) */}
       <SampleGallery samples={samples} />
 
-      {/* AI 이미지 풀 → /ai-pool — BGM 샘플 아래 배치 */}
+      {/* 이미지풀 → /ai-pool — BGM 샘플 아래 배치 */}
       <Link
         href="/ai-pool"
         className="mt-3.5 flex items-center gap-3 rounded-[22px] border border-neutral-200 bg-white px-4 py-3.5 shadow-sm transition-transform active:scale-[0.98]"
@@ -262,7 +262,7 @@ export default async function Home() {
         </span>
         <span className="min-w-0">
           <span className="block text-[14px] font-extrabold" style={{ color: INK }}>
-            AI 이미지 풀
+            이미지풀
           </span>
           <span className="mt-0.5 block truncate text-[11.5px] font-medium" style={{ color: SUB }}>
             카테고리·화풍·스타일별 AI 생성 이미지 모아보기

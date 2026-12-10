@@ -10,7 +10,7 @@ import {
 } from "@/lib/ai-styles";
 import { useCurrentMonth } from "@/lib/use-current-month";
 
-// AI 이미지 풀 — /api/ai-image-pool 인덱스를 카테고리/화풍/이미지 매체별로
+// 이미지풀 — /api/ai-image-pool 인덱스를 카테고리/화풍/이미지 매체별로
 // 필터링해 카드 그리드로 보여준다.
 
 type PoolImage = {
@@ -98,7 +98,7 @@ export function AiPool() {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col bg-[#F7F7F9] px-5 pt-4 pb-8">
       <header className="pt-3">
         <h1 className="text-xl font-extrabold text-neutral-900 dark:text-neutral-100">
-          🖼️ AI 이미지 풀
+          🖼️ 이미지풀
         </h1>
         <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
           카테고리·화풍·이미지 스타일별로 AI 생성 + Pixabay 추천 사진을 모아봤어요

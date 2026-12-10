@@ -7,7 +7,7 @@ import '../categories.dart';
 import '../theme.dart';
 import '../util.dart';
 
-/// AI 이미지 풀 — /api/ai-image-pool 인덱스를 카테고리/화풍/이미지 매체별로
+/// 이미지풀 — /api/ai-image-pool 인덱스를 카테고리/화풍/이미지 매체별로
 /// 필터링해 카드 그리드로 보여준다 (웹 /ai-pool과 동일 데이터).
 class AiPoolScreen extends StatefulWidget {
   const AiPoolScreen({super.key});
@@ -212,7 +212,7 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
       appBar: AppBar(
         backgroundColor: kBg,
         title: const Text(
-          '🖼️ AI 이미지 풀',
+          '🖼️ 이미지풀',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
       ),
