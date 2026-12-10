@@ -265,7 +265,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
       setComposeMsg(
         "✨ AI가 내용을 채웠습니다 — 잘못된 부분은 수정해주세요.",
       );
-      setStep(1);
     } catch {
       setComposeMsg("네트워크 오류로 AI 작성에 실패했습니다.");
     } finally {
@@ -404,44 +403,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
 
         {/* Step0 — 모임 카테고리 (AI 인사말 추천 기준) + 사진 업로드 */}
         <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
-          {/* AI 입력 보조 — 한 줄 설명 → 폼 프리필 (정성초대장의 AI는 '채우기' 역할) */}
-          <div className="rounded-lg border border-yellow-200 bg-yellow-50/60 p-3.5 dark:border-yellow-900 dark:bg-yellow-950/30">
-            <p className="mb-1 text-sm font-bold text-neutral-700 dark:text-neutral-300">
-              ✨ AI로 빠르게 채우기
-            </p>
-            <p className="mb-2 text-[11px] text-neutral-400">
-              모임을 한 줄로 적으면 AI가 제목·일시·장소·인사말을 채워드립니다
-            </p>
-            <div className="flex flex-col gap-2">
-              <input
-                value={oneLiner}
-                onChange={(e) => setOneLiner(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void runCompose();
-                  }
-                }}
-                placeholder="예: 토요일 저녁 강남에서 동료 회식"
-                aria-label="한 줄 모임 설명"
-                className={input}
-              />
-              <button
-                type="button"
-                onClick={() => void runCompose()}
-                disabled={composeLoading || !oneLiner.trim()}
-                className="self-start rounded-md bg-yellow-400 px-4 py-2 text-xs font-bold text-neutral-900 disabled:opacity-50"
-              >
-                {composeLoading ? "채우는 중…" : "✨ AI 채우기"}
-              </button>
-            </div>
-            {composeMsg && (
-              <p className="mt-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-                {composeMsg}
-              </p>
-            )}
-          </div>
-
           {/* 테마 블록 — 2줄 가로 스크롤 */}
           <div className="rounded-lg border border-neutral-200 p-3.5 dark:border-neutral-800">
             <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
@@ -615,6 +576,38 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
 
         {/* Step1 — 정보 입력 */}
         <div className={step === 1 ? "flex flex-col gap-3" : "hidden"}>
+          {/* AI 입력 보조 — 한 줄 설명 → 이 단계 필드 프리필 (정성초대장의 AI는 '채우기' 역할) */}
+          <div className="rounded-lg border border-yellow-200 bg-yellow-50/60 p-3.5 dark:border-yellow-900 dark:bg-yellow-950/30">
+            <p className="mb-1 text-sm font-bold text-neutral-700 dark:text-neutral-300">
+              ✨ AI로 빠르게 채우기
+            </p>
+            <p className="mb-2 text-[11px] text-neutral-400">
+              모임을 한 줄로 적으면 아래 항목을 AI가 채워드립니다
+            </p>
+            <div className="flex flex-col gap-2">
+              <input
+                value={oneLiner}
+                onChange={(e) => setOneLiner(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void runCompose();
+                  }
+                }}
+                placeholder="예: 토요일 저녁 강남에서 동료 회식"
+                aria-label="한 줄 모임 설명"
+                className={input}
+              />
+              <button
+                type="button"
+                onClick={() => void runCompose()}
+                disabled={composeLoading || !oneLiner.trim()}
+                className="self-start rounded-md bg-yellow-400 px-4 py-2 text-xs font-bold text-neutral-900 disabled:opacity-50"
+              >
+                {composeLoading ? "채우는 중…" : "✨ AI 채우기"}
+              </button>
+            </div>
+          </div>
           {composeMsg && (
             <p className="rounded-md bg-yellow-50 px-3 py-2 text-[11px] text-neutral-600 dark:bg-yellow-950 dark:text-neutral-300">
               {composeMsg}

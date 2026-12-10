@@ -129,7 +129,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   bool _submitting = false;
   String? _message;
 
-  /// AI 원클릭 작성 — 한 줄 입력을 /api/ai-compose로 구조화 → 폼 프리필 후 정보입력 단계로
+  /// AI 원클릭 작성 — 한 줄 입력을 /api/ai-compose로 구조화 → 정보입력 폼 프리필
   Future<void> _runCompose() async {
     final text = _composeInput.text.trim();
     if (text.isEmpty || _composeLoading) return;
@@ -169,7 +169,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         _eventAt = ev == null ? null : DateTime.tryParse(ev);
         _dateError = false;
         _composeMsg = '✨ AI가 내용을 채웠습니다 — 잘못된 부분은 수정해주세요.';
-        _step = 1;
       });
       _loadSuggestions(); // photo context 변경 → 추천 갱신
     } catch (_) {
@@ -974,9 +973,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Step0 — AI 원클릭 작성 (한 줄 설명 → 폼 프리필)
+                // Step1 — AI 원클릭 작성 (정보입력 단계 상단, 한 줄 설명 → 폼 프리필)
                 Visibility(
-                  visible: _step == 0,
+                  visible: _step == 1,
                   maintainState: true,
                   child: Container(
                     width: double.infinity,
@@ -998,7 +997,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                         ),
                         const SizedBox(height: 4),
                         const Text(
-                          '모임을 한 줄로 적으면 AI가 제목·일시·장소·인사말을 채워드립니다',
+                          '모임을 한 줄로 적으면 아래 항목을 AI가 채워드립니다',
                           style: TextStyle(fontSize: 11, color: kSubText),
                         ),
                         const SizedBox(height: 8),
