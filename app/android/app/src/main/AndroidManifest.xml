@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="AI 모임 초대방"
+        android:label="모임초대방"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

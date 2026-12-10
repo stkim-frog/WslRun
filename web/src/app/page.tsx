@@ -310,7 +310,7 @@ export default async function Home() {
           href="/privacy"
           className="text-xs text-neutral-500 underline-offset-2 hover:underline"
         >
-          [AI 모임 초대방] 개인정보 보호 및 저작권 안내
+          [모임초대방] 개인정보 보호 및 저작권 안내
         </Link>
       </div>
     </main>

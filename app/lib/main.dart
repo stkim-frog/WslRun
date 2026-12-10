@@ -37,7 +37,7 @@ class WslRunApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'AI 모임 초대방',
+      title: '모임초대방',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
