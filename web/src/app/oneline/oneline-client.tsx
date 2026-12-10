@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { createInvitation } from "../actions";
 import { RespKeyField } from "../create/resp-key-field";
+import { exampleRank } from "@/lib/ai-styles";
+import { useCurrentMonth } from "@/lib/use-current-month";
 
 // 한줄초대장 — 한 줄 설명 → AI가 초안 작성 → 수정 후 바로 생성
 // /api/ai-compose(kind=invitation) → /api/pixabay-suggest(사진) → createInvitation FormData
@@ -50,6 +52,7 @@ const AI_THEMES = [
 ];
 
 export function OnelineClient() {
+  const month = useCurrentMonth();
   const [oneLiner, setOneLiner] = useState("");
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -272,9 +275,11 @@ export function OnelineClient() {
         )}
       </div>
 
-      {/* 예시 칩 — 탭하면 입력란에 채워짐 (세로 나열, 페이지 스크롤) */}
+      {/* 예시 칩 — 탭하면 입력란에 채워짐 (세로 나열, 페이지 스크롤). 카테고리 월별 순서 정렬 */}
       <div className="flex flex-col gap-1.5">
-        {EXAMPLES.map((ex) => (
+        {[...EXAMPLES]
+          .sort((a, b) => exampleRank(a, month) - exampleRank(b, month))
+          .map((ex) => (
           <button
             key={ex}
             type="button"

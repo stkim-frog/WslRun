@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import '../categories.dart';
 import '../theme.dart';
 import '../util.dart';
 
@@ -96,6 +97,18 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
     'illustration': '🎨 일러스트',
     'photo': '📷 실사',
   };
+
+  /// 카테고리 필터 칩 — 월별 부스트 반영 순서 (categories.dart orderedCategories)
+  List<MapEntry<String, String>> _orderedCategoryEntries() {
+    final order = orderedCategories();
+    int rank(MapEntry<String, String> e) {
+      final i = order.indexOf(e.value);
+      return i == -1 ? 1 << 30 : i;
+    }
+
+    return _categoryLabels.entries.toList()
+      ..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
 
   List<_PoolImage> _images = [];
   bool _loading = true;
@@ -198,7 +211,8 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
           // 카테고리 필터
           _chipRow([
             _chip('전체모임', _category == 'all', () => setState(() => _category = 'all')),
-            ..._categoryLabels.entries.map(
+            // 칩 순서 — 월별 부스트 반영 카테고리 순서 (categories.dart)
+            ..._orderedCategoryEntries().map(
               (e) => _chip(
                 e.value,
                 _category == e.key,

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../bgm.dart';
+import '../categories.dart';
 import '../category_chip_grid.dart';
 import '../e2ee.dart';
 import '../image_crypto.dart';
@@ -223,16 +224,9 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   // 단계 — 0: 테마+사진 / 1: 정보 입력 / 2: 확인
   int _step = 0;
 
-  // 모임 카테고리 — AI 인사말 추천의 기준
-  static const _categories = [
-    '🎄 크리스마스', '🍻 팀 회식', '🥂 연말 파티', '🎂 생일 축하', '🏃 동호회 모임',
-    '🍱 소풍/피크닉', '⛺ 캠핑', '🥾 등산/트레킹', '🎬 영화 감상', '🎲 보드게임',
-    '☕ 브런치/카페', '⚽ 운동/스포츠', '🎨 전시회/공연', '🏖️ 당일치기', '📚 독서모임',
-    '💍 결혼식/청첩장', '👶 돌잔치/회혼잔치', '🎓 입학/졸업식',
-    '🎊 개업/기념식', '💐 기념일 파티',
-    '✨ 기타',
-  ];
-  String _category = _categories.first;
+  // 모임 카테고리 — AI 인사말 추천의 기준 (월별 부스트 순서는 categories.dart)
+  static List<String> get _categories => orderedCategories();
+  String _category = orderedCategories().first;
   // 카테고리 → AI 이미지 생성용 화풍 매핑은 AI 스튜디오(ai_image_screen)에서 관리
   // 테마 칩 가로 스크롤바 컨트롤러
   final _catScroll = ScrollController();

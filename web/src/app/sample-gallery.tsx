@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { bgmTracksByGenre, bgmUrl } from "@/lib/bgm";
+import { orderedCategories } from "@/lib/ai-styles";
+import { useCurrentMonth } from "@/lib/use-current-month";
 
 // 홈 화면 "테마별 미리보기" — 샘플 초대장 카드 가로 갤러리.
 // page.tsx(서버)에서 invitation 데이터를 조회해 samples prop으로 전달.
@@ -93,7 +95,14 @@ function BgmShowcase() {
 }
 
 export function SampleGallery({ samples }: { samples: SampleCard[] }) {
-  const categories = [...new Set(samples.map((s) => s.category))];
+  const month = useCurrentMonth();
+  const present = new Set(samples.map((s) => s.category));
+  // 카테고리 칩 — 월별 부스트 순서 (ai-styles orderedCategories) 우선, 목록 외 카테고리는 뒤에
+  const ordered = orderedCategories(month);
+  const categories = [
+    ...ordered.filter((c) => present.has(c)),
+    ...[...present].filter((c) => !ordered.includes(c)),
+  ];
   const [active, setActive] = useState(ALL);
   const chips = [ALL, ...categories];
 

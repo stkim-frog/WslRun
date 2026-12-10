@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../categories.dart';
 import '../image_upload.dart';
 import '../resp_crypto.dart';
 import '../theme.dart';
@@ -452,7 +453,7 @@ class _OnelineScreenState extends State<OnelineScreen> {
             ),
             child: Column(
               children: [
-                for (final ex in _examples)
+                for (final ex in orderedExamples(_examples))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: GestureDetector(

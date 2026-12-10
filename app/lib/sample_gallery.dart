@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'bgm.dart';
+import 'categories.dart';
 import 'samples.dart';
 import 'screens/detail_screen.dart';
 import 'theme.dart';
@@ -51,6 +52,14 @@ class _SampleGalleryState extends State<SampleGallery> {
       for (final r in refs) {
         if (!cats.contains(r.category)) cats.add(r.category);
       }
+      // 칩 순서 — 월별 부스트 반영 카테고리 순서 (categories.dart), 목록 외는 뒤로
+      final order = orderedCategories();
+      int rank(String c) {
+        final i = order.indexOf(c);
+        return i == -1 ? 1 << 30 : i;
+      }
+
+      cats.sort((a, b) => rank(a).compareTo(rank(b)));
       setState(() {
         _categories = cats;
         _rows = map;

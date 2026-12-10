@@ -9,7 +9,8 @@ import { PixabayPicker } from "../pixabay-picker";
 import { BgmSelect } from "../bgm-select";
 import { NoImageDialog } from "../no-image-dialog";
 import { suggestBgm } from "@/lib/bgm";
-import { AI_CATEGORIES as CATEGORIES } from "@/lib/ai-styles";
+import { orderedCategories } from "@/lib/ai-styles";
+import { useCurrentMonth } from "@/lib/use-current-month";
 import { CategoryChipGrid } from "@/components/category-chip-grid";
 
 // 만들기 3단계 위저드 — 테마+사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
@@ -34,6 +35,7 @@ interface Summary {
 }
 
 export function CreateWizard({ ai }: { ai?: string | null }) {
+  const month = useCurrentMonth();
   const [step, setStep] = useState(0);
   const [summary, setSummary] = useState<Summary | null>(null);
   // 직접 업로드 사진 로컬 미리보기 — ImageField의 object URL (확인 단계 이미지 표시용)
@@ -41,7 +43,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const [imageMode, setImageMode] = useState<"private" | "public">("private");
   const [imageFile, setImageFile] = useState<string | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState(() => orderedCategories(month)[0]);
   const [description, setDescription] = useState(DEFAULT_GUIDE);
   const [keyword, setKeyword] = useState("");
   const [greetings, setGreetings] = useState<string[]>([]);
@@ -448,7 +450,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             {/* AI 초대장 테마 단계와 동일 배치/크기 — 3줄 가로 스크롤, 스크롤바는 칩 아래 별도 줄 */}
             <div className="pb-2">
               <CategoryChipGrid
-                categories={CATEGORIES}
+                categories={orderedCategories(month)}
                 selected={category}
                 onSelect={setCategory}
               />

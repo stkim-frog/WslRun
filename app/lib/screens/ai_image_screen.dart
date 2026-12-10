@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../bgm.dart';
+import '../categories.dart';
 import '../category_chip_grid.dart';
 import '../image_upload.dart';
 import '../resp_crypto.dart';
@@ -28,15 +29,8 @@ class AiImageScreen extends StatefulWidget {
 class _AiImageScreenState extends State<AiImageScreen> {
   // AI 갤러리는 웹 /api/ai-images 경유 (R2 wslrun-images/ai/)
 
-  // Step1 — 모임 종류 칩 + 화풍(테마) 2열 그리드
-  static const _categories = [
-    '🎄 크리스마스', '🍻 팀 회식', '🥂 연말 파티', '🎂 생일 축하', '🏃 동호회 모임',
-    '🍱 소풍/피크닉', '⛺ 캠핑', '🥾 등산/트레킹', '🎬 영화 감상', '🎲 보드게임',
-    '☕ 브런치/카페', '⚽ 운동/스포츠', '🎨 전시회/공연', '🏖️ 당일치기', '📚 독서모임',
-    '💍 결혼식/청첩장', '👶 돌잔치/회혼잔치', '🎓 입학/졸업식',
-    '🎊 개업/기념식', '💐 기념일 파티',
-    '✨ 기타',
-  ];
+  // Step1 — 모임 종류 칩 + 화풍(테마) 2열 그리드 (월별 부스트 순서는 categories.dart)
+  static List<String> get _categories => orderedCategories();
   static const _styles = {
     'warm': '따뜻한 일러스트',
     'minimal': '미니멀 플랫',
@@ -331,7 +325,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   }
 
   int _step = 0;
-  String _category = _categories.first;
+  String _category = orderedCategories().first;
   String _style = 'warm';
   // 이미지 매체 — illustration(기본) / photo(실사 사진)
   String _imageStyle = 'illustration';

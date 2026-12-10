@@ -7,10 +7,11 @@ import {
 } from "@/lib/resp-crypto";
 import { suggestBgm } from "@/lib/bgm";
 import {
-  AI_CATEGORIES as CATEGORIES,
   AI_IMAGE_STYLES as IMAGE_STYLES,
   AI_STYLES as STYLES,
+  orderedCategories,
 } from "@/lib/ai-styles";
+import { useCurrentMonth } from "@/lib/use-current-month";
 import { BgmSelect } from "../bgm-select";
 import { CategoryChipGrid } from "@/components/category-chip-grid";
 import { createInvitation } from "../actions";
@@ -172,8 +173,9 @@ interface GalleryItem {
 }
 
 export function AiStudio() {
+  const month = useCurrentMonth();
   const [step, setStep] = useState(0);
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState(() => orderedCategories(month)[0]);
   const [style, setStyle] = useState<string>("warm");
   const [imageStyle, setImageStyle] = useState<string>("illustration");
   const [phrase, setPhrase] = useState("");
@@ -190,7 +192,7 @@ export function AiStudio() {
   const [bgm, setBgm] = useState("");
   // BGM 자동 추천 — 카테고리+키워드로 선택, 사용자가 직접 바꾸면 자동 해제
   const bgmAuto = useRef(true);
-  const [description, setDescription] = useState(greetingList(CATEGORIES[0], "")[0]);
+  const [description, setDescription] = useState(greetingList(orderedCategories(month)[0], "")[0]);
 
   // Step3 — 시안 후보
   const [candidates, setCandidates] = useState<string[]>([]);
@@ -487,7 +489,7 @@ export function AiStudio() {
           {/* 3줄 가로 스크롤 그리드 — 3개 컬럼을 가로로 나열 */}
           <div className="mb-4 pb-1">
             <CategoryChipGrid
-              categories={CATEGORIES}
+              categories={orderedCategories(month)}
               selected={category}
               onSelect={(cat) => {
                 setCategory(cat);

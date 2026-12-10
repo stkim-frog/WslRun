@@ -6,7 +6,9 @@ import {
   AI_IMAGE_STYLES,
   AI_STYLES,
   aiCategoryKey,
+  orderedCategories,
 } from "@/lib/ai-styles";
+import { useCurrentMonth } from "@/lib/use-current-month";
 
 // AI 이미지 풀 — /api/ai-image-pool 인덱스를 카테고리/화풍/이미지 매체별로
 // 필터링해 카드 그리드로 보여준다.
@@ -41,6 +43,7 @@ function chipClass(active: boolean) {
 }
 
 export function AiPool() {
+  const month = useCurrentMonth();
   const [images, setImages] = useState<PoolImage[]>([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState("all");
@@ -104,7 +107,7 @@ export function AiPool() {
         >
           전체모임
         </button>
-        {AI_CATEGORIES.map((c) => {
+        {orderedCategories(month).map((c) => {
           const key = aiCategoryKey(c);
           return (
             <button
