@@ -270,8 +270,8 @@ export function OnelineClient() {
         )}
       </div>
 
-      {/* 예시 칩 — 탭하면 입력란에 채워짐 (세로 스크롤) */}
-      <div className="flex max-h-44 flex-col gap-1.5 overflow-y-auto rounded-lg border border-neutral-200 p-2 dark:border-neutral-800">
+      {/* 예시 칩 — 탭하면 입력란에 채워짐 (세로 나열, 페이지 스크롤) */}
+      <div className="flex flex-col gap-1.5">
         {EXAMPLES.map((ex) => (
           <button
             key={ex}
@@ -383,7 +383,7 @@ export function OnelineClient() {
           {/* 사진 추천 — 선택 시 R2 업로드 후 ai_image_url로 제출 */}
           <div className="rounded-lg border border-yellow-200 bg-yellow-50/60 px-3 py-2.5 dark:border-yellow-900 dark:bg-yellow-950/30">
             <p className="mb-1.5 text-[12px] font-bold text-neutral-600 dark:text-neutral-300">
-              🖼️ 초대장 사진 (선택)
+              🖼️ 실사사진 (선택)
             </p>
             {suggestLoading && suggestions.length === 0 && (
               <p className="text-[11px] text-neutral-400">

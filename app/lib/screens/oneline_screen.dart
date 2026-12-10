@@ -440,44 +440,44 @@ class _OnelineScreenState extends State<OnelineScreen> {
               ),
             ),
           const SizedBox(height: 10),
-          // 예시 칩 — 탭하면 입력란에 채워짐 (세로 스크롤)
+          // 예시 칩 — 탭하면 입력란에 채워짐 (세로 나열, 페이지 스크롤)
           Container(
-            height: 180,
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: kCard,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: kLine),
             ),
-            child: ListView.separated(
-              itemCount: _examples.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 6),
-              itemBuilder: (context, i) {
-                final ex = _examples[i];
-                return GestureDetector(
-                  onTap: () => setState(() => _input.text = ex),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: kBg,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: kLine),
-                    ),
-                    child: Text(
-                      ex,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: kSubText,
+            child: Column(
+              children: [
+                for (final ex in _examples)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: GestureDetector(
+                      onTap: () => setState(() => _input.text = ex),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: kBg,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: kLine),
+                        ),
+                        child: Text(
+                          ex,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: kSubText,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                );
-              },
+              ],
             ),
           ),
           if (_hasDraft) ...[
@@ -535,7 +535,7 @@ class _OnelineScreenState extends State<OnelineScreen> {
                   const SizedBox(height: 14),
                   // 사진 추천
                   const Text(
-                    '🖼️ 초대장 사진 (선택)',
+                    '🖼️ 실사사진 (선택)',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
