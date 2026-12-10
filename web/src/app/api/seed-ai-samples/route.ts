@@ -55,6 +55,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  const catsParam = req.nextUrl.searchParams.get("categories");
+  const defs = catsParam
+    ? SAMPLES.filter((s) => catsParam.split("|").includes(s.category))
+    : SAMPLES;
+
   const origin = new URL(req.url).origin;
   const supabase = createServiceClient();
   const eventAt = nextSaturday();
@@ -63,15 +68,15 @@ export async function POST(req: NextRequest) {
 
   // 1) 이미지 생성은 카테고리별 독립 호출 — 병렬로 실행해 함수 타임아웃 회피
   const images = await Promise.all(
-    SAMPLES.map(async (s) => ({
+    defs.map(async (s) => ({
       category: s.category,
       url: await generateSampleImage(origin, s),
     })),
   );
 
   // 2) invitation 레코드 생성
-  for (let i = 0; i < SAMPLES.length; i++) {
-    const s = SAMPLES[i];
+  for (let i = 0; i < defs.length; i++) {
+    const s = defs[i];
     const imageUrl = images[i].url;
     if (!imageUrl) {
       errors.push({ category: s.category, error: "image generate failed" });

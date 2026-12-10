@@ -77,8 +77,12 @@ export async function POST(req: NextRequest) {
   const eventAt = nextSaturday();
   const results: Record<string, string> = {};
   const errors: { category: string; error: string }[] = [];
+  const catsParam = req.nextUrl.searchParams.get("categories");
+  const defs = catsParam
+    ? SAMPLES.filter((s) => catsParam.split("|").includes(s.category))
+    : SAMPLES;
 
-  for (const s of SAMPLES) {
+  for (const s of defs) {
     try {
       // 1) Pixabay 검색 → 첫 결과 largeImageURL 다운로드
       const searchUrl =
