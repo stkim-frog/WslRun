@@ -218,13 +218,6 @@ export default async function Home() {
             <EnvelopeIcon />
           </div>
         </Link>
-        {/* Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트 */}
-        <div className="mt-2 flex w-full items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 shadow-sm">
-          <span className="text-[12px] leading-none">✨</span>
-          <span className="text-[11px] font-bold leading-snug" style={{ color: INK }}>
-            AI가 Pixabay 사진 자동 추천
-          </span>
-        </div>
         </div>
       </div>
 
@@ -249,10 +242,6 @@ export default async function Home() {
           <CardStackIcon />
         </div>
       </Link>
-      {/* 누가 참석 하지? — 문구만 표시 (기능 추가 예정) */}
-      <div className="mt-2 rounded-[18px] border border-neutral-200 bg-white px-3.5 py-3 text-[12px] font-extrabold shadow-sm" style={{ color: INK }}>
-        누가 참석 하지?
-      </div>
 
       {/* AI 이미지 풀 → /ai-pool */}
       <Link

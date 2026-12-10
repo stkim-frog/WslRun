@@ -89,41 +89,6 @@ class _HomeScreenState extends State<HomeScreen>
                     child: Column(
                       children: [
                         _buildCreateCard(),
-                        const SizedBox(height: 8),
-                        // Pixabay 실사 사진 AI 자동 추천 — 직접 만들기 기능 셀링 포인트
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: kLine),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(
-                                Icons.auto_awesome_rounded,
-                                size: 13,
-                                color: Color(0xFFE65100),
-                              ),
-                              SizedBox(width: 5),
-                              Expanded(
-                                child: Text(
-                                  'AI가 Pixabay 사진 자동 추천',
-                                  style: TextStyle(
-                                    color: kInk,
-                                    fontSize: 11,
-                                    height: 1.3,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -131,33 +96,7 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               const SizedBox(height: 14),
               // 초대장목록 — 최하단 전체폭 카드
-              Column(
-                children: [
-                  _buildListCard(),
-                  const SizedBox(height: 8),
-                  // 누가 참석 하지? — 문구만 표시 (기능 추가 예정)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: kLine),
-                    ),
-                    child: const Text(
-                      '누가 참석 하지?',
-                      style: TextStyle(
-                        color: kInk,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              _buildListCard(),
               const SizedBox(height: 14),
               // 테마별 샘플 초대장 갤러리 — 실사/AI 미리보기
               const SampleGallery(),
