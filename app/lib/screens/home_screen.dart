@@ -26,12 +26,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with TickerProviderStateMixin {
-  /// AI 히어로 카드 배경 그라데이션 순환 애니메이션
-  late final AnimationController _gradient = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 6),
-  )..repeat(reverse: true);
-
   /// 카드 부유/기울기 애니메이션
   late final AnimationController _float = AnimationController(
     vsync: this,
@@ -59,7 +53,6 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
-    _gradient.dispose();
     _float.dispose();
     super.dispose();
   }
@@ -232,33 +225,35 @@ class _HomeScreenState extends State<HomeScreen>
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [kYellow, Color(0xFFFFB300), Color(0xFFFF8A50)],
+            colors: [Color(0xFF7E57C2), Color(0xFFAB47BC), Color(0xFFEC407A)],
           ),
-          shadowColor: const Color(0xFFF57C00).withValues(alpha: 0.3),
+          shadowColor: const Color(0xFFEC407A).withValues(alpha: 0.3),
           padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     '감성초대장',
                     style: TextStyle(
-                      color: kInk,
+                      color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
+                      shadows: [Shadow(color: Colors.black26, blurRadius: 4)],
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
                     'AI가 그려주는\n감성 초대장',
                     style: TextStyle(
-                      color: Color(0xB33C1E1E),
+                      color: Colors.white.withValues(alpha: 0.85),
                       fontSize: 12.5,
                       height: 1.4,
                       fontWeight: FontWeight.w500,
+                      shadows: const [Shadow(color: Colors.black26, blurRadius: 4)],
                     ),
                   ),
                 ],
@@ -269,7 +264,7 @@ class _HomeScreenState extends State<HomeScreen>
                   offset: Offset(0, floatY),
                   child: const Icon(
                     Icons.auto_awesome_rounded,
-                    color: kInk,
+                    color: Colors.white,
                     size: 30,
                   ),
                 ),
@@ -284,25 +279,20 @@ class _HomeScreenState extends State<HomeScreen>
   /// 한줄초대장 히어로 카드 — 메인 서비스, 탭 시 전용 화면
   Widget _buildOnelineHeroCard() {
     return AnimatedBuilder(
-      animation: Listenable.merge([_gradient, _float]),
+      animation: _float,
       builder: (context, child) {
-        final alignShift = _gradient.value * 0.6;
         final floatY = math.sin(_float.value * math.pi) * 6;
         return _PressableGlassCard(
           height: _cardHeight,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const OnelineScreen()),
           ),
-          gradient: LinearGradient(
-            begin: Alignment(-1.0 + alignShift, -1.0),
-            end: Alignment(1.0, 1.0 - alignShift),
-            colors: const [
-              Color(0xFF7C4DFF),
-              Color(0xFF536DFE),
-              Color(0xFF40C4FF),
-            ],
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [kYellow, Color(0xFFFFB300), Color(0xFFFF8A50)],
           ),
-          shadowColor: const Color(0xFF7C4DFF).withValues(alpha: 0.3),
+          shadowColor: const Color(0xFFF57C00).withValues(alpha: 0.3),
           padding: const EdgeInsets.all(22),
           child: Stack(
             clipBehavior: Clip.none,
@@ -321,13 +311,13 @@ class _HomeScreenState extends State<HomeScreen>
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.22),
+                      color: kInk.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Text(
                       '✨ AI 원클릭',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: kInk,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -337,7 +327,7 @@ class _HomeScreenState extends State<HomeScreen>
                   const Text(
                     '한줄초대장',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: kInk,
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
@@ -347,7 +337,7 @@ class _HomeScreenState extends State<HomeScreen>
                   Text(
                     '한 줄만 적으면 AI가 초대장을 완성해드려요',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.8),
+                      color: kInk.withValues(alpha: 0.75),
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
                     ),
@@ -360,16 +350,16 @@ class _HomeScreenState extends State<HomeScreen>
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
+                      color: Colors.white.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.4),
+                        color: Colors.white.withValues(alpha: 0.6),
                       ),
                     ),
                     child: const Text(
                       '다음 주 토요일 저녁 강남에서\n회사 동료 10명 회식',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: kInk,
                         fontSize: 12.5,
                         height: 1.4,
                         fontWeight: FontWeight.w600,

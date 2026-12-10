@@ -121,13 +121,13 @@ export default async function Home() {
         </span>
       </header>
 
-      {/* 한줄초대장 히어로 → /oneline — 메인 서비스 */}
+      {/* 한줄초대장 히어로 → /oneline — 메인 서비스 (브랜드 옐로우) */}
       <Link
         href="/oneline"
-        className="home-ai-gradient relative mt-5 block h-[220px] overflow-hidden rounded-[26px] p-6 shadow-[0_10px_22px_rgba(124,77,255,0.3)] transition-transform active:scale-[0.98]"
+        className="home-ai-gradient relative mt-5 block h-[220px] overflow-hidden rounded-[26px] p-6 shadow-[0_10px_22px_rgba(245,124,0,0.3)] transition-transform active:scale-[0.98]"
         style={{
           backgroundImage:
-            "linear-gradient(120deg, #7C4DFF 0%, #536DFE 55%, #40C4FF 100%)",
+            "linear-gradient(120deg, #FEE500 0%, #FFB300 55%, #FF8A50 100%)",
         }}
       >
         {/* 3D 오브 그래픽 — 우상단 부유 */}
@@ -136,34 +136,37 @@ export default async function Home() {
             className="flex h-[74px] w-[74px] items-center justify-center rounded-full border"
             style={{
               background:
-                "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(224,231,255,0.6) 45%, rgba(124,77,255,0.35))",
+                "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(255,243,196,0.6) 45%, rgba(255,183,77,0.35))",
               borderColor: "rgba(255,255,255,0.75)",
-              boxShadow: "0 0 16px rgba(255,255,255,0.45)",
+              boxShadow: "0 0 16px rgba(255,152,0,0.4)",
             }}
           >
-            <SparklesIcon color="#536DFE" />
+            <SparklesIcon />
           </div>
         </div>
 
         <div className="relative">
           <span
             className="inline-block rounded-xl px-2.5 py-1 text-[11px] font-bold"
-            style={{ background: "rgba(255,255,255,0.22)", color: "#fff" }}
+            style={{ background: "rgba(60,30,30,0.1)", color: INK }}
           >
             ✨ AI 원클릭
           </span>
-          <h2 className="mt-3 text-[22px] font-extrabold tracking-tight text-white">
+          <h2
+            className="mt-3 text-[22px] font-extrabold tracking-tight"
+            style={{ color: INK }}
+          >
             한줄초대장
           </h2>
-          <p className="mt-1.5 text-[13.5px] font-medium text-white/80">
+          <p className="mt-1.5 text-[13.5px] font-medium" style={{ color: "rgba(60,30,30,0.75)" }}>
             한 줄만 적으면 AI가 초대장을 완성해드려요
           </p>
           <div
             className="mt-4 rounded-2xl border px-3.5 py-2.5 text-[12.5px] font-semibold leading-snug"
             style={{
-              background: "rgba(255,255,255,0.18)",
-              borderColor: "rgba(255,255,255,0.4)",
-              color: "#fff",
+              background: "rgba(255,255,255,0.4)",
+              borderColor: "rgba(255,255,255,0.6)",
+              color: INK,
               whiteSpace: "pre-line",
             }}
           >
@@ -177,25 +180,28 @@ export default async function Home() {
         <div className="flex flex-1 flex-col">
         <Link
           href="/ai"
-          className="relative flex h-[165px] flex-col justify-between overflow-hidden rounded-[26px] p-4 shadow-[0_10px_22px_rgba(245,124,0,0.3)] transition-transform active:scale-[0.98]"
+          className="relative flex h-[165px] flex-col justify-between overflow-hidden rounded-[26px] p-4 shadow-[0_10px_22px_rgba(240,98,146,0.3)] transition-transform active:scale-[0.98]"
           style={{
             backgroundImage:
-              "linear-gradient(135deg, #FEE500 0%, #FFB300 55%, #FF8A50 100%)",
+              "linear-gradient(135deg, #7E57C2 0%, #AB47BC 55%, #EC407A 100%)",
           }}
         >
           <div>
-            <p className="text-lg font-extrabold" style={{ color: INK }}>
+            <p
+              className="text-lg font-extrabold text-white"
+              style={{ textShadow: "0 1px 3px rgba(0,0,0,0.25)" }}
+            >
               감성초대장
             </p>
             <p
-              className="mt-1 whitespace-pre-line text-[12.5px] font-medium"
-              style={{ color: "rgba(60,30,30,0.7)" }}
+              className="mt-1 whitespace-pre-line text-[12.5px] font-medium text-white/85"
+              style={{ textShadow: "0 1px 3px rgba(0,0,0,0.25)" }}
             >
               AI가 그려주는{"\n"}감성 초대장
             </p>
           </div>
           <div className="pointer-events-none absolute bottom-3 right-3">
-            <SparklesIcon />
+            <SparklesIcon color="#fff" />
           </div>
         </Link>
         </div>
