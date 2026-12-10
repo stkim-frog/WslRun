@@ -134,7 +134,7 @@ async function ensurePoolPhoto(
   }
 }
 
-// Pixabay 장애 시 — 저장된 풀에서 카테고리 일치 우선, 최대 8장 반환
+// Pixabay 장애 시 — 저장된 풀에서 카테고리 일치 우선, 최대 12장 반환
 function poolFallbackPhotos(
   index: PoolIndex,
   category: string,
@@ -148,7 +148,7 @@ function poolFallbackPhotos(
     const j = Math.floor(Math.random() * (i + 1));
     [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
   }
-  return sorted.slice(0, 8).map((e) => ({
+  return sorted.slice(0, 12).map((e) => ({
     id: e.id,
     thumb: e.thumb,
     full: e.full,
@@ -311,7 +311,7 @@ export async function POST(req: NextRequest) {
     });
   };
 
-  // 3) Pixabay 검색 — 사진만, 안전검색, 상위 8장 반환
+  // 3) Pixabay 검색 — 사진만, 안전검색, 상위 12장 반환
   try {
     const url =
       "https://pixabay.com/api/" +
@@ -328,7 +328,7 @@ export async function POST(req: NextRequest) {
         largeImageURL: string;
       }[];
     };
-    const hits = (data.hits ?? []).slice(0, 8);
+    const hits = (data.hits ?? []).slice(0, 12);
     // 각 hit을 R2 풀에 저장(또는 기존 항목 재사용) — 병렬 처리
     const photos = await Promise.all(
       hits.map((h) => ensurePoolPhoto(h, catKey, query, poolIndex)),
