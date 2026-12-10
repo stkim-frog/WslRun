@@ -131,7 +131,7 @@ function dtLocal(v: unknown): string | null {
 
 function cleanCategory(v: unknown): string {
   const s = str(v, 30);
-  return s && AI_CATEGORIES.includes(s) ? s : "✨ 기타";
+  return s && AI_CATEGORIES.includes(s) ? s : AI_CATEGORIES[0];
 }
 
 function buildPrompt(text: string, kind: string, today: string): string {
