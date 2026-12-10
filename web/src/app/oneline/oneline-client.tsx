@@ -255,7 +255,7 @@ export function OnelineClient() {
                 void runCompose();
               }
             }}
-            placeholder="예: 다음 주 토요일 저녁 강남에서 회사 동료 10명 회식"
+            placeholder="예: 토요일 저녁 강남에서 동료 회식"
             aria-label="한 줄 모임 설명"
             className={input}
           />

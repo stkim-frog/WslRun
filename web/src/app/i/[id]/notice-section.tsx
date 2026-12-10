@@ -405,7 +405,7 @@ export function NoticeSection({
                   void runAiWrite();
                 }
               }}
-              placeholder="✨ AI로 공지 작성 — 변경 사항을 적으면 제목·본문을 채워드립니다 (예: 장소가 B식당으로 변경)"
+              placeholder="✨ 예: 장소가 B식당으로 변경"
               className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm dark:border-neutral-600 dark:bg-neutral-800"
             />
             <button

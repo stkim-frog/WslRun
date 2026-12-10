@@ -415,7 +415,7 @@ class _OnelineScreenState extends State<OnelineScreen> {
                   onSubmitted: (_) => _runCompose(),
                   decoration: fieldDecoration(
                     null,
-                    hint: '예: 다음 주 토요일 저녁 강남에서 회사 동료 10명 회식',
+                    hint: '예: 토요일 저녁 강남에서 동료 회식',
                   ),
                 ),
               ),

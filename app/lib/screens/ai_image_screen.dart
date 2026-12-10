@@ -902,7 +902,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
           controller: _phrase,
           decoration: fieldDecoration(
             null,
-            hint: '분위기 키워드 (선택, 예: 삼겹살, 불꽃놀이, 케이크)',
+            hint: '예: 삼겹살, 불꽃놀이, 케이크',
           ),
           maxLength: 100,
           onChanged: (_) {

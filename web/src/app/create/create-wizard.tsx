@@ -422,7 +422,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                     void runCompose();
                   }
                 }}
-                placeholder="예: 다음 주 토요일 저녁 강남에서 회사 동료 10명 회식"
+                placeholder="예: 토요일 저녁 강남에서 동료 회식"
                 aria-label="한 줄 모임 설명"
                 className={input}
               />
@@ -484,7 +484,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <input
               value={photoContext}
               onChange={(e) => setPhotoContext(e.target.value)}
-              placeholder="분위기·원하는 사진을 적어주세요 (예: 생일잔치, 축하파티)"
+              placeholder="예: 생일잔치, 축하파티 분위기"
               aria-label="사진 분위기 입력"
               className={input}
             />
