@@ -67,6 +67,9 @@ export function NoticeSection({
     { id: number; thumb: string; full: string }[]
   >([]);
   const [suggestLoading, setSuggestLoading] = useState(false);
+  // AI 작성 — 한 줄 입력 → 제목/본문 자동 채움
+  const [oneLiner, setOneLiner] = useState("");
+  const [aiWriting, setAiWriting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [kakaoReady, setKakaoReady] = useState(false);
@@ -203,14 +206,51 @@ export function NoticeSection({
     }
   }
 
+  // AI 작성 — 한 줄 입력을 공지 제목/본문으로 변환해 폼에 채움
+  async function runAiWrite() {
+    const text = oneLiner.trim();
+    if (!text || aiWriting) return;
+    setAiWriting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/ai-compose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, kind: "notice" }),
+      });
+      const d = (await res.json()) as {
+        ok?: boolean;
+        data?: { title?: string | null; body?: string };
+      };
+      if (!res.ok || !d?.ok || !d.data?.body) {
+        setError("AI 작성에 실패했습니다. 다시 시도해주세요.");
+        return;
+      }
+      setFormTitle(d.data.title ?? "");
+      setFormBody(d.data.body);
+      // 작성된 내용으로 사진 추천도 갱신
+      void loadSuggestionsFor(
+        `${invitationTitle} 공지: ${d.data.title ?? ""} ${d.data.body}`,
+      );
+    } catch {
+      setError("네트워크 오류로 AI 작성에 실패했습니다.");
+    } finally {
+      setAiWriting(false);
+    }
+  }
+
   // AI 추천 — 공지 제목/내용 키워드로 Pixabay 사진 후보 조회
   async function loadSuggestions() {
+    const context =
+      `${invitationTitle} 공지: ${formTitle} ${formBody}`.trim() ||
+      invitationTitle;
+    await loadSuggestionsFor(context);
+  }
+
+  async function loadSuggestionsFor(context: string) {
     if (suggestLoading) return;
     setSuggestLoading(true);
     try {
-      const context =
-        `${invitationTitle} 공지: ${formTitle} ${formBody}`.trim() ||
-        invitationTitle;
       const res = await fetch("/api/pixabay-suggest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -354,6 +394,29 @@ export function NoticeSection({
 
       {composing && isAdmin && (
         <div className="mb-3 rounded-md border border-yellow-300 bg-white p-3 dark:border-yellow-800 dark:bg-neutral-900">
+          {/* AI 작성 — 한 줄 입력 → 제목/본문 자동 채움 */}
+          <div className="mb-2 flex gap-1.5">
+            <input
+              value={oneLiner}
+              onChange={(e) => setOneLiner(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void runAiWrite();
+                }
+              }}
+              placeholder="✨ AI 작성 — 공지를 한 줄로 (예: 장소가 B식당으로 변경)"
+              className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm dark:border-neutral-600 dark:bg-neutral-800"
+            />
+            <button
+              type="button"
+              onClick={() => void runAiWrite()}
+              disabled={aiWriting || !oneLiner.trim()}
+              className="shrink-0 rounded-md border border-yellow-400 bg-yellow-50 px-2.5 py-1.5 text-xs font-bold text-yellow-800 disabled:opacity-50 dark:bg-yellow-950 dark:text-yellow-200"
+            >
+              {aiWriting ? "작성 중…" : "AI 작성"}
+            </button>
+          </div>
           <input
             value={formTitle}
             onChange={(e) => setFormTitle(e.target.value)}

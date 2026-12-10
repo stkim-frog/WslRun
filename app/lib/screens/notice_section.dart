@@ -56,6 +56,9 @@ class _NoticeSectionState extends State<NoticeSection> {
   // Pixabay/AI 추천 사진 — {id, thumb, full}
   List<Map<String, dynamic>> _suggestions = [];
   bool _suggestLoading = false;
+  // AI 작성 — 한 줄 입력 → 제목/본문 자동 채움
+  final _aiInput = TextEditingController();
+  bool _aiWriting = false;
 
   @override
   void initState() {
@@ -67,6 +70,7 @@ class _NoticeSectionState extends State<NoticeSection> {
   void dispose() {
     _titleCtrl.dispose();
     _bodyCtrl.dispose();
+    _aiInput.dispose();
     super.dispose();
   }
 
@@ -235,13 +239,16 @@ class _NoticeSectionState extends State<NoticeSection> {
 
   /// AI 추천 — 공지 제목/내용 키워드로 Pixabay 사진 후보 조회
   Future<void> _loadSuggestions() async {
+    final raw =
+        '${widget.invitationTitle} 공지: ${_titleCtrl.text} ${_bodyCtrl.text}'
+            .trim();
+    await _loadSuggestionsFor(raw.isEmpty ? widget.invitationTitle : raw);
+  }
+
+  Future<void> _loadSuggestionsFor(String context) async {
     if (_suggestLoading) return;
     setState(() => _suggestLoading = true);
     try {
-      final raw =
-          '${widget.invitationTitle} 공지: ${_titleCtrl.text} ${_bodyCtrl.text}'
-              .trim();
-      final context = raw.isEmpty ? widget.invitationTitle : raw;
       final res = await http
           .post(
             Uri.parse('$siteUrl/api/pixabay-suggest'),
@@ -264,6 +271,46 @@ class _NoticeSectionState extends State<NoticeSection> {
       // 추천 실패는 조용히 — 수동 검색/업로드로 진행 가능
     } finally {
       if (mounted) setState(() => _suggestLoading = false);
+    }
+  }
+
+  /// AI 작성 — 한 줄 입력을 공지 제목/본문으로 변환해 폼에 채움
+  Future<void> _runAiWrite() async {
+    final text = _aiInput.text.trim();
+    if (text.isEmpty || _aiWriting) return;
+    setState(() => _aiWriting = true);
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$siteUrl/api/ai-compose'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'text': text, 'kind': 'notice'}),
+          )
+          .timeout(const Duration(seconds: 60));
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final v = data['data'] as Map<String, dynamic>?;
+      final body = v?['body'] as String?;
+      if (data['ok'] != true || v == null || body == null) {
+        if (mounted) {
+          setState(() => _error = 'AI 작성에 실패했습니다. 다시 시도해주세요.');
+        }
+        return;
+      }
+      setState(() {
+        _titleCtrl.text = (v['title'] as String?) ?? '';
+        _bodyCtrl.text = body;
+      });
+      // 작성된 내용으로 사진 추천 갱신
+      final ctx =
+          '${widget.invitationTitle} 공지: ${_titleCtrl.text} ${_bodyCtrl.text}'
+              .trim();
+      unawaited(_loadSuggestionsFor(ctx.isEmpty ? widget.invitationTitle : ctx));
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = '네트워크 오류로 AI 작성에 실패했습니다.');
+      }
+    } finally {
+      if (mounted) setState(() => _aiWriting = false);
     }
   }
 
@@ -436,6 +483,35 @@ class _NoticeSectionState extends State<NoticeSection> {
             ],
           ),
           if (_composing) ...[
+            const SizedBox(height: 8),
+            // AI 작성 — 한 줄 입력 → 제목/본문 자동 채움
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _aiInput,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _runAiWrite(),
+                    decoration: fieldDecoration(
+                      null,
+                      hint: '✨ AI 작성 — 공지를 한 줄로 (예: 장소가 B식당으로 변경)',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                FilledButton.tonal(
+                  onPressed: _aiWriting ? null : _runAiWrite,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  child: Text(
+                    _aiWriting ? '작성 중…' : 'AI 작성',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _titleCtrl,

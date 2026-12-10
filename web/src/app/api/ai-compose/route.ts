@@ -1,0 +1,223 @@
+import { connection, NextRequest, NextResponse } from "next/server";
+import { AI_CATEGORIES } from "@/lib/ai-styles";
+
+// 빌드 타임 프리렌더 방지
+export const maxDuration = 60;
+
+// AI 원클릭 작성 — 한 줄 설명을 LLM이 구조화 JSON으로 변환.
+// kind=invitation: 초대장 폼 프리필용 / kind=notice: 공지 제목·본문용
+// POST /api/ai-compose {text, kind} → {ok, data}
+
+const CF_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const OR_MODELS = [
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "google/gemma-4-31b-it:free",
+  "google/gemma-4-26b-a4b-it:free",
+  "nvidia/nemotron-3.5-super-vl:free",
+];
+
+const MAX_TEXT = 300;
+
+async function cfText(prompt: string): Promise<string | null> {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !apiToken) return null;
+  try {
+    const res = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiToken}`,
+        },
+        body: JSON.stringify({
+          messages: [{ role: "user", content: prompt }],
+          max_tokens: 900,
+        }),
+      },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      result?: {
+        response?: unknown;
+        choices?: { message?: { content?: string } }[];
+      };
+      success?: boolean;
+    };
+    if (!data.success) return null;
+    const content = data.result?.choices?.[0]?.message?.content;
+    if (typeof content === "string" && content.trim()) return content.trim();
+    const resp = data.result?.response;
+    if (Array.isArray(resp) && resp.every((x) => typeof x === "string")) {
+      const joined = resp.join("").trim();
+      if (joined) return joined;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function openRouterText(prompt: string): Promise<string | null> {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) return null;
+  for (const model of OR_MODELS) {
+    try {
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: "user", content: prompt }],
+          max_tokens: 1200,
+        }),
+      });
+      if (!res.ok) continue;
+      const data = (await res.json()) as {
+        choices?: { message?: { content?: string } }[];
+      };
+      const content = data.choices?.[0]?.message?.content?.trim();
+      if (content) return content;
+    } catch {
+      // 다음 모델로 폴백
+    }
+  }
+  return null;
+}
+
+// 모델 출력에서 JSON 객체만 추출 — 코드펜스/설명문 제거
+function extractJson(raw: string): Record<string, unknown> | null {
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const candidate = fenced ? fenced[1] : raw;
+  const start = candidate.indexOf("{");
+  const end = candidate.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const parsed = JSON.parse(candidate.slice(start, end + 1));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function str(v: unknown, max = 200): string | null {
+  if (typeof v !== "string") return null;
+  const s = v.trim().slice(0, max);
+  return s || null;
+}
+
+function num(v: unknown): number | null {
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+// datetime-local 형식(YYYY-MM-DDTHH:mm)만 허용 — 과거/형식 불량은 null
+function dtLocal(v: unknown): string | null {
+  const s = str(v, 30);
+  if (!s) return null;
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if (!m) return null;
+  const iso = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return iso;
+}
+
+function cleanCategory(v: unknown): string {
+  const s = str(v, 30);
+  return s && AI_CATEGORIES.includes(s) ? s : "✨ 기타";
+}
+
+function buildPrompt(text: string, kind: string, today: string): string {
+  if (kind === "notice") {
+    return [
+      "You rewrite a Korean notice/announcement request into a structured JSON for a meetup invitation app.",
+      'Output ONLY a JSON object: {"title": string, "body": string}',
+      "Rules:",
+      "- title: max 30 chars, optional but preferred (e.g. 장소 변경 안내)",
+      "- body: polite Korean announcement, 1-3 sentences, max 300 chars",
+      "- Keep facts from the input; do not invent specifics",
+      "- No markdown, no explanation",
+      `- Today is ${today}`,
+      `Input: ${text}`,
+    ].join("\n");
+  }
+  return [
+    "You convert a Korean one-line meetup description into a JSON object for an invitation form.",
+    "Output ONLY a JSON object with these keys (use null when unknown):",
+    '{"title": string, "event_at": string|null, "capacity": number|null,',
+    ' "place_name": string|null, "place_address": string|null,',
+    ' "category": string, "description": string, "photo_context": string}',
+    "Rules:",
+    "- title: short Korean title, max 30 chars",
+    "- event_at: 'YYYY-MM-DDTHH:mm' 24h local time; resolve relative dates (내일/다음주 토요일) using today",
+    "- capacity: headcount if mentioned, else null",
+    "- place_name: venue name if mentioned, else null",
+    "- place_address: general area if mentioned, else null",
+    "- category: EXACTLY one of: " + AI_CATEGORIES.join(", "),
+    "- description: warm Korean invitation greeting, 2-3 sentences, max 300 chars",
+    "- photo_context: 2-5 English keywords describing the scene for photo search",
+    "- No markdown, no explanation",
+    `- Today is ${today}`,
+    `Input: ${text}`,
+  ].join("\n");
+}
+
+export async function POST(req: NextRequest) {
+  await connection();
+  const body = (await req.json().catch(() => null)) as {
+    text?: string;
+    kind?: string;
+  } | null;
+
+  const text = (typeof body?.text === "string" ? body.text : "")
+    .trim()
+    .slice(0, MAX_TEXT);
+  const kind = body?.kind === "notice" ? "notice" : "invitation";
+  if (!text) {
+    return NextResponse.json({ ok: false, reason: "invalid" });
+  }
+
+  const today = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Asia/Seoul",
+  });
+  const prompt = buildPrompt(text, kind, today);
+  const raw = (await cfText(prompt)) ?? (await openRouterText(prompt));
+  const json = raw ? extractJson(raw) : null;
+  if (!json) {
+    return NextResponse.json({ ok: false, reason: "llm" });
+  }
+
+  if (kind === "notice") {
+    const title = str(json.title, 80);
+    const noticeBody = str(json.body, 1000);
+    if (!noticeBody) {
+      return NextResponse.json({ ok: false, reason: "llm" });
+    }
+    return NextResponse.json({ ok: true, data: { title, body: noticeBody } });
+  }
+
+  const description = str(json.description, 600);
+  if (!description) {
+    return NextResponse.json({ ok: false, reason: "llm" });
+  }
+  return NextResponse.json({
+    ok: true,
+    data: {
+      title: str(json.title, 80),
+      event_at: dtLocal(json.event_at),
+      capacity: num(json.capacity),
+      place_name: str(json.place_name, 120),
+      place_address: str(json.place_address, 200),
+      category: cleanCategory(json.category),
+      description,
+      photo_context: str(json.photo_context, 120),
+    },
+  });
+}
