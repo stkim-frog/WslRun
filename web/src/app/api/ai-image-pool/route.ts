@@ -13,6 +13,9 @@ import { createServiceClient } from "@/lib/supabase";
 
 const USAGE_BUCKET = "api-usage";
 const IMAGE_INDEX_PATH = "ai-image-index.json";
+// Pixabay 추천 사진 풀 — R2 pixabay-pool/ 이미지를 동일 목록에 병합.
+// quality="pixabay"로 구분해 클라이언트가 출처 배지를 표시한다.
+const PIXABAY_INDEX_PATH = "pixabay-image-index.json";
 
 type PoolImage = {
   url: string;
@@ -25,47 +28,73 @@ type PoolImage = {
   created: number;
 };
 
+async function downloadIndex(
+  supabase: ReturnType<typeof createServiceClient>,
+  path: string,
+): Promise<Record<string, Record<string, unknown>> | null> {
+  try {
+    const { data, error } = await supabase.storage
+      .from(USAGE_BUCKET)
+      .download(path);
+    if (error || !data) return null;
+    const parsed = JSON.parse(await data.text());
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET() {
   await connection();
   try {
     const supabase = createServiceClient();
-    const { data, error } = await supabase.storage
-      .from(USAGE_BUCKET)
-      .download(IMAGE_INDEX_PATH);
-    if (error || !data) {
-      return NextResponse.json({ ok: true, images: [] });
-    }
-    const index = JSON.parse(await data.text()) as Record<
-      string,
-      {
-        bucket?: string;
-        url?: string;
-        quality?: string;
-        phrase?: string;
-        uses?: number;
-        created?: number;
-      }
-    >;
+    const index = await downloadIndex(supabase, IMAGE_INDEX_PATH);
 
     const seen = new Set<string>();
     const images: PoolImage[] = [];
-    for (const e of Object.values(index)) {
+    for (const e of Object.values(index ?? {})) {
       if (typeof e.url !== "string" || e.url === "" || seen.has(e.url)) {
         continue;
       }
       seen.add(e.url);
-      const parts = (e.bucket ?? "").split("|");
+      const parts = (typeof e.bucket === "string" ? e.bucket : "").split("|");
       images.push({
         url: e.url,
         category: parts[0] ?? "",
         theme: parts[1] ?? "",
         imageStyle: parts[2] ?? "illustration",
-        quality: e.quality ?? "free",
-        phrase: e.phrase ?? "",
+        quality: typeof e.quality === "string" ? e.quality : "free",
+        phrase: typeof e.phrase === "string" ? e.phrase : "",
         uses: typeof e.uses === "number" ? e.uses : 0,
         created: typeof e.created === "number" ? e.created : 0,
       });
     }
+
+    // Pixabay 추천 사진 풀 병합 — 실사(photo) 이미지, 화풍(theme) 없음
+    const pixabayIndex = await downloadIndex(supabase, PIXABAY_INDEX_PATH);
+    if (pixabayIndex) {
+      for (const e of Object.values(pixabayIndex)) {
+        const url =
+          typeof e.full === "string" && e.full
+            ? e.full
+            : typeof e.thumb === "string"
+              ? e.thumb
+              : "";
+        if (!url || seen.has(url)) continue;
+        seen.add(url);
+        images.push({
+          url,
+          category: typeof e.category === "string" ? e.category : "",
+          theme: "",
+          imageStyle: "photo",
+          quality: "pixabay",
+          phrase: typeof e.query === "string" ? e.query : "",
+          uses: typeof e.uses === "number" ? e.uses : 0,
+          created: typeof e.created === "number" ? e.created : 0,
+        });
+      }
+    }
+
     images.sort((a, b) => b.created - a.created);
     return NextResponse.json({ ok: true, images });
   } catch {

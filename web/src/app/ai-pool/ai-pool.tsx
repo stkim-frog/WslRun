@@ -29,6 +29,11 @@ const STYLE_LABEL: Record<string, string> = {
   photo: "📷 실사",
 };
 
+const QUALITY_LABEL: Record<string, string> = {
+  paid: "💎 유료",
+  pixabay: "📷 Pixabay",
+};
+
 const THEME_LABEL = new Map(AI_STYLES.map((s) => [s.value, s.label]));
 const CATEGORY_LABEL = new Map(
   AI_CATEGORIES.map((c) => [aiCategoryKey(c), c]),
@@ -93,7 +98,7 @@ export function AiPool() {
           🖼️ AI 이미지 풀
         </h1>
         <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-          카테고리·화풍·이미지 스타일별로 AI가 생성한 이미지를 모아봤어요
+          카테고리·화풍·이미지 스타일별로 AI 생성 + Pixabay 추천 사진을 모아봤어요
           {images.length > 0 && ` · 총 ${images.length}장`}
         </p>
       </header>
@@ -200,12 +205,21 @@ export function AiPool() {
                 <span className="truncate text-[11px] font-bold text-neutral-800 dark:text-neutral-200">
                   {CATEGORY_LABEL.get(img.category) ?? img.category}
                 </span>
-                <span className="ml-auto shrink-0 rounded bg-neutral-100 px-1 py-0.5 text-[9px] font-bold text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
-                  {STYLE_LABEL[img.imageStyle] ?? img.imageStyle}
+                <span className="ml-auto flex shrink-0 items-center gap-1">
+                  {QUALITY_LABEL[img.quality] && (
+                    <span className="rounded bg-blue-50 px-1 py-0.5 text-[9px] font-bold text-blue-600 dark:bg-blue-950/40 dark:text-blue-300">
+                      {QUALITY_LABEL[img.quality]}
+                    </span>
+                  )}
+                  <span className="rounded bg-neutral-100 px-1 py-0.5 text-[9px] font-bold text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+                    {STYLE_LABEL[img.imageStyle] ?? img.imageStyle}
+                  </span>
                 </span>
               </div>
               <div className="truncate px-2 pb-1.5 text-[10px] text-neutral-400">
-                {THEME_LABEL.get(img.theme) ?? img.theme}
+                {img.theme
+                  ? (THEME_LABEL.get(img.theme) ?? img.theme)
+                  : img.phrase || "Pixabay 사진"}
                 {img.uses > 1 ? ` · ${img.uses}회 사용` : ""}
               </div>
             </a>

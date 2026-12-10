@@ -23,6 +23,7 @@ class _PoolImage {
     required this.theme,
     required this.imageStyle,
     required this.quality,
+    required this.phrase,
     required this.uses,
     required this.created,
   });
@@ -32,6 +33,7 @@ class _PoolImage {
   final String theme;
   final String imageStyle;
   final String quality;
+  final String phrase;
   final int uses;
   final int created;
 
@@ -41,6 +43,7 @@ class _PoolImage {
     theme: j['theme'] as String? ?? '',
     imageStyle: j['imageStyle'] as String? ?? 'illustration',
     quality: j['quality'] as String? ?? 'free',
+    phrase: j['phrase'] as String? ?? '',
     uses: (j['uses'] as num?)?.toInt() ?? 0,
     created: (j['created'] as num?)?.toInt() ?? 0,
   );
@@ -96,6 +99,10 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
   static const _imageStyleLabels = {
     'illustration': '🎨 일러스트',
     'photo': '📷 실사',
+  };
+  static const _qualityLabels = {
+    'paid': '💎 유료',
+    'pixabay': '📷 Pixabay',
   };
 
   /// 카테고리 필터 칩 — 월별 부스트 반영 순서 (categories.dart orderedCategories)
@@ -282,6 +289,7 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
                           _themeLabels[img.theme] ?? img.theme;
                       final styleLabel =
                           _imageStyleLabels[img.imageStyle] ?? img.imageStyle;
+                      final qualityLabel = _qualityLabels[img.quality];
                       return Container(
                         decoration: BoxDecoration(
                           color: Colors.white,
@@ -325,6 +333,31 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
                                           ),
                                         ),
                                       ),
+                                      if (qualityLabel != null) ...[
+                                        const SizedBox(width: 4),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                            vertical: 1,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(
+                                              0xFFEFF6FF,
+                                            ),
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                          ),
+                                          child: Text(
+                                            qualityLabel,
+                                            style: const TextStyle(
+                                              fontSize: 8,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF2563EB),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(width: 4),
                                       Text(
                                         styleLabel,
                                         style: const TextStyle(
@@ -337,7 +370,7 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
                                   ),
                                   const SizedBox(height: 1),
                                   Text(
-                                    '$themeLabel${img.uses > 1 ? ' · ${img.uses}회 사용' : ''}',
+                                    '${img.theme.isNotEmpty ? themeLabel : (img.phrase.isNotEmpty ? img.phrase : 'Pixabay 사진')}${img.uses > 1 ? ' · ${img.uses}회 사용' : ''}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
