@@ -20,6 +20,15 @@ const input =
   "w-full rounded-md border border-neutral-300 px-3 py-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-800";
 const label = "mb-1 block text-sm font-bold text-neutral-700 dark:text-neutral-300";
 
+// 한 줄 입력 예시 — 탭하면 입력란에 채워짐 (가로 스크롤 칩)
+const EXAMPLES = [
+  "다음 주 토요일 저녁 강남에서 회사 동료 10명 회식",
+  "이번 주말 친구들과 홍대에서 치킨 파티",
+  "어버이날 가족들과 근교 공원 피크닉",
+  "동호회 정기모임 — 다음 달 첫째 주 토요일 오전 등산",
+  "생일 파티 — 이번 금요일 저녁 강남역 근처 레스토랑 8명",
+];
+
 export function OnelineClient() {
   const [oneLiner, setOneLiner] = useState("");
   const [loading, setLoading] = useState(false);
@@ -181,6 +190,20 @@ export function OnelineClient() {
             {msg}
           </p>
         )}
+      </div>
+
+      {/* 예시 칩 — 탭하면 입력란에 채워짐 (가로 스크롤) */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {EXAMPLES.map((ex) => (
+          <button
+            key={ex}
+            type="button"
+            onClick={() => setOneLiner(ex)}
+            className="shrink-0 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-600 transition hover:border-yellow-400 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+          >
+            {ex}
+          </button>
+        ))}
       </div>
 
       {/* AI 초안 — 수정 가능 */}

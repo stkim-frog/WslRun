@@ -21,6 +21,15 @@ class OnelineScreen extends StatefulWidget {
   State<OnelineScreen> createState() => _OnelineScreenState();
 }
 
+// 한 줄 입력 예시 — 탭하면 입력란에 채워짐 (가로 스크롤 칩)
+const _examples = [
+  '다음 주 토요일 저녁 강남에서 회사 동료 10명 회식',
+  '이번 주말 친구들과 홍대에서 치킨 파티',
+  '어버이날 가족들과 근교 공원 피크닉',
+  '동호회 정기모임 — 다음 달 첫째 주 토요일 오전 등산',
+  '생일 파티 — 이번 금요일 저녁 강남역 근처 레스토랑 8명',
+];
+
 class _OnelineScreenState extends State<OnelineScreen> {
   final _input = TextEditingController();
   bool _loading = false;
@@ -337,6 +346,41 @@ class _OnelineScreenState extends State<OnelineScreen> {
                 style: const TextStyle(fontSize: 11, color: kSubText),
               ),
             ),
+          const SizedBox(height: 10),
+          // 예시 칩 — 탭하면 입력란에 채워짐 (가로 스크롤)
+          SizedBox(
+            height: 34,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _examples.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              itemBuilder: (context, i) {
+                final ex = _examples[i];
+                return GestureDetector(
+                  onTap: () => setState(() => _input.text = ex),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: kCard,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: kLine),
+                    ),
+                    child: Text(
+                      ex,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: kSubText,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
           if (_hasDraft) ...[
             const SizedBox(height: 16),
             AppCard(
