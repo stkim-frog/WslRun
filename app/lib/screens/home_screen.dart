@@ -98,7 +98,11 @@ class _HomeScreenState extends State<HomeScreen>
               // 초대장목록 — 최하단 전체폭 카드
               _buildListCard(),
               const SizedBox(height: 14),
+              // 테마별 샘플 초대장 갤러리 — 실사/AI 미리보기 (하단에 BGM 샘플 포함)
+              const SampleGallery(),
+              const SizedBox(height: 10),
               // AI 이미지 풀 — 카테고리/화풍/스타일별 생성 이미지 모아보기
+              // BGM 샘플 아래 배치
               InkWell(
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AiPoolScreen()),
@@ -148,9 +152,6 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              // 테마별 샘플 초대장 갤러리 — 실사/AI 미리보기
-              const SampleGallery(),
               const SizedBox(height: 18),
               _buildSecurityGlassBanner(),
               const SizedBox(height: 18),

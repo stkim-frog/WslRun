@@ -243,7 +243,10 @@ export default async function Home() {
         </div>
       </Link>
 
-      {/* AI 이미지 풀 → /ai-pool */}
+      {/* 테마별 샘플 초대장 갤러리 (하단에 BGM 샘플 포함) */}
+      <SampleGallery samples={samples} />
+
+      {/* AI 이미지 풀 → /ai-pool — BGM 샘플 아래 배치 */}
       <Link
         href="/ai-pool"
         className="mt-3.5 flex items-center gap-3 rounded-[22px] border border-neutral-200 bg-white px-4 py-3.5 shadow-sm transition-transform active:scale-[0.98]"
@@ -261,9 +264,6 @@ export default async function Home() {
         </span>
         <span className="ml-auto shrink-0 text-neutral-300">›</span>
       </Link>
-
-      {/* 테마별 샘플 초대장 갤러리 */}
-      <SampleGallery samples={samples} />
 
       {/* E2EE 보안 글래스 배너 */}
       <div
