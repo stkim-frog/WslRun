@@ -1005,34 +1005,33 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           style: TextStyle(fontSize: 11, color: kSubText),
                         ),
                         const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _composeInput,
-                                textInputAction: TextInputAction.done,
-                                onSubmitted: (_) => _runCompose(),
-                                decoration: fieldDecoration(
-                                  null,
-                                  hint:
-                                      '예: 토요일 저녁 강남에서 동료 회식',
-                                ),
+                        TextField(
+                          controller: _composeInput,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _runCompose(),
+                          decoration: fieldDecoration(
+                            null,
+                            hint: '예: 토요일 저녁 강남에서 동료 회식',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: FilledButton(
+                            onPressed: _composeLoading ? null : _runCompose,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: kYellow,
+                              foregroundColor: kInk,
+                              minimumSize: const Size(64, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            FilledButton(
-                              onPressed: _composeLoading ? null : _runCompose,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: kYellow,
-                                foregroundColor: kInk,
-                                minimumSize: const Size(64, 48),
-                              ),
-                              child: Text(
-                                _composeLoading ? '채우는 중…' : 'AI 채우기',
-                                style: const TextStyle(fontSize: 12),
-                              ),
+                            child: Text(
+                              _composeLoading ? '채우는 중…' : '✨ AI 채우기',
+                              style: const TextStyle(fontSize: 12),
                             ),
-                          ],
+                          ),
                         ),
                         if (_composeMsg != null)
                           Padding(

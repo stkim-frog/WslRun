@@ -412,7 +412,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <p className="mb-2 text-[11px] text-neutral-400">
               모임을 한 줄로 적으면 AI가 제목·일시·장소·인사말을 채워드립니다
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2">
               <input
                 value={oneLiner}
                 onChange={(e) => setOneLiner(e.target.value)}
@@ -430,9 +430,9 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                 type="button"
                 onClick={() => void runCompose()}
                 disabled={composeLoading || !oneLiner.trim()}
-                className="shrink-0 rounded-md bg-yellow-400 px-3 py-2 text-xs font-bold text-neutral-900 disabled:opacity-50"
+                className="self-start rounded-md bg-yellow-400 px-4 py-2 text-xs font-bold text-neutral-900 disabled:opacity-50"
               >
-                {composeLoading ? "채우는 중…" : "AI 채우기"}
+                {composeLoading ? "채우는 중…" : "✨ AI 채우기"}
               </button>
             </div>
             {composeMsg && (
