@@ -13,7 +13,7 @@ import {
 } from "@/lib/ai-styles";
 import { useCurrentMonth } from "@/lib/use-current-month";
 import { BgmSelect } from "../bgm-select";
-import { CategoryChipGrid } from "@/components/category-chip-grid";
+import { CategoryPicker } from "@/components/category-picker";
 import { createInvitation } from "../actions";
 
 // AI 초대장 만들기 — 3단계 마법사 (앱 99_Template/AI.모바일 화면 시안과 동일 흐름)
@@ -492,9 +492,9 @@ export function AiStudio() {
           <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
             어떤 모임인가요?
           </p>
-          {/* 3줄 가로 스크롤 그리드 — 3개 컬럼을 가로로 나열 */}
-          <div className="mb-4 pb-1">
-            <CategoryChipGrid
+          {/* 선택 칩 + 탭하면 전체 카테고리 모달 — 상시 공간 절약 */}
+          <div className="mb-4">
+            <CategoryPicker
               categories={orderedCategories(month)}
               selected={category}
               onSelect={(cat) => {

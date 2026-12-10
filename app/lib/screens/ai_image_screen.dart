@@ -793,8 +793,8 @@ class _AiImageScreenState extends State<AiImageScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
         const SizedBox(height: 10),
-        // 웹과 동일 배치 — 3개 세로 컬럼 가로 스크롤, 96px 알약 칩
-        CategoryChipGrid(
+        // 선택 칩 + 탭하면 전체 카테고리 바텀시트 — 상시 공간 절약
+        CategoryPicker(
           categories: _categories,
           selected: _category,
           onSelected: (cat) {

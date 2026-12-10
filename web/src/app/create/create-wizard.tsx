@@ -11,7 +11,7 @@ import { NoImageDialog } from "../no-image-dialog";
 import { suggestBgm } from "@/lib/bgm";
 import { orderedCategories } from "@/lib/ai-styles";
 import { useCurrentMonth } from "@/lib/use-current-month";
-import { CategoryChipGrid } from "@/components/category-chip-grid";
+import { CategoryPicker } from "@/components/category-picker";
 
 // 만들기 3단계 위저드 — 테마+사진 → 정보 입력 → 확인 (AI 탭 마법사와 동일 흐름)
 // 비활성 단계는 hidden으로 숨기되 DOM에는 유지 — required 검증/폼 제출값 보존
@@ -447,17 +447,12 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <p className="mb-2 text-sm font-bold text-neutral-700 dark:text-neutral-300">
               🧩 어떤 모임인가요?
             </p>
-            {/* AI 초대장 테마 단계와 동일 배치/크기 — 3줄 가로 스크롤, 스크롤바는 칩 아래 별도 줄 */}
-            <div className="pb-2">
-              <CategoryChipGrid
-                categories={orderedCategories(month)}
-                selected={category}
-                onSelect={setCategory}
-              />
-            </div>
-            <p className="mt-1 text-right text-[11px] text-neutral-400">
-              ‹ 좌우로 밀어 전체 테마 보기 ›
-            </p>
+            {/* 선택 칩 + 탭하면 전체 테마 모달 — 상시 공간 절약 */}
+            <CategoryPicker
+              categories={orderedCategories(month)}
+              selected={category}
+              onSelect={setCategory}
+            />
           </div>
 
           {/* 사진 블록 */}

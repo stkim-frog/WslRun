@@ -228,8 +228,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   static List<String> get _categories => orderedCategories();
   String _category = orderedCategories().first;
   // 카테고리 → AI 이미지 생성용 화풍 매핑은 AI 스튜디오(ai_image_screen)에서 관리
-  // 테마 칩 가로 스크롤바 컨트롤러
-  final _catScroll = ScrollController();
   List<String> _aiGreetings = [];
   bool _greetingsLoading = false;
   int _greetingIndex = -1;
@@ -253,7 +251,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       c.dispose();
     }
     _scroll.dispose();
-    _catScroll.dispose();
     _greetingDebounce?.cancel();
     _keywordDebounce?.cancel();
     _suggestDebounce?.cancel();
@@ -1072,19 +1069,11 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        // 웹과 동일 배치 — 3개 세로 컬럼 가로 스크롤, 96px 알약 칩
-                        CategoryChipGrid(
-                          controller: _catScroll,
+                        // 선택 칩 + 탭하면 전체 카테고리 바텀시트 — 상시 공간 절약
+                        CategoryPicker(
                           categories: _categories,
                           selected: _category,
                           onSelected: _onCategorySelected,
-                        ),
-                        const Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            '‹ 좌우로 밀어 전체 테마 보기 ›',
-                            style: TextStyle(fontSize: 11, color: kSubText),
-                          ),
                         ),
                       ],
                     ),

@@ -2,6 +2,110 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 
+/// 카테고리 피커 — 선택된 카테고리 1개만 표시하는 버튼 + 탭하면
+/// 전체 카테고리 그리드를 바텀시트로 보여준다. 상시 공간을 ~100px → ~50px로 절약.
+/// 시트 안에서는 CategoryChipGrid(3컬럼 가로 스크롤 + 확대 미리보기)를 그대로 사용.
+class CategoryPicker extends StatelessWidget {
+  const CategoryPicker({
+    super.key,
+    required this.categories,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<String> categories;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: kCard,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _open(context),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border.all(color: kLine),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  selected,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: kInk,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                '변경',
+                style: TextStyle(fontSize: 12, color: kSubText),
+              ),
+              const Icon(Icons.unfold_more, size: 18, color: kSubText),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _open(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      '어떤 모임인가요?',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('닫기', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
+              CategoryChipGrid(
+                categories: categories,
+                selected: selected,
+                onSelected: (c) {
+                  onSelected(c);
+                  Navigator.pop(ctx);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 카테고리 칩 그리드 — 웹 create-wizard/ai-studio와 동일 배치:
 /// 3개 세로 컬럼(i % 3 분배). 칩 너비는 컬럼 균등 분할이라
 /// 좁은 화면에서도 가로 스크롤 없이 3컬럼이 한 화면에 들어온다.
