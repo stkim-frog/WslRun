@@ -636,7 +636,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   }
 
   Widget _buildStepIndicator() {
-    final steps = ['테마', '정보입력', '확인'];
+    final steps = ['모임', '정보입력', '확인'];
     Widget stepItem(int index) {
       final isActive = index == _step;
       final isDone = index < _step;

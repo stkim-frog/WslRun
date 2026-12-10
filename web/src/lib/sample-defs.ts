@@ -27,6 +27,7 @@ export const SAMPLES: SampleDef[] = [
   { category: "⚽ 운동/스포츠", title: "풋살 동호회", query: "soccer game field", placeName: "잠실 풋살장", capacity: 14, greeting: "땀 흘리며 즐기는 풋살! 실력 무관하게 함께해요.", theme: "sketch" },
   { category: "🎨 전시회/공연", title: "전시회 함께 관람", query: "art exhibition gallery", placeName: "서울시립미술관", capacity: 10, greeting: "좋은 전시와 좋은 대화! 함께 관람하고 이야기해요.", theme: "render3d" },
   { category: "🏖️ 당일치기", title: "당일치기 여행", query: "beach sea day", placeName: "강릉 경포대", capacity: 20, greeting: "아침에 출발해 저녁에 돌아오는 당일치기! 가벼운 마음으로.", theme: "papercut" },
+  { category: "🧳 여행", title: "제주도 2박 3일 여행", query: "jeju island travel", placeName: "제주 신라호텔", capacity: 4, greeting: "제주에서 만나요! 오름과 바다, 맛있는 음식까지 알찬 여행이에요.", theme: "japanese" },
   { category: "📚 독서모임", title: "독서 모임 3기", query: "books coffee reading", placeName: "을지로 책방골목", capacity: 8, greeting: "같은 책, 다른 이야기! 독후감 나누는 시간이에요.", theme: "webtoon" },
   { category: "💍 결혼식/청첩장", title: "우리 결혼식 피로연", query: "wedding reception hall", placeName: "아이파크몰 다이아몬드홀", capacity: 50, greeting: "저희의 새로운 시작을 함께 축복해 주시면 감사하겠습니다. 소중한 분들을 모시고 싶습니다.", theme: "minimal" },
   { category: "👶 돌잔치/회혼잔치", title: "우리 아기 돌잔치", query: "baby first birthday party", placeName: "신라호텔 연회장", capacity: 20, greeting: "아기의 첫 생일을 가족과 함께 축하하는 자리를 마련했습니다. 건강하게 자라온 우리 아이의 소중한 순간을 함께 나눠주세요.", theme: "cute" },
