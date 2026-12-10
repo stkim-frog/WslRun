@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../jazz_player.dart';
 import '../sample_gallery.dart';
 import '../theme.dart';
 import 'ai_pool_screen.dart';
@@ -197,6 +198,11 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
               ),
+              // 재즈 재생 중 미니 바 — 다른 화면 작업 중에도 상태 확인/제어
+              ListenableBuilder(
+                listenable: JazzPlayer.instance,
+                builder: (context, _) => _buildJazzNowPlaying(),
+              ),
               const SizedBox(height: 18),
               _buildSecurityGlassBanner(),
               const SizedBox(height: 18),
@@ -213,6 +219,74 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 재즈 지금 재생 중 미니 바 — 재생 중일 때만 표시, 탭 시 재즈 화면 이동
+  Widget _buildJazzNowPlaying() {
+    final p = JazzPlayer.instance;
+    final t = p.track;
+    if (t == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Material(
+        color: kCard,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const JazzScreen()),
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: kYellow, width: 1.2),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  p.playing ? Icons.equalizer : Icons.music_note,
+                  color: kYellow,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: kInk,
+                        ),
+                      ),
+                      Text(
+                        '${t.artist} · ${p.playing ? '재생 중' : '일시정지'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: kSubText),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(
+                    p.playing ? Icons.pause_circle : Icons.play_circle,
+                    color: kYellow,
+                    size: 30,
+                  ),
+                  onPressed: () => p.playing ? p.pause() : p.toggle(t),
+                ),
+              ],
+            ),
           ),
         ),
       ),

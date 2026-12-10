@@ -1,13 +1,12 @@
-import 'dart:async';
-
-import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../jazz.dart';
+import '../jazz_player.dart';
 import '../theme.dart';
 
 /// 재즈 연주 — 듣기 전용 100곡 목록 (R2 jazz/ 카탈로그)
-/// 초대장 BGM과 무관한 독립 감상 기능. 한 번에 한 곡만 재생.
+/// 초대장 BGM과 무관한 독립 감상 기능. 재생은 JazzPlayer 싱글턴이 담당해
+/// 이 화면을 벗어나도(초대장 작성 중 등) 음악이 계속 재생된다.
 class JazzScreen extends StatefulWidget {
   const JazzScreen({super.key});
 
@@ -20,30 +19,12 @@ class _JazzScreenState extends State<JazzScreen> {
   bool _loading = true;
   String? _error;
 
-  final AudioPlayer _player = AudioPlayer();
-  String? _playingId;
-  StreamSubscription<void>? _completeSub;
-
   @override
   void initState() {
     super.initState();
     _load();
-    // 곡 종료 시 다음 곡 자동 재생
-    _completeSub = _player.onPlayerComplete.listen((_) {
-      final idx = _tracks?.indexWhere((t) => t.id == _playingId) ?? -1;
-      if (idx >= 0 && _tracks != null && idx + 1 < _tracks!.length) {
-        _play(_tracks![idx + 1]);
-      } else {
-        setState(() => _playingId = null);
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _completeSub?.cancel();
-    _player.dispose();
-    super.dispose();
+    // 자동 다음 곡 재생용 카탈로그를 플레이어에도 공유
+    JazzPlayer.instance.ensureLoaded();
   }
 
   Future<void> _load() async {
@@ -61,25 +42,6 @@ class _JazzScreenState extends State<JazzScreen> {
         _tracks = tracks;
       }
     });
-  }
-
-  Future<void> _play(JazzTrack t) async {
-    if (_playingId == t.id) {
-      await _player.pause();
-      if (mounted) setState(() => _playingId = null);
-      return;
-    }
-    try {
-      await _player.stop();
-      await _player.play(UrlSource(jazzUrl(t.id)));
-      if (mounted) setState(() => _playingId = t.id);
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('음악을 재생하지 못했습니다.')),
-        );
-      }
-    }
   }
 
   @override
@@ -142,7 +104,7 @@ class _JazzScreenState extends State<JazzScreen> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              '곡을 탭하면 재생됩니다. 다음 곡은 자동으로 이어집니다.',
+              '곡을 탭하면 재생됩니다. 다른 화면으로 이동해도 계속 재생됩니다.',
               style: TextStyle(fontSize: 11, color: kSubText),
             ),
           ),
@@ -159,83 +121,98 @@ class _JazzScreenState extends State<JazzScreen> {
             separatorBuilder: (_, _) => const SizedBox(height: 6),
             itemBuilder: (context, i) {
               final t = tracks[i];
-              final playing = _playingId == t.id;
-              return Material(
-                color: kCard,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => _play(t),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
+              return ListenableBuilder(
+                listenable: JazzPlayer.instance,
+                builder: (context, _) {
+                  final p = JazzPlayer.instance;
+                  final current = p.track;
+                  final playing = current?.id == t.id && p.playing;
+                  return Material(
+                    color: kCard,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: playing ? kYellow : kLine,
-                        width: playing ? 1.5 : 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 28,
-                          child: playing
-                              ? const Icon(
-                                  Icons.equalizer,
-                                  color: kYellow,
-                                  size: 20,
-                                )
-                              : Text(
-                                  '${i + 1}',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: kSubText,
-                                  ),
-                                ),
+                      onTap: () => p.toggle(t),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                t.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: playing ? kInk : kText,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${t.artist} · ${t.length}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: kSubText,
-                                ),
-                              ),
-                            ],
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: playing ? kYellow : kLine,
+                            width: playing ? 1.5 : 1,
                           ),
                         ),
-                        Icon(
-                          playing
-                              ? Icons.pause_circle_filled
-                              : Icons.play_circle_outline,
-                          color: playing ? kYellow : kSubText,
-                          size: 30,
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 28,
+                              child: playing
+                                  ? const Icon(
+                                      Icons.equalizer,
+                                      color: kYellow,
+                                      size: 20,
+                                    )
+                                  : current?.id == t.id && p.loading
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(
+                                      '${i + 1}',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: kSubText,
+                                      ),
+                                    ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: playing ? kInk : kText,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${t.artist} · ${t.length}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: kSubText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              playing
+                                  ? Icons.pause_circle_filled
+                                  : Icons.play_circle_outline,
+                              color: playing ? kYellow : kSubText,
+                              size: 30,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               );
             },
           ),

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteTabs } from "@/components/site-tabs";
+import { JazzMiniBar } from "@/components/jazz-mini-bar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-dvh flex flex-col">
         <SiteTabs />
         {children}
+        <JazzMiniBar />
         <SiteTabs mobile />
       </body>
     </html>
