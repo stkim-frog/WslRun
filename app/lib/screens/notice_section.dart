@@ -494,7 +494,7 @@ class _NoticeSectionState extends State<NoticeSection> {
                     onSubmitted: (_) => _runAiWrite(),
                     decoration: fieldDecoration(
                       null,
-                      hint: '✨ AI 작성 — 공지를 한 줄로 (예: 장소가 B식당으로 변경)',
+                      hint: '✨ AI로 공지 작성 — 변경 사항을 적으면 제목·본문을 채워드립니다 (예: 장소가 B식당으로 변경)',
                     ),
                   ),
                 ),
