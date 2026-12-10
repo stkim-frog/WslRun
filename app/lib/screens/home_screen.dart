@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../jazz_player.dart';
 import '../sample_gallery.dart';
 import '../theme.dart';
+import '../util.dart';
 import 'ai_pool_screen.dart';
+import 'card_screen.dart';
 import 'jazz_screen.dart';
 import 'oneline_screen.dart';
 import 'privacy_screen.dart';
@@ -203,6 +206,9 @@ class _HomeScreenState extends State<HomeScreen>
                 listenable: JazzPlayer.instance,
                 builder: (context, _) => _buildJazzNowPlaying(),
               ),
+              const SizedBox(height: 14),
+              // 인사 카드 섹션 — 초대장과 별개의 로즈톤 카드 (웹 홈과 동일)
+              _buildCardSection(),
               const SizedBox(height: 18),
               _buildSecurityGlassBanner(),
               const SizedBox(height: 18),
@@ -289,6 +295,140 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// 인사 카드 섹션 — 샘플 카드 썸네일 + 만들기 버튼 (웹 홈 /card 섹션 대응)
+  Widget _buildCardSection() {
+    const samples = [
+      ('연근-960', '감사 인사', '💐',
+          'https://img.thinkthenrun.com/ai/7e712018-458c-4e51-8a49-86848cb9bfd7.jpg'),
+      ('마늘쫑-878', '축하', '🎉',
+          'https://img.thinkthenrun.com/ai/075681b2-0e46-4d5a-8fa4-7baadd0fdd18.jpg'),
+      ('숙주-201', '작별 인사', '💌',
+          'https://img.thinkthenrun.com/ai/b6c74b83-796a-48ac-8403-314e0872b41c.jpg'),
+    ];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF1F2), Color(0xFFFCE7F3)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFFBCFE8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Text(
+                '💌 인사 카드',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF9F1239),
+                ),
+              ),
+              SizedBox(width: 8),
+              Text(
+                '모임 말고 마음을 전할 때',
+                style: TextStyle(fontSize: 11, color: kSubText),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 92,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: samples.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, i) {
+                final s = samples[i];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => launchUrl(
+                    Uri.parse('$siteUrl/c/${Uri.encodeComponent(s.$1)}'),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  child: Container(
+                    width: 84,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x14000000),
+                          blurRadius: 6,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(11),
+                          ),
+                          child: Image.network(
+                            s.$4,
+                            height: 56,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              height: 56,
+                              color: const Color(0xFFFFF1F2),
+                              alignment: Alignment.center,
+                              child: Text(s.$3, style: const TextStyle(fontSize: 22)),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Center(
+                            child: Text(
+                              s.$2,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: kText,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CardScreen()),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFFB7185),
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                '카드 만들기 →',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
