@@ -22,7 +22,7 @@ const label = "block text-sm font-medium mb-1";
 const DEFAULT_GUIDE =
   "소중한 사람들과 따뜻한 시간 나누고 싶어 작은 자리를 준비했습니다.\n맛있는 음식과 즐거운 이야기가 가득한 밤, 가벼운 마음으로 오셔서 함께 즐겨주세요!";
 
-const STEPS = ["모임", "정보입력", "확인"];
+const STEPS = ["모임", "정보", "확인"];
 
 interface Summary {
   title: string;
@@ -625,7 +625,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
               onClick={goNext}
               className="flex-1 rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900"
             >
-              {step === 0 ? "다음: 정보입력" : "다음: 확인"}
+              {step === 0 ? "다음: 정보" : "다음: 확인"}
             </button>
           ) : (
             <button

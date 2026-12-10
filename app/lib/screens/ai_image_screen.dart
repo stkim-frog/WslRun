@@ -251,7 +251,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
             _aiGreetings = list;
             _greetingIndex = 0;
           });
-          // 안내 메시지란 자동 입력 — 정보입력 단계(_step<2)이고 사용자가 직접
+          // 안내 메시지란 자동 입력 — 정보 단계(_step<2)이고 사용자가 직접
           // 수정하지 않았으며 기본 문구/이전 AI값일 때만 덮어씀
           if (_step < 2 &&
               !_descTouched &&
@@ -636,7 +636,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
   }
 
   Widget _buildStepIndicator() {
-    final steps = ['모임', '정보입력', '확인'];
+    final steps = ['모임', '정보', '확인'];
     Widget stepItem(int index) {
       final isActive = index == _step;
       final isDone = index < _step;
@@ -1464,7 +1464,7 @@ class _AiImageScreenState extends State<AiImageScreen> {
                 }
                 setState(() => _step++);
               },
-              child: Text(_step == 0 ? '다음: 정보입력' : 'AI 생성하기'),
+              child: Text(_step == 0 ? '다음: 정보' : 'AI 생성하기'),
             ),
           ),
         ],

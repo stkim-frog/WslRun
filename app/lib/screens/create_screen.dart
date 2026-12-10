@@ -431,7 +431,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   /// 단계 표시기 — AI 탭 마법사와 동일 스타일
   Widget _buildStepIndicator() {
-    final steps = ['모임', '정보입력', '확인'];
+    final steps = ['모임', '정보', '확인'];
     Widget stepItem(int index) {
       final isActive = index == _step;
       final isDone = index < _step;
@@ -1549,7 +1549,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                           style: primaryButtonStyle(),
                           onPressed: _next,
                           child: Text(
-                            _step == 0 ? '다음: 정보입력' : '다음: 확인',
+                            _step == 0 ? '다음: 정보' : '다음: 확인',
                           ),
                         ),
                       ),

@@ -465,7 +465,7 @@ export function AiStudio() {
     <div className="flex flex-col gap-4">
       {/* 단계 표시 — 단계 사이 연결선 */}
       <div className="flex items-center px-1 text-base">
-        {["모임", "정보입력", "확인"].map((label, i) => (
+        {["모임", "정보", "확인"].map((label, i) => (
           <div key={label} className="contents">
             {i > 0 && (
               <div
@@ -889,7 +889,7 @@ export function AiStudio() {
             }}
             className="flex-1 rounded-md bg-yellow-400 py-2.5 text-sm font-bold text-neutral-900 disabled:opacity-50"
           >
-            {step === 0 ? "다음: 정보입력" : "AI 생성하기"}
+            {step === 0 ? "다음: 정보" : "AI 생성하기"}
           </button>
         ) : (
           <button
