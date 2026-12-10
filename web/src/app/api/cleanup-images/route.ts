@@ -5,20 +5,18 @@ import { r2Delete, r2List, R2_PUBLIC_BASE } from "@/lib/r2";
 // 빌드 타임 프리렌더 방지 — 각 핸들러에서 await connection()으로 런타임 전용 표시
 
 // 고아 이미지 정리 — Vercel Cron이 매일 호출 (vercel.json crons)
-// invitation 테이블이 참조하지 않는 R2(wslrun-images) 객체를 삭제.
+// 삭제 대상은 AI 생성 이미지(ai/*.jpg)뿐 — 무료 생성분 중 invitation과
+// 재사용 인덱스 어디에도 참조되지 않는 고아 파일만 정리한다.
+// 사용자 업로드 사진(루트 uuid), bgm/ 음원, share-* 카톡 임시 파일 등
+// 그 외 모든 R2 객체는 삭제하지 않는다.
 // 안전장치: og-default.png 유지, 업로드 후 24시간 이내 파일은 grace period로 유지.
-// share-* 카톡 공유 임시 파일은 참조 여부와 무관하게 24시간 후 삭제.
-// 초대장 만료(event_at 경과)와 무관 — row가 존재하고 참조가 있으면 유지.
-// AI 이미지 풀(유료 포함)은 ai-image-index.json 등록 경로를 참조로 간주해
-// 초대장 삭제 후에도 보존 — 인덱스는 재사용 자산 풀이며, 미보호 시
-// 초대장 전량 삭제 시 유료 이미지까지 소실되고 캐시가 dead URL을 반환한다.
-// Pixabay 추천 풀(pixabay-image-index.json)도 동일하게 보호 —
-// Pixabay 장애 시 폴백용으로 보관된 이미지이므로 삭제하지 않는다.
+// 유료 AI 이미지는 ai-image-index.json 등록 경로가 참조로 보호한다.
+// Pixabay 추천 풀(pixabay-image-index.json)도 ai/ prefix가 아니므로
+// 원래부터 삭제 대상이 아니다.
 
 const KEEP_FILES = new Set(["og-default.png"]);
-// 이미지가 아닌 자산 prefix — BGM 음원(bgm/*.mp3)은 invitation가 참조하지
-// 않으므로 별도 보호 필요. 삭제 시 전체 카탈로그 음원이 소실된다.
-const KEEP_PREFIXES = ["bgm/"];
+// 삭제 허용 prefix — AI 생성 이미지만. 그 외 객체는 스캔해도 건드리지 않는다.
+const DELETE_PREFIXES = ["ai/"];
 const GRACE_MS = 24 * 60 * 60 * 1000;
 // generate-image/route.ts의 USAGE_BUCKET/IMAGE_INDEX_PATH와 동일 값 —
 // route 파일 간 import 대신 상수 중복 (Next.js route export 제약 회피).
@@ -94,7 +92,7 @@ export async function GET(req: NextRequest) {
     const inGrace = now - createdAt < GRACE_MS;
     if (
       KEEP_FILES.has(base) ||
-      KEEP_PREFIXES.some((p) => o.key.startsWith(p)) ||
+      !DELETE_PREFIXES.some((p) => o.key.startsWith(p)) ||
       inGrace ||
       referenced.has(o.key)
     ) {
