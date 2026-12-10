@@ -423,7 +423,12 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
             color: kYellow,
             onRefresh: _loadInvitations,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                16 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
               children: [
                 // 역할 탭 — 초대한/초대받은 초대장 분리
                 Padding(
