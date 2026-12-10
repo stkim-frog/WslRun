@@ -39,6 +39,14 @@ const EXAMPLES = [
   "📚 매월 둘째 주 수요일 저녁 독서모임, 강남 독립서점 8명",
 ];
 
+// AI 생성 이미지 화풍 선택지 — /api/generate-image THEMES 키
+const AI_THEMES = [
+  { key: "warm", label: "따뜻한 일러스트" },
+  { key: "minimal", label: "미니멀 플랫" },
+  { key: "dreamy", label: "감성 수채화" },
+  { key: "festive", label: "화려한 축제" },
+];
+
 export function OnelineClient() {
   const [oneLiner, setOneLiner] = useState("");
   const [loading, setLoading] = useState(false);
@@ -51,6 +59,12 @@ export function OnelineClient() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  // AI 생성 이미지 — 1장 생성 + 다시 생성 (Pixabay 추천과 별도 섹션)
+  const [photoCtx, setPhotoCtx] = useState("");
+  const [draftCategory, setDraftCategory] = useState("");
+  const [aiTheme, setAiTheme] = useState("warm");
+  const [aiGenUrl, setAiGenUrl] = useState<string | null>(null);
+  const [aiGenLoading, setAiGenLoading] = useState(false);
 
   function setField<K extends keyof Draft>(k: K, v: Draft[K]) {
     setDraft((d) => (d ? { ...d, [k]: v } : d));
@@ -77,6 +91,7 @@ export function OnelineClient() {
           place_name?: string | null;
           place_address?: string | null;
           description?: string;
+          category?: string | null;
           photo_context?: string | null;
         };
       };
@@ -94,6 +109,8 @@ export function OnelineClient() {
         description: v.description,
       });
       const ctx = v.photo_context?.trim();
+      setPhotoCtx(ctx ?? "");
+      setDraftCategory(v.category ?? "");
       if (ctx) void loadSuggestions(ctx);
       setMsg("✨ AI가 초안을 작성했습니다 — 내용을 확인·수정 후 만들기를 눌러주세요.");
     } catch {
@@ -148,6 +165,40 @@ export function OnelineClient() {
       setMsg("사진을 가져오지 못했습니다. 다시 시도해주세요.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  // AI 생성 이미지 — /api/generate-image. 생성 URL은 이미 R2 공개 URL이라
+  // 재업로드 없이 ai_image_url로 바로 사용. 다시 생성 시 이전 이미지는 exclude.
+  async function generateAiImage() {
+    if (aiGenLoading) return;
+    setAiGenLoading(true);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/generate-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          theme: aiTheme,
+          phrase: photoCtx || oneLiner.trim() || draft?.title || "",
+          category: draftCategory,
+          imageStyle: "illustration",
+          fresh: aiGenUrl != null,
+          exclude: aiGenUrl ? [aiGenUrl] : [],
+        }),
+      });
+      const d = (await res.json()) as { ok?: boolean; url?: string };
+      if (!res.ok || !d?.ok || !d.url) {
+        setMsg("AI 이미지 생성에 실패했습니다. 다시 시도해주세요.");
+        return;
+      }
+      setAiGenUrl(d.url);
+      setImageUrl(d.url);
+      setImagePreview(d.url);
+    } catch {
+      setMsg("네트워크 오류로 AI 이미지 생성에 실패했습니다.");
+    } finally {
+      setAiGenLoading(false);
     }
   }
 
@@ -348,6 +399,48 @@ export function OnelineClient() {
                 사진 없이 만들 수도 있습니다 — 카톡 공유 시 기본 이미지가 쓰입니다.
               </p>
             )}
+
+            {/* AI 생성 이미지 — 1장 생성, 마음에 들면 유지/다시 생성 */}
+            <div className="mt-2.5 border-t border-yellow-200/70 pt-2.5 dark:border-yellow-900">
+              <p className="mb-1.5 text-[12px] font-bold text-neutral-600 dark:text-neutral-300">
+                🎨 AI 생성 이미지
+              </p>
+              <div className="mb-1.5 flex gap-1">
+                {AI_THEMES.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setAiTheme(t.key)}
+                    className={`rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition ${
+                      aiTheme === t.key
+                        ? "border-yellow-400 bg-yellow-100 text-neutral-900 dark:bg-yellow-900/40 dark:text-yellow-200"
+                        : "border-neutral-200 text-neutral-500 hover:border-yellow-300 dark:border-neutral-700 dark:text-neutral-400"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void generateAiImage()}
+                  disabled={aiGenLoading}
+                  className="rounded-md bg-violet-500 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
+                >
+                  {aiGenLoading
+                    ? "생성 중… (최대 1분)"
+                    : aiGenUrl
+                      ? "🔄 다시 생성"
+                      : "✨ AI 이미지 만들기"}
+                </button>
+                {aiGenUrl && imageUrl === aiGenUrl && (
+                  <span className="text-[11px] font-medium text-violet-600 dark:text-violet-300">
+                    선택됨
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
 
           <button

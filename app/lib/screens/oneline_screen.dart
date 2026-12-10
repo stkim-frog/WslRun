@@ -22,6 +22,13 @@ class OnelineScreen extends StatefulWidget {
 }
 
 // 한 줄 입력 예시 — 카테고리 15종 커버, 탭하면 입력란에 채워짐 (가로 스크롤 칩)
+// AI 생성 이미지 화풍 선택지 — /api/generate-image THEMES 키
+const _aiThemes = [
+  ('warm', '따뜻한 일러스트'),
+  ('minimal', '미니멀 플랫'),
+  ('dreamy', '감성 수채화'),
+  ('festive', '화려한 축제'),
+];
 const _examples = [
   '🎄 다음 주 토요일 저녁 크리스마스 이브 가족 모임, 강남 레스토랑 6명',
   '🍻 금요일 저녁 회사 팀 회식, 홍대 포차 12명',
@@ -60,6 +67,13 @@ class _OnelineScreenState extends State<OnelineScreen> {
   String? _imageUrl; // R2 pub-* URL — 제출 시 p_place_image_url
   bool _uploading = false;
   bool _submitting = false;
+
+  // AI 생성 이미지 — 1장 생성 + 다시 생성 (Pixabay 추천과 별도 섹션)
+  String _photoCtx = '';
+  String _draftCategory = '';
+  String _aiTheme = 'warm';
+  String? _aiGenUrl;
+  bool _aiGenLoading = false;
 
   @override
   void dispose() {
@@ -111,6 +125,10 @@ class _OnelineScreenState extends State<OnelineScreen> {
         _msg = '✨ AI가 초안을 작성했습니다 — 내용을 확인·수정 후 만들기를 눌러주세요.';
       });
       final pc = (v['photo_context'] as String?)?.trim();
+      setState(() {
+        _photoCtx = pc ?? '';
+        _draftCategory = (v['category'] as String?) ?? '';
+      });
       if (pc != null && pc.isNotEmpty) unawaited(_loadSuggestions(pc));
     } catch (_) {
       if (mounted) {
@@ -171,6 +189,50 @@ class _OnelineScreenState extends State<OnelineScreen> {
       if (mounted) _snack('사진을 가져오지 못했습니다.');
     } finally {
       if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  /// AI 생성 이미지 — /api/generate-image. 생성 URL은 이미 R2 공개 URL이라
+  /// 재업로드 없이 p_place_image_url로 바로 사용. 다시 생성 시 이전 이미지는 exclude.
+  Future<void> _generateAiImage() async {
+    if (_aiGenLoading) return;
+    setState(() => _aiGenLoading = true);
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$siteUrl/api/generate-image'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'theme': _aiTheme,
+              'phrase': _photoCtx.isNotEmpty
+                  ? _photoCtx
+                  : (_input.text.trim().isNotEmpty
+                      ? _input.text.trim()
+                      : _title.text.trim()),
+              'category': _draftCategory,
+              'imageStyle': 'illustration',
+              'fresh': _aiGenUrl != null,
+              'exclude': _aiGenUrl != null ? [_aiGenUrl] : <String>[],
+            }),
+          )
+          .timeout(const Duration(seconds: 90));
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      if (!mounted) return;
+      final url = data['url'] as String?;
+      if (data['ok'] == true && url != null && url.isNotEmpty) {
+        setState(() {
+          _aiGenUrl = url;
+          _imageUrl = url;
+        });
+      } else {
+        _snack('AI 이미지 생성에 실패했습니다. 다시 시도해주세요.');
+      }
+    } catch (_) {
+      if (mounted) {
+        _snack('네트워크 오류로 AI 이미지 생성에 실패했습니다.');
+      }
+    } finally {
+      if (mounted) setState(() => _aiGenLoading = false);
     }
   }
 
@@ -502,6 +564,87 @@ class _OnelineScreenState extends State<OnelineScreen> {
                       '사진 없이 만들 수도 있습니다 — 카톡 공유 시 기본 이미지가 쓰입니다.',
                       style: TextStyle(fontSize: 11, color: kSubText),
                     ),
+                  const SizedBox(height: 10),
+                  // AI 생성 이미지 — 1장 생성, 마음에 들면 유지/다시 생성
+                  const Text(
+                    '🎨 AI 생성 이미지',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: kSubText,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    height: 30,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _aiThemes.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 6),
+                      itemBuilder: (context, i) {
+                        final (key, label) = _aiThemes[i];
+                        final sel = _aiTheme == key;
+                        return GestureDetector(
+                          onTap: () => setState(() => _aiTheme = key),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: sel ? const Color(0xFFFDE68A) : kCard,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: sel ? kYellow : kLine,
+                              ),
+                            ),
+                            child: Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                color: sel ? kInk : kSubText,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      FilledButton(
+                        onPressed: _aiGenLoading ? null : _generateAiImage,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF8B5CF6),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(0, 34),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        child: Text(
+                          _aiGenLoading
+                              ? '생성 중… (최대 1분)'
+                              : _aiGenUrl != null
+                                  ? '🔄 다시 생성'
+                                  : '✨ AI 이미지 만들기',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      if (_aiGenUrl != null && _imageUrl == _aiGenUrl)
+                        const Padding(
+                          padding: EdgeInsets.only(left: 8),
+                          child: Text(
+                            '선택됨',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF8B5CF6),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                   if (_imageUrl != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
