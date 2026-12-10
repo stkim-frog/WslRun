@@ -4,7 +4,7 @@ import { SAMPLE_INVITATIONS } from "@/lib/samples";
 import { SampleGallery, type SampleCard } from "./sample-gallery";
 
 // 앱 홈 화면(99.Template 11/12 시안)과 동일한 글래스 카드 구성.
-// AI 히어로 카드 → /ai, 직접 만들기 → /create, 보관함 목록 → /list.
+// 포지셔닝: 한줄초대장(메인 히어로) → 감성/정성초대장(서브 2분할) → 초대장목록(최하단).
 // 배경 그라데이션/부유 애니메이션은 globals.css의 home-* 키프레임 사용.
 export const instant = false;
 
@@ -20,21 +20,21 @@ function LockIcon() {
   );
 }
 
-function SparklesIcon() {
+function SparklesIcon({ color = INK }: { color?: string }) {
   return (
     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
         d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"
-        fill={INK}
+        fill={color}
       />
       <path
         d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"
-        fill={INK}
+        fill={color}
         opacity="0.7"
       />
       <path
         d="M5 15l.7 1.8L7.5 17.5l-1.8.7L5 20l-.7-1.8L2.5 17.5l1.8-.7L5 15z"
-        fill={INK}
+        fill={color}
         opacity="0.7"
       />
     </svg>
@@ -121,13 +121,13 @@ export default async function Home() {
         </span>
       </header>
 
-      {/* AI 히어로 카드 → /ai */}
+      {/* 한줄초대장 히어로 → /oneline — 메인 서비스 */}
       <Link
-        href="/ai"
-        className="home-ai-gradient relative mt-5 block h-[220px] overflow-hidden rounded-[26px] p-6 shadow-[0_10px_22px_rgba(245,124,0,0.3)] transition-transform active:scale-[0.98]"
+        href="/oneline"
+        className="home-ai-gradient relative mt-5 block h-[220px] overflow-hidden rounded-[26px] p-6 shadow-[0_10px_22px_rgba(124,77,255,0.3)] transition-transform active:scale-[0.98]"
         style={{
           backgroundImage:
-            "linear-gradient(120deg, #FEE500 0%, #FFB300 50%, #FF8A50 100%)",
+            "linear-gradient(120deg, #7C4DFF 0%, #536DFE 55%, #40C4FF 100%)",
         }}
       >
         {/* 3D 오브 그래픽 — 우상단 부유 */}
@@ -136,67 +136,70 @@ export default async function Home() {
             className="flex h-[74px] w-[74px] items-center justify-center rounded-full border"
             style={{
               background:
-                "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.85), rgba(255,243,196,0.55) 45%, rgba(255,183,77,0.3))",
+                "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(224,231,255,0.6) 45%, rgba(124,77,255,0.35))",
               borderColor: "rgba(255,255,255,0.75)",
-              boxShadow: "0 0 16px rgba(255,152,0,0.4)",
+              boxShadow: "0 0 16px rgba(255,255,255,0.45)",
             }}
           >
-            <SparklesIcon />
+            <SparklesIcon color="#536DFE" />
           </div>
         </div>
 
         <div className="relative">
           <span
             className="inline-block rounded-xl px-2.5 py-1 text-[11px] font-bold"
-            style={{ background: "rgba(60,30,30,0.1)", color: INK }}
+            style={{ background: "rgba(255,255,255,0.22)", color: "#fff" }}
           >
-            ✨ AI 스마트 추천
+            ✨ AI 원클릭
           </span>
-          <h2
-            className="mt-3 text-[22px] font-extrabold tracking-tight"
-            style={{ color: INK }}
-          >
-            감성초대장
+          <h2 className="mt-3 text-[22px] font-extrabold tracking-tight text-white">
+            한줄초대장
           </h2>
-          <p className="mt-1.5 text-[13.5px] font-medium" style={{ color: "rgba(60,30,30,0.75)" }}>
-            문구와 디자인을 한 번에 추천받아요
+          <p className="mt-1.5 text-[13.5px] font-medium text-white/80">
+            한 줄만 적으면 AI가 초대장을 완성해드려요
           </p>
           <div
             className="mt-4 rounded-2xl border px-3.5 py-2.5 text-[12.5px] font-semibold leading-snug"
             style={{
-              background: "rgba(255,255,255,0.4)",
-              borderColor: "rgba(255,255,255,0.6)",
-              color: INK,
+              background: "rgba(255,255,255,0.18)",
+              borderColor: "rgba(255,255,255,0.4)",
+              color: "#fff",
               whiteSpace: "pre-line",
             }}
           >
-            AI가 그려주는 감성 초대장,{"\n"}우리끼리만 열리는 비밀의 방
+            {"다음 주 토요일 저녁 강남에서\n회사 동료 10명 회식"}
           </div>
         </div>
       </Link>
 
-      {/* 한줄초대장 — 한 줄 입력 → AI가 초대장 작성 */}
-      <Link
-        href="/oneline"
-        className="relative mt-3.5 flex items-center gap-3 overflow-hidden rounded-[22px] p-4 text-white shadow-[0_8px_18px_rgba(124,77,255,0.28)] transition-transform active:scale-[0.98]"
-        style={{
-          backgroundImage:
-            "linear-gradient(120deg, #7C4DFF 0%, #536DFE 55%, #40C4FF 100%)",
-        }}
-      >
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-extrabold">✨ 한줄초대장</p>
-          <p className="mt-0.5 text-[12px] font-medium text-white/80">
-            한 줄만 적으면 AI가 초대장 완성
-          </p>
-        </div>
-        <span className="shrink-0 rounded-full bg-white/20 px-3 py-1.5 text-[11px] font-bold">
-          시작하기 →
-        </span>
-      </Link>
-
-      {/* 하단 2분할 — 직접 만들기 / 보관함 목록 */}
+      {/* 서브 2분할 — 감성초대장 / 정성초대장 */}
       <div className="mt-3.5 flex items-start gap-3.5">
+        <div className="flex flex-1 flex-col">
+        <Link
+          href="/ai"
+          className="relative flex h-[165px] flex-col justify-between overflow-hidden rounded-[26px] p-4 shadow-[0_10px_22px_rgba(245,124,0,0.3)] transition-transform active:scale-[0.98]"
+          style={{
+            backgroundImage:
+              "linear-gradient(135deg, #FEE500 0%, #FFB300 55%, #FF8A50 100%)",
+          }}
+        >
+          <div>
+            <p className="text-lg font-extrabold" style={{ color: INK }}>
+              감성초대장
+            </p>
+            <p
+              className="mt-1 whitespace-pre-line text-[12.5px] font-medium"
+              style={{ color: "rgba(60,30,30,0.7)" }}
+            >
+              AI가 그려주는{"\n"}감성 초대장
+            </p>
+          </div>
+          <div className="pointer-events-none absolute bottom-3 right-3">
+            <SparklesIcon />
+          </div>
+        </Link>
+        </div>
+
         <div className="flex flex-1 flex-col">
         <Link
           href="/create"
@@ -223,33 +226,32 @@ export default async function Home() {
           </span>
         </div>
         </div>
+      </div>
 
-        <div className="flex flex-1 flex-col">
-        <Link
-          href="/list"
-          className="relative flex h-[165px] flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
-          style={{
-            backgroundImage: "linear-gradient(135deg, #D9A21B 0%, #8F5A1D 100%)",
-          }}
-        >
-          <div>
-            <p className="text-lg font-extrabold">초대장목록</p>
-            <p className="mt-1 text-[12.5px] font-medium text-white/70">
-              만든 카드 보기
-            </p>
-            <p className="mt-1 text-[12.5px] font-bold text-yellow-200">
-              공지사항 카톡전송
-            </p>
-          </div>
-          <div className="home-float-alt pointer-events-none absolute bottom-3 right-3">
-            <CardStackIcon />
-          </div>
-        </Link>
-        {/* 누가 참석 하지? — 문구만 표시 (기능 추가 예정) */}
-        <div className="mt-2 rounded-[18px] border border-neutral-200 bg-white px-3.5 py-3 text-[12px] font-extrabold shadow-sm" style={{ color: INK }}>
-          누가 참석 하지?
+      {/* 초대장목록 — 최하단 전체폭 카드 */}
+      <Link
+        href="/list"
+        className="relative mt-3.5 flex h-[120px] items-center gap-4 overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(143,90,29,0.3)] transition-transform active:scale-[0.98]"
+        style={{
+          backgroundImage: "linear-gradient(135deg, #D9A21B 0%, #8F5A1D 100%)",
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-lg font-extrabold">초대장목록</p>
+          <p className="mt-1 text-[12.5px] font-medium text-white/70">
+            만든 카드 보기
+          </p>
+          <p className="mt-1 text-[12.5px] font-bold text-yellow-200">
+            공지사항 카톡전송
+          </p>
         </div>
+        <div className="home-float-alt pointer-events-none shrink-0">
+          <CardStackIcon />
         </div>
+      </Link>
+      {/* 누가 참석 하지? — 문구만 표시 (기능 추가 예정) */}
+      <div className="mt-2 rounded-[18px] border border-neutral-200 bg-white px-3.5 py-3 text-[12px] font-extrabold shadow-sm" style={{ color: INK }}>
+        누가 참석 하지?
       </div>
 
       {/* AI 이미지 풀 → /ai-pool */}

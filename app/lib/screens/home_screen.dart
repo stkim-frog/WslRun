@@ -76,16 +76,15 @@ class _HomeScreenState extends State<HomeScreen>
             children: [
               _buildTopHeader(),
               const SizedBox(height: 18),
-              // AI 히어로 카드 — 탭 시 AI 화면
-              KeyedSubtree(key: _aiCardKey, child: _buildAiHeroCard()),
+              // 한줄초대장 히어로 — 메인 서비스, 탭 시 전용 화면
+              KeyedSubtree(key: _aiCardKey, child: _buildOnelineHeroCard()),
               const SizedBox(height: 14),
-              // 한줄초대장 — 한 줄 입력 → AI가 초대장 작성
-              _buildOnelineCard(),
-              const SizedBox(height: 14),
-              // 하단 2분할 — 직접 만들기 & 보관함 목록
+              // 서브 2분할 — 감성초대장 / 정성초대장
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Expanded(child: _buildAiSubCard()),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       children: [
@@ -128,34 +127,33 @@ class _HomeScreenState extends State<HomeScreen>
                       ],
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        _buildListCard(),
-                        const SizedBox(height: 8),
-                        // 누가 참석 하지? — 문구만 표시 (기능 추가 예정)
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: kLine),
-                          ),
-                          child: const Text(
-                            '누가 참석 하지?',
-                            style: TextStyle(
-                              color: kInk,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
+                ],
+              ),
+              const SizedBox(height: 14),
+              // 초대장목록 — 최하단 전체폭 카드
+              Column(
+                children: [
+                  _buildListCard(),
+                  const SizedBox(height: 8),
+                  // 누가 참석 하지? — 문구만 표시 (기능 추가 예정)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: kLine),
+                    ),
+                    child: const Text(
+                      '누가 참석 하지?',
+                      style: TextStyle(
+                        color: kInk,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
@@ -282,25 +280,89 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  /// 상단 대형 AI 카드 — 그라데이션 순환 + 3D 오브 부유
-  Widget _buildAiHeroCard() {
+  /// 감성초대장 서브 카드 — 탭 시 AI 화면 (메인 히어로는 한줄초대장)
+  Widget _buildAiSubCard() {
+    return AnimatedBuilder(
+      animation: _float,
+      builder: (context, child) {
+        final floatY = math.sin(_float.value * math.pi) * 5;
+        return _PressableGlassCard(
+          height: _cardHeight * 0.75,
+          onTap: () => widget.onOpenMenu?.call(2),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [kYellow, Color(0xFFFFB300), Color(0xFFFF8A50)],
+          ),
+          shadowColor: const Color(0xFFF57C00).withValues(alpha: 0.3),
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '감성초대장',
+                    style: TextStyle(
+                      color: kInk,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'AI가 그려주는\n감성 초대장',
+                    style: TextStyle(
+                      color: Color(0xB33C1E1E),
+                      fontSize: 12.5,
+                      height: 1.4,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              Align(
+                alignment: Alignment.bottomRight,
+                child: Transform.translate(
+                  offset: Offset(0, floatY),
+                  child: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: kInk,
+                    size: 30,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// 한줄초대장 히어로 카드 — 메인 서비스, 탭 시 전용 화면
+  Widget _buildOnelineHeroCard() {
     return AnimatedBuilder(
       animation: Listenable.merge([_gradient, _float]),
       builder: (context, child) {
         final alignShift = _gradient.value * 0.6;
         final floatY = math.sin(_float.value * math.pi) * 6;
         return _PressableGlassCard(
-          onTap: () => widget.onOpenMenu?.call(2),
+          height: _cardHeight,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const OnelineScreen()),
+          ),
           gradient: LinearGradient(
             begin: Alignment(-1.0 + alignShift, -1.0),
             end: Alignment(1.0, 1.0 - alignShift),
             colors: const [
-              kYellow,
-              Color(0xFFFFB300),
-              Color(0xFFFF8A50),
+              Color(0xFF7C4DFF),
+              Color(0xFF536DFE),
+              Color(0xFF40C4FF),
             ],
           ),
-          shadowColor: const Color(0xFFF57C00).withValues(alpha: 0.3),
+          shadowColor: const Color(0xFF7C4DFF).withValues(alpha: 0.3),
           padding: const EdgeInsets.all(22),
           child: Stack(
             clipBehavior: Clip.none,
@@ -319,16 +381,13 @@ class _HomeScreenState extends State<HomeScreen>
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: kInk.withValues(alpha: 0.1),
+                      color: Colors.white.withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: kInk.withValues(alpha: 0.18),
-                      ),
                     ),
                     child: const Text(
-                      '✨ AI 스마트 추천',
+                      '✨ AI 원클릭',
                       style: TextStyle(
-                        color: kInk,
+                        color: Colors.white,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
@@ -336,9 +395,9 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    '감성초대장',
+                    '한줄초대장',
                     style: TextStyle(
-                      color: kInk,
+                      color: Colors.white,
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
@@ -346,9 +405,9 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '문구와 디자인을 한 번에 추천받아요',
+                    '한 줄만 적으면 AI가 초대장을 완성해드려요',
                     style: TextStyle(
-                      color: kInk.withValues(alpha: 0.75),
+                      color: Colors.white.withValues(alpha: 0.8),
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
                     ),
@@ -361,16 +420,16 @@ class _HomeScreenState extends State<HomeScreen>
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.4),
+                      color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.6),
+                        color: Colors.white.withValues(alpha: 0.4),
                       ),
                     ),
                     child: const Text(
-                      'AI가 그려주는 감성 초대장,\n우리끼리만 열리는 비밀의 방',
+                      '다음 주 토요일 저녁 강남에서\n회사 동료 10명 회식',
                       style: TextStyle(
-                        color: kInk,
+                        color: Colors.white,
                         fontSize: 12.5,
                         height: 1.4,
                         fontWeight: FontWeight.w600,
@@ -383,77 +442,6 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         );
       },
-    );
-  }
-
-  /// 한줄초대장 카드 — 탭 시 /oneline 전용 화면
-  Widget _buildOnelineCard() {
-    return GestureDetector(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const OnelineScreen()),
-      ),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF7C4DFF), Color(0xFF536DFE), Color(0xFF40C4FF)],
-          ),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF7C4DFF).withValues(alpha: 0.28),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '✨ 한줄초대장',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    '한 줄만 적으면 AI가 초대장 완성',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white24,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Text(
-                '시작하기 →',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -514,14 +502,14 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  /// 하단 우측: 보관함 목록 카드
+  /// 초대장목록 카드 — 최하단 전체폭
   Widget _buildListCard() {
     return AnimatedBuilder(
       animation: _float,
       builder: (context, child) {
         final tiltAngle = math.sin(_float.value * math.pi) * 0.06;
         return _PressableGlassCard(
-          height: _cardHeight * 0.75,
+          height: 110,
           onTap: () => widget.onOpenMenu?.call(3),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
@@ -529,48 +517,46 @@ class _HomeScreenState extends State<HomeScreen>
             colors: [Color(0xFFD9A21B), Color(0xFF8F5A1D)],
           ),
           shadowColor: const Color(0xFF8F5A1D).withValues(alpha: 0.3),
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Row(
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '초대장목록',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '초대장목록',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '만든 카드 보기',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
+                    SizedBox(height: 4),
+                    Text(
+                      '만든 카드 보기',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '공지사항 카톡전송',
-                    style: TextStyle(
-                      color: Color(0xFFFDE68A),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                    SizedBox(height: 4),
+                    Text(
+                      '공지사항 카톡전송',
+                      style: TextStyle(
+                        color: Color(0xFFFDE68A),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              Align(
-                alignment: Alignment.bottomRight,
-                child: Transform.rotate(
-                  angle: tiltAngle,
-                  child: _build3dCardStackGraphic(),
+                  ],
                 ),
+              ),
+              Transform.rotate(
+                angle: tiltAngle,
+                child: _build3dCardStackGraphic(),
               ),
             ],
           ),
