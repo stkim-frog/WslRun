@@ -105,6 +105,7 @@ class CategoryPicker extends StatelessWidget {
               ),
             ],
           ),
+          ),
         ),
       ),
     );
