@@ -41,6 +41,16 @@ const kSampleInvitations = <SampleRef>[
   SampleRef('🏖️ 당일치기', '부지깽이-573', 'ai'),
   SampleRef('📚 독서모임', '고구마-893', 'photo'),
   SampleRef('📚 독서모임', '죽순-568', 'ai'),
+  SampleRef('💍 결혼식/청첩장', '생강-454', 'photo'),
+  SampleRef('💍 결혼식/청첩장', '쪽파-541', 'ai'),
+  SampleRef('👶 돌잔치/회혼잔치', '호박-059', 'photo'),
+  SampleRef('👶 돌잔치/회혼잔치', '더덕-932', 'ai'),
+  SampleRef('🎓 입학/졸업식', '양파-267', 'photo'),
+  SampleRef('🎓 입학/졸업식', '밤-700', 'ai'),
+  SampleRef('🎊 개업/기념식', '피망-076', 'photo'),
+  SampleRef('🎊 개업/기념식', '대파-972', 'ai'),
+  SampleRef('💐 기념일 파티', '양파-570', 'photo'),
+  SampleRef('💐 기념일 파티', '고추-612', 'ai'),
   // AI 실사사진 (seed-ai-photo-samples, imageStyle:"photo")
   SampleRef('🎄 크리스마스', '새송이버섯-172', 'ai-photo'),
   SampleRef('🍻 팀 회식', '당근-773', 'ai-photo'),
@@ -57,6 +67,11 @@ const kSampleInvitations = <SampleRef>[
   SampleRef('🎨 전시회/공연', '양상추-161', 'ai-photo'),
   SampleRef('🏖️ 당일치기', '양송이버섯-672', 'ai-photo'),
   SampleRef('📚 독서모임', '양상추-800', 'ai-photo'),
+  SampleRef('💍 결혼식/청첩장', '피망-757', 'ai-photo'),
+  SampleRef('👶 돌잔치/회혼잔치', '새송이버섯-988', 'ai-photo'),
+  SampleRef('🎓 입학/졸업식', '양상추-202', 'ai-photo'),
+  SampleRef('🎊 개업/기념식', '뚝갓-631', 'ai-photo'),
+  SampleRef('💐 기념일 파티', '죽순-385', 'ai-photo'),
 ];
 
 /// 카테고리별 샘플 그룹 — 칩 필터용 (web samplesByCategory 대응)

@@ -39,6 +39,16 @@ export const SAMPLE_INVITATIONS: SampleRef[] = [
   { category: "🏖️ 당일치기", slug: "부지깽이-573", kind: "ai" },
   { category: "📚 독서모임", slug: "고구마-893", kind: "photo" },
   { category: "📚 독서모임", slug: "죽순-568", kind: "ai" },
+  { category: "💍 결혼식/청첩장", slug: "생강-454", kind: "photo" },
+  { category: "💍 결혼식/청첩장", slug: "쪽파-541", kind: "ai" },
+  { category: "👶 돌잔치/회혼잔치", slug: "호박-059", kind: "photo" },
+  { category: "👶 돌잔치/회혼잔치", slug: "더덕-932", kind: "ai" },
+  { category: "🎓 입학/졸업식", slug: "양파-267", kind: "photo" },
+  { category: "🎓 입학/졸업식", slug: "밤-700", kind: "ai" },
+  { category: "🎊 개업/기념식", slug: "피망-076", kind: "photo" },
+  { category: "🎊 개업/기념식", slug: "대파-972", kind: "ai" },
+  { category: "💐 기념일 파티", slug: "양파-570", kind: "photo" },
+  { category: "💐 기념일 파티", slug: "고추-612", kind: "ai" },
   // AI 실사사진 (seed-ai-photo-samples, imageStyle:"photo")
   { category: "🎄 크리스마스", slug: "새송이버섯-172", kind: "ai-photo" },
   { category: "🍻 팀 회식", slug: "당근-773", kind: "ai-photo" },
@@ -55,6 +65,11 @@ export const SAMPLE_INVITATIONS: SampleRef[] = [
   { category: "🎨 전시회/공연", slug: "양상추-161", kind: "ai-photo" },
   { category: "🏖️ 당일치기", slug: "양송이버섯-672", kind: "ai-photo" },
   { category: "📚 독서모임", slug: "양상추-800", kind: "ai-photo" },
+  { category: "💍 결혼식/청첩장", slug: "피망-757", kind: "ai-photo" },
+  { category: "👶 돌잔치/회혼잔치", slug: "새송이버섯-988", kind: "ai-photo" },
+  { category: "🎓 입학/졸업식", slug: "양상추-202", kind: "ai-photo" },
+  { category: "🎊 개업/기념식", slug: "뚝갓-631", kind: "ai-photo" },
+  { category: "💐 기념일 파티", slug: "죽순-385", kind: "ai-photo" },
 ];
 
 // 카테고리별 샘플 조회 — 홈 갤러리 칩 필터용
