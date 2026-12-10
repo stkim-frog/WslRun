@@ -70,6 +70,7 @@ export function OnelineClient() {
   const [aiTheme, setAiTheme] = useState("warm");
   const [aiGenUrl, setAiGenUrl] = useState<string | null>(null);
   const [aiGenLoading, setAiGenLoading] = useState(false);
+  const [showExamples, setShowExamples] = useState(false);
   // AI 이미지는 초안 최초 생성 시 1회만 자동 생성
   const aiAutoGenRef = useRef(false);
 
@@ -275,21 +276,14 @@ export function OnelineClient() {
         )}
       </div>
 
-      {/* 예시 칩 — 탭하면 입력란에 채워짐 (세로 나열, 페이지 스크롤). 카테고리 월별 순서 정렬 */}
-      <div className="flex flex-col gap-1.5">
-        {[...EXAMPLES]
-          .sort((a, b) => exampleRank(a, month) - exampleRank(b, month))
-          .map((ex) => (
-          <button
-            key={ex}
-            type="button"
-            onClick={() => setOneLiner(ex)}
-            className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-left text-[11px] font-medium text-neutral-600 transition hover:border-yellow-400 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
-          >
-            {ex}
-          </button>
-        ))}
-      </div>
+      {/* 예시 보기 버튼 — 탭하면 팝업으로 예시 목록 (카테고리 월별 순서 정렬) */}
+      <button
+        type="button"
+        onClick={() => setShowExamples(true)}
+        className="self-start rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-bold text-neutral-600 transition hover:border-yellow-400 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+      >
+        💡 예시 {EXAMPLES.length}개 보기
+      </button>
 
       {/* AI 초안 — 수정 가능 */}
       {draft && (
@@ -502,6 +496,49 @@ export function OnelineClient() {
             </p>
           )}
         </form>
+      )}
+
+      {/* 예시 팝업 — 탭하면 입력란에 채워지고 닫힘 */}
+      {showExamples && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
+          onClick={() => setShowExamples(false)}
+        >
+          <div
+            className="flex max-h-[70dvh] w-full max-w-md flex-col rounded-t-2xl bg-white p-4 sm:rounded-2xl dark:bg-neutral-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                💡 한 줄 예시
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowExamples(false)}
+                className="rounded-md px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              >
+                닫기
+              </button>
+            </div>
+            <div className="flex flex-col gap-1.5 overflow-y-auto">
+              {[...EXAMPLES]
+                .sort((a, b) => exampleRank(a, month) - exampleRank(b, month))
+                .map((ex) => (
+                  <button
+                    key={ex}
+                    type="button"
+                    onClick={() => {
+                      setOneLiner(ex);
+                      setShowExamples(false);
+                    }}
+                    className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-left text-[11px] font-medium text-neutral-600 transition hover:border-yellow-400 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                  >
+                    {ex}
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

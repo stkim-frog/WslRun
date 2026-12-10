@@ -266,6 +266,87 @@ class _OnelineScreenState extends State<OnelineScreen> {
     ).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  // 예시 목록 바텀시트 — 탭하면 입력란에 채워지고 닫힘
+  void _showExamples() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: kCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        final examples = orderedExamples(_examples);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        '💡 한 줄 예시',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('닫기', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: examples.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    itemBuilder: (_, i) {
+                      final ex = examples[i];
+                      return InkWell(
+                        onTap: () {
+                          setState(() => _input.text = ex);
+                          Navigator.pop(ctx);
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: kBg,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: kLine),
+                          ),
+                          child: Text(
+                            ex,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: kSubText,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _pickDateTime() async {
     final now = DateTime.now();
     final date = await showDatePicker(
@@ -441,44 +522,26 @@ class _OnelineScreenState extends State<OnelineScreen> {
               ),
             ),
           const SizedBox(height: 10),
-          // 예시 칩 — 탭하면 입력란에 채워짐 (세로 나열, 페이지 스크롤)
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: kCard,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: kLine),
-            ),
-            child: Column(
-              children: [
-                for (final ex in orderedExamples(_examples))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: GestureDetector(
-                      onTap: () => setState(() => _input.text = ex),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: kBg,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: kLine),
-                        ),
-                        child: Text(
-                          ex,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: kSubText,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+          // 예시 보기 버튼 — 탭하면 바텀시트로 예시 목록 (카테고리 월별 순서 정렬)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: _showExamples,
+              icon: const Text('💡', style: TextStyle(fontSize: 13)),
+              label: Text(
+                '예시 ${_examples.length}개 보기',
+                style: const TextStyle(fontSize: 12),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kText,
+                side: const BorderSide(color: kLine),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
             ),
           ),
           if (_hasDraft) ...[
