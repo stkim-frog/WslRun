@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createInvitation } from "../actions";
 import { RespKeyField } from "../create/resp-key-field";
 
@@ -65,6 +65,8 @@ export function OnelineClient() {
   const [aiTheme, setAiTheme] = useState("warm");
   const [aiGenUrl, setAiGenUrl] = useState<string | null>(null);
   const [aiGenLoading, setAiGenLoading] = useState(false);
+  // AI 이미지는 초안 최초 생성 시 1회만 자동 생성
+  const aiAutoGenRef = useRef(false);
 
   function setField<K extends keyof Draft>(k: K, v: Draft[K]) {
     setDraft((d) => (d ? { ...d, [k]: v } : d));
@@ -112,6 +114,14 @@ export function OnelineClient() {
       setPhotoCtx(ctx ?? "");
       setDraftCategory(v.category ?? "");
       if (ctx) void loadSuggestions(ctx);
+      // AI 생성 이미지는 최초 1회만 자동 생성 — 이후는 버튼으로 수동 생성
+      if (!aiAutoGenRef.current) {
+        aiAutoGenRef.current = true;
+        void generateAiImage({
+          phrase: ctx || text,
+          category: v.category ?? "",
+        });
+      }
       setMsg("✨ AI가 초안을 작성했습니다 — 내용을 확인·수정 후 만들기를 눌러주세요.");
     } catch {
       setMsg("네트워크 오류로 AI 작성에 실패했습니다.");
@@ -170,7 +180,8 @@ export function OnelineClient() {
 
   // AI 생성 이미지 — /api/generate-image. 생성 URL은 이미 R2 공개 URL이라
   // 재업로드 없이 ai_image_url로 바로 사용. 다시 생성 시 이전 이미지는 exclude.
-  async function generateAiImage() {
+  // 자동 선택하지 않고 섹션 하단에 표시 — 탭해야 선택됨.
+  async function generateAiImage(opts?: { phrase?: string; category?: string }) {
     if (aiGenLoading) return;
     setAiGenLoading(true);
     setMsg(null);
@@ -180,8 +191,10 @@ export function OnelineClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           theme: aiTheme,
-          phrase: photoCtx || oneLiner.trim() || draft?.title || "",
-          category: draftCategory,
+          phrase:
+            opts?.phrase ??
+            (photoCtx || oneLiner.trim() || draft?.title || ""),
+          category: opts?.category ?? draftCategory,
           imageStyle: "illustration",
           fresh: aiGenUrl != null,
           exclude: aiGenUrl ? [aiGenUrl] : [],
@@ -193,13 +206,17 @@ export function OnelineClient() {
         return;
       }
       setAiGenUrl(d.url);
-      setImageUrl(d.url);
-      setImagePreview(d.url);
     } catch {
       setMsg("네트워크 오류로 AI 이미지 생성에 실패했습니다.");
     } finally {
       setAiGenLoading(false);
     }
+  }
+
+  function selectAiImage() {
+    if (!aiGenUrl) return;
+    setImageUrl(aiGenUrl);
+    setImagePreview(aiGenUrl);
   }
 
   function valid(): boolean {
@@ -253,14 +270,14 @@ export function OnelineClient() {
         )}
       </div>
 
-      {/* 예시 칩 — 탭하면 입력란에 채워짐 (가로 스크롤) */}
-      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      {/* 예시 칩 — 탭하면 입력란에 채워짐 (세로 스크롤) */}
+      <div className="flex max-h-44 flex-col gap-1.5 overflow-y-auto rounded-lg border border-neutral-200 p-2 dark:border-neutral-800">
         {EXAMPLES.map((ex) => (
           <button
             key={ex}
             type="button"
             onClick={() => setOneLiner(ex)}
-            className="shrink-0 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-600 transition hover:border-yellow-400 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+            className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-left text-[11px] font-medium text-neutral-600 transition hover:border-yellow-400 hover:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
           >
             {ex}
           </button>
@@ -440,6 +457,28 @@ export function OnelineClient() {
                   </span>
                 )}
               </div>
+              {/* 생성된 AI 이미지 — 자동 선택되지 않고 하단에 표시, 탭하면 선택 */}
+              {aiGenUrl && (
+                <button
+                  type="button"
+                  onClick={selectAiImage}
+                  className={`mt-2 block w-full overflow-hidden rounded-md border-2 transition ${
+                    imageUrl === aiGenUrl
+                      ? "border-violet-500"
+                      : "border-transparent hover:border-violet-300"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={aiGenUrl}
+                    alt="AI 생성 이미지"
+                    className="h-32 w-full object-cover"
+                  />
+                  <span className="block bg-violet-50 px-2 py-1 text-center text-[10.5px] font-bold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+                    {imageUrl === aiGenUrl ? "✓ 선택됨 — 탭하면 유지" : "탭해서 초대장 사진으로 선택"}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 

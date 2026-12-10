@@ -74,6 +74,8 @@ class _OnelineScreenState extends State<OnelineScreen> {
   String _aiTheme = 'warm';
   String? _aiGenUrl;
   bool _aiGenLoading = false;
+  // AI 이미지는 초안 최초 생성 시 1회만 자동 생성
+  bool _aiAutoDone = false;
 
   @override
   void dispose() {
@@ -125,11 +127,22 @@ class _OnelineScreenState extends State<OnelineScreen> {
         _msg = '✨ AI가 초안을 작성했습니다 — 내용을 확인·수정 후 만들기를 눌러주세요.';
       });
       final pc = (v['photo_context'] as String?)?.trim();
+      final cat = (v['category'] as String?) ?? '';
       setState(() {
         _photoCtx = pc ?? '';
-        _draftCategory = (v['category'] as String?) ?? '';
+        _draftCategory = cat;
       });
       if (pc != null && pc.isNotEmpty) unawaited(_loadSuggestions(pc));
+      // AI 생성 이미지는 최초 1회만 자동 생성 — 이후는 버튼으로 수동 생성
+      if (!_aiAutoDone) {
+        _aiAutoDone = true;
+        unawaited(
+          _generateAiImage(
+            phrase: (pc != null && pc.isNotEmpty) ? pc : text,
+            category: cat,
+          ),
+        );
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _msg = '네트워크 오류로 AI 작성에 실패했습니다.');
@@ -194,22 +207,26 @@ class _OnelineScreenState extends State<OnelineScreen> {
 
   /// AI 생성 이미지 — /api/generate-image. 생성 URL은 이미 R2 공개 URL이라
   /// 재업로드 없이 p_place_image_url로 바로 사용. 다시 생성 시 이전 이미지는 exclude.
-  Future<void> _generateAiImage() async {
+  /// 자동 선택하지 않고 섹션 하단에 표시 — 탭해야 선택됨.
+  Future<void> _generateAiImage({String? phrase, String? category}) async {
     if (_aiGenLoading) return;
     setState(() => _aiGenLoading = true);
     try {
+      final ph =
+          phrase ??
+          (_photoCtx.isNotEmpty
+              ? _photoCtx
+              : (_input.text.trim().isNotEmpty
+                  ? _input.text.trim()
+                  : _title.text.trim()));
       final res = await http
           .post(
             Uri.parse('$siteUrl/api/generate-image'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
               'theme': _aiTheme,
-              'phrase': _photoCtx.isNotEmpty
-                  ? _photoCtx
-                  : (_input.text.trim().isNotEmpty
-                      ? _input.text.trim()
-                      : _title.text.trim()),
-              'category': _draftCategory,
+              'phrase': ph,
+              'category': category ?? _draftCategory,
               'imageStyle': 'illustration',
               'fresh': _aiGenUrl != null,
               'exclude': _aiGenUrl != null ? [_aiGenUrl] : <String>[],
@@ -220,10 +237,7 @@ class _OnelineScreenState extends State<OnelineScreen> {
       if (!mounted) return;
       final url = data['url'] as String?;
       if (data['ok'] == true && url != null && url.isNotEmpty) {
-        setState(() {
-          _aiGenUrl = url;
-          _imageUrl = url;
-        });
+        setState(() => _aiGenUrl = url);
       } else {
         _snack('AI 이미지 생성에 실패했습니다. 다시 시도해주세요.');
       }
@@ -234,6 +248,13 @@ class _OnelineScreenState extends State<OnelineScreen> {
     } finally {
       if (mounted) setState(() => _aiGenLoading = false);
     }
+  }
+
+  /// 생성된 AI 이미지를 초대장 사진으로 선택
+  void _selectAiImage() {
+    final url = _aiGenUrl;
+    if (url == null) return;
+    setState(() => _imageUrl = url);
   }
 
   void _snack(String msg) {
@@ -419,25 +440,31 @@ class _OnelineScreenState extends State<OnelineScreen> {
               ),
             ),
           const SizedBox(height: 10),
-          // 예시 칩 — 탭하면 입력란에 채워짐 (가로 스크롤)
-          SizedBox(
-            height: 34,
+          // 예시 칩 — 탭하면 입력란에 채워짐 (세로 스크롤)
+          Container(
+            height: 180,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: kCard,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: kLine),
+            ),
             child: ListView.separated(
-              scrollDirection: Axis.horizontal,
               itemCount: _examples.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              separatorBuilder: (_, _) => const SizedBox(height: 6),
               itemBuilder: (context, i) {
                 final ex = _examples[i];
                 return GestureDetector(
                   onTap: () => setState(() => _input.text = ex),
                   child: Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 7,
+                      vertical: 9,
                     ),
                     decoration: BoxDecoration(
-                      color: kCard,
-                      borderRadius: BorderRadius.circular(20),
+                      color: kBg,
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: kLine),
                     ),
                     child: Text(
@@ -645,6 +672,76 @@ class _OnelineScreenState extends State<OnelineScreen> {
                         ),
                     ],
                   ),
+                  // 생성된 AI 이미지 — 자동 선택되지 않고 하단에 표시, 탭하면 선택
+                  if (_aiGenUrl != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: GestureDetector(
+                        onTap: _selectAiImage,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: _imageUrl == _aiGenUrl
+                                  ? const Color(0xFF8B5CF6)
+                                  : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: Image.network(
+                                  _aiGenUrl!,
+                                  height: 140,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  loadingBuilder: (_, child, progress) =>
+                                      progress == null
+                                          ? child
+                                          : const SizedBox(
+                                              height: 140,
+                                              child: Center(
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                ),
+                                              ),
+                                            ),
+                                  errorBuilder: (_, _, _) => Container(
+                                    height: 140,
+                                    color: kLine,
+                                    child: const Icon(
+                                      Icons.broken_image_outlined,
+                                      color: kSubText,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 5,
+                                ),
+                                color: const Color(0xFFF5F3FF),
+                                child: Text(
+                                  _imageUrl == _aiGenUrl
+                                      ? '✓ 선택됨'
+                                      : '탭해서 초대장 사진으로 선택',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF8B5CF6),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   if (_imageUrl != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
