@@ -530,15 +530,15 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
             <input id="place_name" name="place_name" className={input} placeholder="강남역 근처 OO" />
           </div>
           <div>
-            <label className={label} htmlFor="place_url">홈페이지 링크</label>
-            <input id="place_url" name="place_url" type="url" className={input} placeholder="https://example.com" />
-          </div>
-          <div>
             <label className={label} htmlFor="place_address">주소</label>
             <input id="place_address" name="place_address" className={input} placeholder="서울 강남구 ..." />
             <p className="mt-1 text-xs text-neutral-500">
               입력한 주소는 카카오지도와 자동링크 됩니다
             </p>
+          </div>
+          <div>
+            <label className={label} htmlFor="place_url">홈페이지 링크</label>
+            <input id="place_url" name="place_url" type="url" className={input} placeholder="https://example.com" />
           </div>
           <div>
             <label className={label} htmlFor="bgm">배경음악 (선택)</label>

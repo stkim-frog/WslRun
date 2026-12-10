@@ -172,6 +172,8 @@ function greetingList(category: string, phrase: string): string[] {
 
 const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900";
+// 정성초대장(create-wizard)과 동일한 필드 라벨 스타일 — 입력 패턴 통일
+const label = "mb-1 block text-sm font-medium";
 
 interface GalleryItem {
   name: string;
@@ -606,53 +608,81 @@ export function AiStudio() {
       {step === 1 && (
         <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
           <div className="flex flex-col gap-2">
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="모임 이름 *"
-              maxLength={60}
-              className={input}
-            />
-            <input
-              type="datetime-local"
-              value={eventAt}
-              onChange={(e) => setEventAt(e.target.value)}
-              className={input}
-              aria-label="일시"
-            />
-            <input
-              value={capacity}
-              onChange={(e) => setCapacity(e.target.value)}
-              placeholder="정원 * (예: 5)"
-              inputMode="numeric"
-              className={input}
-            />
-            <input
-              value={placeName}
-              onChange={(e) => setPlaceName(e.target.value)}
-              placeholder="장소"
-              className={input}
-            />
-            <input
-              value={placeAddress}
-              onChange={(e) => setPlaceAddress(e.target.value)}
-              placeholder="주소 (카카오지도 자동링크)"
-              className={input}
-            />
-            <input
-              value={placeUrl}
-              onChange={(e) => setPlaceUrl(e.target.value)}
-              placeholder="홈페이지 링크 (선택)"
-              className={input}
-            />
-            <BgmSelect
-              value={bgm}
-              onChange={(v) => {
-                bgmAuto.current = false;
-                setBgm(v);
-              }}
-              className={input}
-            />
+            <div>
+              <label className={label}>모임 이름 *</label>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="토요일 저녁 BBQ"
+                maxLength={60}
+                className={input}
+              />
+            </div>
+            <div>
+              <label className={label}>일시 *</label>
+              <input
+                type="datetime-local"
+                value={eventAt}
+                onChange={(e) => setEventAt(e.target.value)}
+                className={input}
+                aria-label="일시"
+              />
+            </div>
+            <div>
+              <label className={label}>정원 *</label>
+              <input
+                value={capacity}
+                onChange={(e) => setCapacity(e.target.value)}
+                placeholder="20"
+                inputMode="numeric"
+                className={input}
+              />
+            </div>
+            <div>
+              <label className={label}>장소</label>
+              <input
+                value={placeName}
+                onChange={(e) => setPlaceName(e.target.value)}
+                placeholder="강남역 근처 OO"
+                className={input}
+              />
+            </div>
+            <div>
+              <label className={label}>주소</label>
+              <input
+                value={placeAddress}
+                onChange={(e) => setPlaceAddress(e.target.value)}
+                placeholder="서울 강남구 ..."
+                className={input}
+              />
+              <p className="mt-1 text-xs text-neutral-500">
+                입력한 주소는 카카오지도와 자동링크 됩니다
+              </p>
+            </div>
+            <div>
+              <label className={label}>홈페이지 링크</label>
+              <input
+                value={placeUrl}
+                onChange={(e) => setPlaceUrl(e.target.value)}
+                type="url"
+                placeholder="https://example.com"
+                className={input}
+              />
+            </div>
+            <div>
+              <label className={label}>배경음악 (선택)</label>
+              <BgmSelect
+                value={bgm}
+                onChange={(v) => {
+                  bgmAuto.current = false;
+                  setBgm(v);
+                }}
+                className={input}
+              />
+              <p className="mt-1 text-xs text-neutral-500">
+                초대장 페이지에서 방문자가 재생할 수 있는 음악입니다. 듣기로 미리 들어볼 수 있습니다.
+              </p>
+            </div>
           </div>
 
           {/* 💬 안내 메시지 — 만들기 탭과 동일 구성: 키워드 + AI 추천 인사말 + 입력란 */}
