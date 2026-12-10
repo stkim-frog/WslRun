@@ -404,10 +404,10 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
 
         {/* Step0 — 모임 카테고리 (AI 인사말 추천 기준) + 사진 업로드 */}
         <div className={step === 0 ? "flex flex-col gap-3" : "hidden"}>
-          {/* AI 원클릭 작성 — 한 줄 설명 → 폼 프리필 */}
+          {/* AI 입력 보조 — 한 줄 설명 → 폼 프리필 (정성초대장의 AI는 '채우기' 역할) */}
           <div className="rounded-lg border border-yellow-200 bg-yellow-50/60 p-3.5 dark:border-yellow-900 dark:bg-yellow-950/30">
             <p className="mb-1 text-sm font-bold text-neutral-700 dark:text-neutral-300">
-              ✨ 한 줄로 만들기
+              ✨ AI로 빠르게 채우기
             </p>
             <p className="mb-2 text-[11px] text-neutral-400">
               모임을 한 줄로 적으면 AI가 제목·일시·장소·인사말을 채워드립니다
@@ -432,7 +432,7 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
                 disabled={composeLoading || !oneLiner.trim()}
                 className="shrink-0 rounded-md bg-yellow-400 px-3 py-2 text-xs font-bold text-neutral-900 disabled:opacity-50"
               >
-                {composeLoading ? "작성 중…" : "AI 작성"}
+                {composeLoading ? "채우는 중…" : "AI 채우기"}
               </button>
             </div>
             {composeMsg && (

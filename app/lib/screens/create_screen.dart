@@ -993,7 +993,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          '✨ 한 줄로 만들기',
+                          '✨ AI로 빠르게 채우기',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -1028,7 +1028,7 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                                 minimumSize: const Size(64, 48),
                               ),
                               child: Text(
-                                _composeLoading ? '작성 중…' : 'AI 작성',
+                                _composeLoading ? '채우는 중…' : 'AI 채우기',
                                 style: const TextStyle(fontSize: 12),
                               ),
                             ),
