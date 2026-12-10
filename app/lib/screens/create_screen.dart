@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,10 +77,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   String? _pixabayImageUrl;
   // 사진 공개 범위 설명 말풍선 표시 여부
   bool _showPrivacyInfo = false;
-  // AI 원클릭 작성 — 한 줄 설명 → 초대장 폼 프리필
-  final _composeInput = TextEditingController();
-  bool _composeLoading = false;
-  String? _composeMsg;
   // 배경음악 — null이면 없음 (bgm.dart 카탈로그의 트랙 id)
   // _bgmAuto: 카테고리+키워드 자동 추천 활성 — 사용자가 직접 선택하면 해제
   String? _bgm;
@@ -128,57 +123,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
 
   bool _submitting = false;
   String? _message;
-
-  /// AI 원클릭 작성 — 한 줄 입력을 /api/ai-compose로 구조화 → 정보입력 폼 프리필
-  Future<void> _runCompose() async {
-    final text = _composeInput.text.trim();
-    if (text.isEmpty || _composeLoading) return;
-    setState(() {
-      _composeLoading = true;
-      _composeMsg = null;
-    });
-    try {
-      final res = await http
-          .post(
-            Uri.parse('$siteUrl/api/ai-compose'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'text': text, 'kind': 'invitation'}),
-          )
-          .timeout(const Duration(seconds: 60));
-      final data = jsonDecode(res.body) as Map<String, dynamic>;
-      final v = data['data'] as Map<String, dynamic>?;
-      final desc = v?['description'] as String?;
-      if (data['ok'] != true || v == null || desc == null) {
-        setState(() => _composeMsg = 'AI 작성에 실패했습니다. 다시 시도해주세요.');
-        return;
-      }
-      setState(() {
-        final cat = v['category'] as String?;
-        if (cat != null && _categories.contains(cat)) _category = cat;
-        final pc = v['photo_context'] as String?;
-        if (pc != null && pc.isNotEmpty) _photoContext.text = pc;
-        // AI가 채운 인사말은 사용자 수정으로 간주 — 자동 덮어쓰기 차단
-        _descTouched = true;
-        _description.text = desc;
-        _title.text = (v['title'] as String?) ?? '';
-        final cap = v['capacity'];
-        _capacity.text = cap == null ? '' : '$cap';
-        _placeName.text = (v['place_name'] as String?) ?? '';
-        _placeAddress.text = (v['place_address'] as String?) ?? '';
-        final ev = v['event_at'] as String?;
-        _eventAt = ev == null ? null : DateTime.tryParse(ev);
-        _dateError = false;
-        _composeMsg = '✨ AI가 내용을 채웠습니다 — 잘못된 부분은 수정해주세요.';
-      });
-      _loadSuggestions(); // photo context 변경 → 추천 갱신
-    } catch (_) {
-      if (mounted) {
-        setState(() => _composeMsg = '네트워크 오류로 AI 작성에 실패했습니다.');
-      }
-    } finally {
-      if (mounted) setState(() => _composeLoading = false);
-    }
-  }
 
   /// 첨부된 이미지 유무 — 업로드 사진/AI 갤러리/Pixabay 추천 중 하나
   bool get _hasImage =>
@@ -245,7 +189,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
       _descriptionTop,
       _keyword,
       _photoContext,
-      _composeInput,
     ]) {
       c.dispose();
     }
@@ -973,78 +916,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Step1 — AI 원클릭 작성 (정보입력 단계 상단, 한 줄 설명 → 폼 프리필)
-                Visibility(
-                  visible: _step == 1,
-                  maintainState: true,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: kYellow.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: kYellow.withValues(alpha: 0.4)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          '✨ AI로 빠르게 채우기',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          '모임을 한 줄로 적으면 아래 항목을 AI가 채워드립니다',
-                          style: TextStyle(fontSize: 11, color: kSubText),
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _composeInput,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _runCompose(),
-                          decoration: fieldDecoration(
-                            null,
-                            hint: '예: 토요일 저녁 강남에서 동료 회식',
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: FilledButton(
-                            onPressed: _composeLoading ? null : _runCompose,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: kYellow,
-                              foregroundColor: kInk,
-                              minimumSize: const Size(64, 44),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                            ),
-                            child: Text(
-                              _composeLoading ? '채우는 중…' : '✨ AI 채우기',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ),
-                        if (_composeMsg != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text(
-                              _composeMsg!,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: kSubText,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
                 // Step0 — 모임 카테고리 (AI 인사말 추천 기준)
                 Visibility(
                   visible: _step == 0,
@@ -1086,20 +957,6 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                if (_composeMsg != null)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 14),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: kYellow.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      _composeMsg!,
-                      style: const TextStyle(fontSize: 11, color: kSubText),
-                    ),
-                  ),
                 TextFormField(
                   controller: _title,
                   decoration: fieldDecoration('모임 이름 *'),

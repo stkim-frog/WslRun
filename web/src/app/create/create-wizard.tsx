@@ -63,10 +63,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
   const [pixabayPreview, setPixabayPreview] = useState<string | null>(null);
   // AI 사진 추천 — 테마+분위기(context)로 Pixabay 후보를 자동 추천
   const [photoContext, setPhotoContext] = useState("");
-  // AI 원클릭 작성 — 한 줄 설명 → 초대장 폼 프리필
-  const [oneLiner, setOneLiner] = useState("");
-  const [composeLoading, setComposeLoading] = useState(false);
-  const [composeMsg, setComposeMsg] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<
     { id: number; thumb: string; full: string }[]
   >([]);
@@ -212,65 +208,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
     }, 800);
     return () => clearTimeout(timer);
   }, [step, category, photoContext]);
-
-  // AI 원클릭 작성 — 한 줄 입력을 /api/ai-compose로 구조화 → 폼 프리필 후 정보입력 단계로
-  async function runCompose() {
-    const text = oneLiner.trim();
-    if (!text || composeLoading) return;
-    setComposeLoading(true);
-    setComposeMsg(null);
-    try {
-      const res = await fetch("/api/ai-compose", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, kind: "invitation" }),
-      });
-      const d = (await res.json()) as {
-        ok?: boolean;
-        data?: {
-          title?: string | null;
-          event_at?: string | null;
-          capacity?: number | null;
-          place_name?: string | null;
-          place_address?: string | null;
-          category?: string;
-          description?: string;
-          photo_context?: string | null;
-        };
-      };
-      const v = d?.data;
-      if (!res.ok || !d?.ok || !v?.description) {
-        setComposeMsg("AI 작성에 실패했습니다. 다시 시도해주세요.");
-        return;
-      }
-      if (v.category) setCategory(v.category);
-      if (v.photo_context) setPhotoContext(v.photo_context);
-      if (v.description) {
-        // AI가 채운 인사말은 사용자 수정으로 간주 — 자동 덮어쓰기 차단
-        descTouched.current = true;
-        setDescription(v.description);
-      }
-      // uncontrolled input 프리필
-      const setField = (name: string, val: string | number | null) => {
-        const el = formRef.current?.elements.namedItem(name);
-        if (el instanceof HTMLInputElement) {
-          el.value = val == null ? "" : String(val);
-        }
-      };
-      setField("title", v.title ?? null);
-      setField("event_at", v.event_at ?? null);
-      setField("capacity", v.capacity ?? null);
-      setField("place_name", v.place_name ?? null);
-      setField("place_address", v.place_address ?? null);
-      setComposeMsg(
-        "✨ AI가 내용을 채웠습니다 — 잘못된 부분은 수정해주세요.",
-      );
-    } catch {
-      setComposeMsg("네트워크 오류로 AI 작성에 실패했습니다.");
-    } finally {
-      setComposeLoading(false);
-    }
-  }
 
   // 첨부/선택된 이미지 유무 — 사진 업로드·Pixabay·AI 스튜디오 이미지 중 하나
   const hasImage = !!(imageFile || ai);
@@ -576,43 +513,6 @@ export function CreateWizard({ ai }: { ai?: string | null }) {
 
         {/* Step1 — 정보 입력 */}
         <div className={step === 1 ? "flex flex-col gap-3" : "hidden"}>
-          {/* AI 입력 보조 — 한 줄 설명 → 이 단계 필드 프리필 (정성초대장의 AI는 '채우기' 역할) */}
-          <div className="rounded-lg border border-yellow-200 bg-yellow-50/60 p-3.5 dark:border-yellow-900 dark:bg-yellow-950/30">
-            <p className="mb-1 text-sm font-bold text-neutral-700 dark:text-neutral-300">
-              ✨ AI로 빠르게 채우기
-            </p>
-            <p className="mb-2 text-[11px] text-neutral-400">
-              모임을 한 줄로 적으면 아래 항목을 AI가 채워드립니다
-            </p>
-            <div className="flex flex-col gap-2">
-              <input
-                value={oneLiner}
-                onChange={(e) => setOneLiner(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void runCompose();
-                  }
-                }}
-                placeholder="예: 토요일 저녁 강남에서 동료 회식"
-                aria-label="한 줄 모임 설명"
-                className={input}
-              />
-              <button
-                type="button"
-                onClick={() => void runCompose()}
-                disabled={composeLoading || !oneLiner.trim()}
-                className="self-start rounded-md bg-yellow-400 px-4 py-2 text-xs font-bold text-neutral-900 disabled:opacity-50"
-              >
-                {composeLoading ? "채우는 중…" : "✨ AI 채우기"}
-              </button>
-            </div>
-          </div>
-          {composeMsg && (
-            <p className="rounded-md bg-yellow-50 px-3 py-2 text-[11px] text-neutral-600 dark:bg-yellow-950 dark:text-neutral-300">
-              {composeMsg}
-            </p>
-          )}
           <div>
             <label className={label} htmlFor="title">모임 이름 *</label>
             <input id="title" name="title" required className={input} placeholder="토요일 저녁 BBQ" />
