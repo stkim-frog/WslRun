@@ -122,6 +122,7 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
   String _category = 'all';
   String _imageStyle = 'all';
   String _theme = 'all';
+  String _source = 'all';
 
   @override
   void initState() {
@@ -150,6 +151,8 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
   List<_PoolImage> get _filtered => _images
       .where(
         (i) =>
+            (_source == 'all' ||
+                (_source == 'pixabay') == (i.quality == 'pixabay')) &&
             (_category == 'all' || i.category == _category) &&
             (_imageStyle == 'all' || i.imageStyle == _imageStyle) &&
             (_theme == 'all' || i.theme == _theme),
@@ -215,6 +218,15 @@ class _AiPoolScreenState extends State<AiPoolScreen> {
       ),
       body: Column(
         children: [
+          // 출처 필터
+          _chipRow([
+            _chip('전체', _source == 'all', () => setState(() => _source = 'all')),
+            _chip('✨ AI 생성', _source == 'ai',
+                () => setState(() => _source = 'ai')),
+            _chip('📷 Pixabay', _source == 'pixabay',
+                () => setState(() => _source = 'pixabay')),
+          ]),
+          const SizedBox(height: 8),
           // 카테고리 필터
           _chipRow([
             _chip('전체모임', _category == 'all', () => setState(() => _category = 'all')),

@@ -54,6 +54,7 @@ export function AiPool() {
   const [category, setCategory] = useState("all");
   const [imageStyle, setImageStyle] = useState("all");
   const [theme, setTheme] = useState("all");
+  const [source, setSource] = useState("all");
 
   useEffect(() => {
     let cancelled = false;
@@ -84,11 +85,13 @@ export function AiPool() {
     () =>
       images.filter(
         (i) =>
+          (source === "all" ||
+            (source === "pixabay") === (i.quality === "pixabay")) &&
           (category === "all" || i.category === category) &&
           (imageStyle === "all" || i.imageStyle === imageStyle) &&
           (theme === "all" || i.theme === theme),
       ),
-    [images, category, imageStyle, theme],
+    [images, source, category, imageStyle, theme],
   );
 
   return (
@@ -103,8 +106,26 @@ export function AiPool() {
         </p>
       </header>
 
+      {/* 출처 필터 */}
+      <div className="mt-4 flex gap-1.5">
+        {[
+          ["all", "전체"],
+          ["ai", "✨ AI 생성"],
+          ["pixabay", "📷 Pixabay"],
+        ].map(([v, label]) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => setSource(v)}
+            className={chipClass(source === v)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {/* 카테고리 필터 */}
-      <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
+      <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => setCategory("all")}
