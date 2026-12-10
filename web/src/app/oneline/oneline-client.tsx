@@ -245,7 +245,7 @@ export function OnelineClient() {
 
       {/* 한 줄 입력 */}
       <div className="rounded-lg border border-neutral-200 p-3.5 dark:border-neutral-800">
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2">
           <input
             value={oneLiner}
             onChange={(e) => setOneLiner(e.target.value)}
@@ -263,9 +263,9 @@ export function OnelineClient() {
             type="button"
             onClick={() => void runCompose()}
             disabled={loading || !oneLiner.trim()}
-            className="shrink-0 rounded-md bg-yellow-400 px-3 py-2 text-xs font-bold text-neutral-900 disabled:opacity-50"
+            className="self-start rounded-md bg-yellow-400 px-4 py-2 text-xs font-bold text-neutral-900 disabled:opacity-50"
           >
-            {loading ? "작성 중…" : "AI 작성"}
+            {loading ? "작성 중…" : "✨ AI 작성"}
           </button>
         </div>
         {msg && (

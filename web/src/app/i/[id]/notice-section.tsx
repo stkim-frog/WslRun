@@ -395,7 +395,7 @@ export function NoticeSection({
       {composing && isAdmin && (
         <div className="mb-3 rounded-md border border-yellow-300 bg-white p-3 dark:border-yellow-800 dark:bg-neutral-900">
           {/* AI 작성 — 한 줄 입력 → 제목/본문 자동 채움 */}
-          <div className="mb-2 flex gap-1.5">
+          <div className="mb-2 flex flex-col gap-2">
             <input
               value={oneLiner}
               onChange={(e) => setOneLiner(e.target.value)}
@@ -406,13 +406,13 @@ export function NoticeSection({
                 }
               }}
               placeholder="✨ 예: 장소가 B식당으로 변경"
-              className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm dark:border-neutral-600 dark:bg-neutral-800"
+              className="w-full min-w-0 rounded-md border border-neutral-300 px-2.5 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800"
             />
             <button
               type="button"
               onClick={() => void runAiWrite()}
               disabled={aiWriting || !oneLiner.trim()}
-              className="shrink-0 rounded-md border border-yellow-400 bg-yellow-50 px-2.5 py-1.5 text-xs font-bold text-yellow-800 disabled:opacity-50 dark:bg-yellow-950 dark:text-yellow-200"
+              className="self-start rounded-md border border-yellow-400 bg-yellow-50 px-3 py-1.5 text-xs font-bold text-yellow-800 disabled:opacity-50 dark:bg-yellow-950 dark:text-yellow-200"
             >
               {aiWriting ? "작성 중…" : "AI 작성"}
             </button>

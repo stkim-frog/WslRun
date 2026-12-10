@@ -485,32 +485,29 @@ class _NoticeSectionState extends State<NoticeSection> {
           if (_composing) ...[
             const SizedBox(height: 8),
             // AI 작성 — 한 줄 입력 → 제목/본문 자동 채움
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _aiInput,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _runAiWrite(),
-                    decoration: fieldDecoration(
-                      null,
-                      hint: '✨ 예: 장소가 B식당으로 변경',
-                    ),
-                  ),
+            TextField(
+              controller: _aiInput,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _runAiWrite(),
+              decoration: fieldDecoration(
+                null,
+                hint: '✨ 예: 장소가 B식당으로 변경',
+              ),
+            ),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonal(
+                onPressed: _aiWriting ? null : _runAiWrite,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
-                const SizedBox(width: 6),
-                FilledButton.tonal(
-                  onPressed: _aiWriting ? null : _runAiWrite,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  child: Text(
-                    _aiWriting ? '작성 중…' : 'AI 작성',
-                    style: const TextStyle(fontSize: 12),
-                  ),
+                child: Text(
+                  _aiWriting ? '작성 중…' : 'AI 작성',
+                  style: const TextStyle(fontSize: 12),
                 ),
-              ],
+              ),
             ),
             const SizedBox(height: 8),
             TextField(

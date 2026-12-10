@@ -406,33 +406,31 @@ class _OnelineScreenState extends State<OnelineScreen> {
           ),
           const SizedBox(height: 14),
           // 한 줄 입력
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _runCompose(),
-                  decoration: fieldDecoration(
-                    null,
-                    hint: '예: 토요일 저녁 강남에서 동료 회식',
-                  ),
-                ),
+          TextField(
+            controller: _input,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _runCompose(),
+            decoration: fieldDecoration(
+              null,
+              hint: '예: 토요일 저녁 강남에서 동료 회식',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton(
+              onPressed: _loading ? null : _runCompose,
+              style: FilledButton.styleFrom(
+                backgroundColor: kYellow,
+                foregroundColor: kInk,
+                minimumSize: const Size(64, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
-              const SizedBox(width: 8),
-              FilledButton(
-                onPressed: _loading ? null : _runCompose,
-                style: FilledButton.styleFrom(
-                  backgroundColor: kYellow,
-                  foregroundColor: kInk,
-                  minimumSize: const Size(64, 48),
-                ),
-                child: Text(
-                  _loading ? '작성 중…' : 'AI 작성',
-                  style: const TextStyle(fontSize: 12),
-                ),
+              child: Text(
+                _loading ? '작성 중…' : '✨ AI 작성',
+                style: const TextStyle(fontSize: 12),
               ),
-            ],
+            ),
           ),
           if (_msg != null)
             Padding(
