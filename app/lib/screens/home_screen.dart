@@ -183,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen>
                             ),
                             SizedBox(height: 2),
                             Text(
-                              '재즈 연주곡 100곡 듣기 — 초대장과 무관한 감상 공간',
+                              '재즈 연주를 들으면서 초대하세요.',
                               style: TextStyle(
                                 color: kSubText,
                                 fontSize: 11.5,

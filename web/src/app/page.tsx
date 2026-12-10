@@ -284,7 +284,7 @@ export default async function Home() {
             재즈 연주
           </span>
           <span className="mt-0.5 block truncate text-[11.5px] font-medium" style={{ color: SUB }}>
-            재즈 연주곡 100곡 듣기 — 초대장과 무관한 감상 공간
+            재즈 연주를 들으면서 초대하세요.
           </span>
         </span>
         <span className="ml-auto shrink-0 text-neutral-300">›</span>
