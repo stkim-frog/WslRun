@@ -114,10 +114,10 @@ export function CardListSection() {
           <button
             key={tab}
             onClick={() => setListTab(tab)}
-            className={`flex-1 rounded-lg border px-2 py-2 text-xs font-bold ${
+            className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold ${
               listTab === tab
-                ? "border-rose-500 bg-rose-500 text-white"
-                : "border-neutral-200 bg-white text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400"
+                ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+                : "border-neutral-200 bg-white text-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-500"
             }`}
           >
             {label} {count}

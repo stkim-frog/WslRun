@@ -70,7 +70,7 @@ class _MainShellState extends State<MainShell> {
     final (screen, title) = switch (i) {
       1 => (const CreateInvitationScreen(), '정성초대장'),
       2 => (const AiImageScreen(), '감성초대장'),
-      _ => (InvitationListScreen(refreshTick: 0), '초대장목록'),
+      _ => (InvitationListScreen(refreshTick: 0), '초대장·카드'),
     };
     Navigator.of(context)
         .push(

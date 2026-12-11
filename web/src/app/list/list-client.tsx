@@ -201,9 +201,11 @@ export function ListClient() {
           <button
             key={tab}
             onClick={() => setMainTab(tab)}
-            className={`flex-1 rounded-lg border px-2 py-2.5 text-sm font-bold ${
+            className={`flex-1 rounded-lg border px-2 py-2.5 text-sm font-extrabold ${
               mainTab === tab
-                ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
+                ? tab === "card"
+                  ? "border-rose-500 bg-rose-500 text-white"
+                  : "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
                 : "border-neutral-200 bg-white text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400"
             }`}
           >

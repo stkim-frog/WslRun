@@ -435,15 +435,18 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   Widget _mainTabRow() {
     Widget tab(String label, String value) {
       final selected = _mainTab == value;
+      final accent = value == 'card'
+          ? const Color(0xFFFB7185)
+          : kInk;
       return Expanded(
         child: GestureDetector(
           onTap: () => setState(() => _mainTab = value),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
-              color: selected ? kInk : kCard,
+              color: selected ? accent : kCard,
               border: Border.all(
-                color: selected ? kInk : const Color(0xFFE5E0D8),
+                color: selected ? accent : const Color(0xFFE5E0D8),
               ),
               borderRadius: BorderRadius.circular(10),
             ),
@@ -586,9 +589,11 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFB7185) : kCard,
+          color: selected ? const Color(0xFFFFF1F2) : kCard,
           border: Border.all(
-            color: selected ? const Color(0xFFFB7185) : const Color(0xFFE5E0D8),
+            color: selected
+                ? const Color(0xFFFDA4AF)
+                : const Color(0xFFE5E0D8),
           ),
           borderRadius: BorderRadius.circular(10),
         ),
@@ -596,9 +601,9 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
           '$label $count',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: selected ? Colors.white : kSubText,
+            color: selected ? const Color(0xFF9F1239) : kSubText,
           ),
         ),
       ),
