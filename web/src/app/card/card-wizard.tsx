@@ -19,16 +19,15 @@ const inputCls =
   "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-rose-400 dark:border-neutral-700 dark:bg-neutral-900";
 const labelCls = "mb-1 block text-xs font-bold";
 
-// 한줄카드장 — 한 화면: 카드 종류 선택 → AI 인사말 추천 → 다듬기 →
+// 한줄카드장 — 한 화면: 카드 종류 선택 → AI 인사말 5종 추천 → 선택/다듬기 →
 // 이미지 생성/재생성 → 만들기 → 같은 화면 카카오 공유 (수동 버튼)
 export function CardWizard() {
   const [kind, setKind] = useState<CardKind>("thanks");
   const [hint, setHint] = useState("");
   const [composing, setComposing] = useState(false);
   const [composeError, setComposeError] = useState<string | null>(null);
+  const [candidates, setCandidates] = useState<string[]>([]);
 
-  const [recipient, setRecipient] = useState("");
-  const [sender, setSender] = useState("");
   const [message, setMessage] = useState("");
   const [theme, setTheme] = useState("warm");
   const [imageStyle, setImageStyle] = useState("illustration");
@@ -69,7 +68,7 @@ export function CardWizard() {
     }
   }
 
-  // AI 인사말 추천 — 선택한 카드 종류에 맞는 문구/화풍 생성 (힌트는 선택)
+  // AI 인사말 추천 — 선택한 카드 종류에 맞는 문구 5종 + 화풍/이미지매체 생성
   async function recommend() {
     if (composing) return;
     setComposing(true);
@@ -88,15 +87,15 @@ export function CardWizard() {
         ok?: boolean;
         data?: {
           kind?: string;
-          recipient?: string | null;
-          sender?: string | null;
           message?: string;
+          messages?: string[];
           theme?: string;
           image_style?: string;
         };
       };
       const d = data.data;
-      if (!data.ok || !d?.message) {
+      const msgs = (d?.messages ?? []).filter((m) => m.trim().length > 0);
+      if (!data.ok || !d || (msgs.length === 0 && !d.message)) {
         setComposeError("인사말 추천에 실패했습니다. 잠시 후 다시 시도해주세요.");
         return;
       }
@@ -104,9 +103,9 @@ export function CardWizard() {
       const t = d.theme || "warm";
       const is = d.image_style === "photo" ? "photo" : "illustration";
       setKind(k);
-      if (d.recipient) setRecipient(d.recipient);
-      if (d.sender) setSender(d.sender);
-      setMessage(d.message);
+      setCandidates(msgs.length > 0 ? msgs : [d!.message!]);
+      // 첫 후보를 기본 선택 — 사용자가 탭으로 다른 후보 선택 가능
+      setMessage(msgs[0] ?? d!.message!);
       setTheme(t);
       setImageStyle(is);
       void generateImage(k, t, is);
@@ -127,8 +126,6 @@ export function CardWizard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           kind,
-          recipient: recipient.trim() || null,
-          sender: sender.trim() || null,
           message: message.trim(),
           image_url: imageUrl,
           theme,
@@ -161,8 +158,7 @@ export function CardWizard() {
     setKind("thanks");
     setHint("");
     setMessage("");
-    setRecipient("");
-    setSender("");
+    setCandidates([]);
     setImageUrl(null);
   }
 
@@ -214,21 +210,21 @@ export function CardWizard() {
         💌 한줄카드장
       </h1>
       <p className="mt-1 text-xs" style={{ color: SUB }}>
-        카드 종류를 고르면 AI가 어울리는 인사말을 추천해드려요
+        카드 종류를 고르면 AI가 어울리는 인사말 5가지를 추천해드려요
       </p>
 
       <div className="mt-4 flex flex-1 flex-col gap-4">
         {/* 카드 종류 — 첫 선택 */}
         <div>
-          <p className="mb-2 text-sm font-bold" style={{ color: INK }}>
-            어떤 카드를 만들까요?
-          </p>
           <div className="grid grid-cols-4 gap-1.5">
             {CARD_KINDS.map((k) => (
               <button
                 key={k.id}
                 type="button"
-                onClick={() => setKind(k.id)}
+                onClick={() => {
+                  setKind(k.id);
+                  setCandidates([]);
+                }}
                 className={`flex flex-col items-center gap-1 rounded-xl border py-2.5 transition ${
                   kind === k.id
                     ? "border-rose-400 bg-rose-50"
@@ -249,32 +245,6 @@ export function CardWizard() {
           <p className="mt-1.5 text-[11px]" style={{ color: SUB }}>
             {kindMeta.hint}
           </p>
-        </div>
-
-        {/* 받는 사람 / 보낸 사람 */}
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1">
-            <span className={labelCls} style={{ color: SUB }}>
-              받는 사람
-            </span>
-            <input
-              value={recipient}
-              onChange={(e) => setRecipient(e.target.value)}
-              placeholder="예: 지현님"
-              className={inputCls}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className={labelCls} style={{ color: SUB }}>
-              보낸 사람
-            </span>
-            <input
-              value={sender}
-              onChange={(e) => setSender(e.target.value)}
-              placeholder="예: 철수"
-              className={inputCls}
-            />
-          </label>
         </div>
 
         {/* 선택 힌트 + AI 인사말 추천 */}
@@ -299,6 +269,34 @@ export function CardWizard() {
           )}
         </div>
 
+        {/* 인사말 후보 5종 — 탭하면 메시지 필드에 선택 */}
+        {candidates.length > 0 && (
+          <div>
+            <p className="mb-1.5 text-xs font-bold" style={{ color: SUB }}>
+              마음에 드는 인사말을 골라보세요
+            </p>
+            <div className="flex flex-col gap-1.5">
+              {candidates.map((m, i) => {
+                const sel = message === m;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setMessage(m)}
+                    className={`rounded-xl border px-3 py-2.5 text-left text-[13px] leading-relaxed transition ${
+                      sel
+                        ? "border-rose-400 bg-rose-50 font-semibold text-neutral-900 dark:bg-rose-950/40"
+                        : "border-neutral-200 bg-white text-neutral-700 hover:border-rose-300 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                    }`}
+                  >
+                    {m}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* 메시지 */}
         <label className="flex flex-col gap-1">
           <span className={labelCls} style={{ color: SUB }}>
@@ -308,7 +306,7 @@ export function CardWizard() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={5}
-            placeholder="AI 추천을 눌러보세요 — 마음에 들면 그대로, 아니면 다듬어주세요"
+            placeholder="후보를 고르거나 직접 써주세요 — 마음에 들면 그대로, 아니면 다듬어주세요"
             className={`${inputCls} resize-none`}
           />
         </label>

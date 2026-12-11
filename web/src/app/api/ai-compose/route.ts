@@ -151,19 +151,19 @@ function buildCardKindPrompt(
           ? "아쉽지만 따뜻하게 응원하는 이별의 분위기"
           : "반갑고 기대감 있는 재회의 분위기";
   return [
-    `You write a Korean greeting card message for a ${label} card.`,
+    `You write Korean greeting card messages for a ${label} card.`,
     "Output ONLY a JSON object:",
-    '{"recipient": string|null, "sender": string|null, "message": string, "theme": string, "image_style": "illustration"|"photo"}',
+    '{"messages": string[], "theme": string, "image_style": "illustration"|"photo"}',
     "Rules:",
     `- Card kind: ${label} — ${mood}`,
-    "- recipient: person being greeted if mentioned in the user note, else null",
-    "- sender: sender name if mentioned, else null",
-    "- message: warm polished Korean card message, 2-4 sentences, max 300 chars; match the card kind's mood; use the user note's facts if provided, do not invent names",
+    "- messages: EXACTLY 5 different Korean card messages, 1-3 sentences each, max 200 chars per message",
+    "- Vary the tone across the 5: (1) 정중·격식 있는 존댓말, (2) 따뜻하고 부드러운 톤, (3) 짧고 임팩트 있는 문장, (4) 진심 어린 긴 호흡, (5) 밝고 경쾌한 톤",
+    "- If a user note is provided, weave its facts naturally into each message; do not invent names",
     "- theme: EXACTLY one of: " + AI_STYLES.map((s) => s.value).join(", "),
     "- image_style: 'illustration' for illustrated cards, 'photo' for realistic photo cards",
     "- No markdown, no explanation",
     `- Today is ${today}`,
-    text ? `User note: ${text}` : "User note: (none — write a general message)",
+    text ? `User note: ${text}` : "User note: (none — write general messages)",
   ].join("\n");
 }
 
@@ -277,7 +277,14 @@ export async function POST(req: NextRequest) {
         ? (json.kind as string)
         : "thanks");
     const cardMessage = str(json.message, 600);
-    if (!cardMessage) {
+    // card_kind 지정 시 messages[5] 후보 반환 — 첫 번째를 message로도 제공
+    const messages = Array.isArray(json.messages)
+      ? json.messages
+          .map((m) => str(m, 400))
+          .filter((m): m is string => !!m)
+          .slice(0, 5)
+      : [];
+    if (messages.length === 0 && !cardMessage) {
       return NextResponse.json({ ok: false, reason: "llm" });
     }
     const theme = AI_STYLES.some((s) => s.value === json.theme)
@@ -292,7 +299,8 @@ export async function POST(req: NextRequest) {
         kind: cardKind,
         recipient: str(json.recipient, 60),
         sender: str(json.sender, 60),
-        message: cardMessage,
+        message: cardMessage ?? messages[0],
+        messages: messages.length > 0 ? messages : [cardMessage!],
         theme,
         image_style: imageStyle,
       },

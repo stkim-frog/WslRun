@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../cards.dart';
 import '../theme.dart';
 
-/// 한줄카드장 — 한 화면: 카드 종류 선택 → AI 인사말 추천 → 다듬기 →
+/// 한줄카드장 — 한 화면: 카드 종류 선택 → AI 인사말 5종 추천 → 선택/다듬기 →
 /// 이미지 생성/재생성 → 만들기 → 같은 화면에서 공유 (카톡은 공유 시트에서 수동 선택).
 /// 웹 /card (card-wizard.tsx)와 동일 플로우.
 class CardScreen extends StatefulWidget {
@@ -25,8 +25,6 @@ class _CardScreenState extends State<CardScreen> {
 
   String _kind = 'thanks';
   final _hintCtrl = TextEditingController();
-  final _recipientCtrl = TextEditingController();
-  final _senderCtrl = TextEditingController();
   final _messageCtrl = TextEditingController();
   String _theme = 'warm';
   String _imageStyle = 'illustration';
@@ -34,6 +32,7 @@ class _CardScreenState extends State<CardScreen> {
   bool _imgLoading = false;
   bool _composing = false;
   String? _composeError;
+  List<String> _candidates = const [];
   bool _creating = false;
   String? _error;
   String? _createdUrl;
@@ -42,8 +41,6 @@ class _CardScreenState extends State<CardScreen> {
   @override
   void dispose() {
     _hintCtrl.dispose();
-    _recipientCtrl.dispose();
-    _senderCtrl.dispose();
     _messageCtrl.dispose();
     super.dispose();
   }
@@ -98,13 +95,14 @@ class _CardScreenState extends State<CardScreen> {
     final kind = kIds.contains(d['kind']) ? d['kind'] as String : _kind;
     final theme = d['theme'] as String? ?? 'warm';
     final imageStyle = d['image_style'] == 'photo' ? 'photo' : 'illustration';
+    final rawMsgs = d['messages'];
+    final msgs = rawMsgs is List
+        ? rawMsgs.whereType<String>().where((m) => m.trim().isNotEmpty).toList()
+        : <String>[];
     setState(() {
       _kind = kind;
-      final r = d['recipient'] as String?;
-      final s = d['sender'] as String?;
-      if (r != null && r.isNotEmpty) _recipientCtrl.text = r;
-      if (s != null && s.isNotEmpty) _senderCtrl.text = s;
-      _messageCtrl.text = message;
+      _candidates = msgs;
+      _messageCtrl.text = msgs.isNotEmpty ? msgs.first : message;
       _theme = theme;
       _imageStyle = imageStyle;
       _error = null;
@@ -124,10 +122,6 @@ class _CardScreenState extends State<CardScreen> {
     });
     final url = await createCard(
       kind: _kind,
-      recipient: _recipientCtrl.text.trim().isEmpty
-          ? null
-          : _recipientCtrl.text.trim(),
-      sender: _senderCtrl.text.trim().isEmpty ? null : _senderCtrl.text.trim(),
       message: message,
       imageUrl: _imageUrl,
       theme: _theme,
@@ -150,8 +144,7 @@ class _CardScreenState extends State<CardScreen> {
       _kind = 'thanks';
       _hintCtrl.clear();
       _messageCtrl.clear();
-      _recipientCtrl.clear();
-      _senderCtrl.clear();
+      _candidates = const [];
       _imageUrl = null;
       _error = null;
     });
@@ -161,12 +154,8 @@ class _CardScreenState extends State<CardScreen> {
     final url = _createdUrl;
     if (url == null) return;
     final k = cardKindOf(_kind);
-    final recipient = _recipientCtrl.text.trim();
     await SharePlus.instance.share(
-      ShareParams(
-        text:
-            '[Gather] ${recipient.isNotEmpty ? '$recipient님께 ' : ''}${k.label} 카드\n$url',
-      ),
+      ShareParams(text: '[Gather] ${k.label} 카드\n$url'),
     );
   }
 
@@ -307,7 +296,7 @@ class _CardScreenState extends State<CardScreen> {
       ),
       children: [
         const Text(
-          '카드 종류를 고르면 AI가 어울리는 인사말을 추천해드려요',
+          '카드 종류를 고르면 AI가 어울리는 인사말 5가지를 추천해드려요',
           style: TextStyle(fontSize: 12, color: kSubText),
         ),
         const SizedBox(height: 12),
@@ -364,26 +353,7 @@ class _CardScreenState extends State<CardScreen> {
             style: const TextStyle(fontSize: 11, color: kSubText),
           ),
         ),
-        const SizedBox(height: 12),
-
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _recipientCtrl,
-                decoration: _dec('받는 사람', hint: '예: 지현님'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _senderCtrl,
-                decoration: _dec('보낸 사람', hint: '예: 철수'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
 
         // 선택 힌트 + AI 인사말 추천
         Container(
@@ -433,6 +403,54 @@ class _CardScreenState extends State<CardScreen> {
           ),
         ),
         const SizedBox(height: 12),
+
+        // AI 인사말 후보 — 탭하면 메시지 필드에 선택
+        if (_candidates.isNotEmpty) ...[
+          const Text(
+            '마음에 드는 인사말을 골라보세요',
+            style: TextStyle(fontSize: 12, color: kSubText),
+          ),
+          const SizedBox(height: 6),
+          ..._candidates.map(
+            (m) => Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: InkWell(
+                onTap: () => setState(() => _messageCtrl.text = m),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _messageCtrl.text == m
+                        ? const Color(0xFFFFF1F2)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _messageCtrl.text == m
+                          ? const Color(0xFFFDA4AF)
+                          : const Color(0xFFE5E7EB),
+                    ),
+                  ),
+                  child: Text(
+                    m,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      fontWeight: _messageCtrl.text == m
+                          ? FontWeight.w700
+                          : FontWeight.w400,
+                      color: const Color(0xFF1F2937),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+        ],
 
         TextField(
           controller: _messageCtrl,
