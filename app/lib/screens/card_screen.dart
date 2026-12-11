@@ -45,10 +45,19 @@ class _CardScreenState extends State<CardScreen> {
   String? _createdUrl;
   int _imgGenId = 0;
   int _composeId = 0;
+  // 종류 칩 가로 스크롤 — 끝 전까지 우측 페이드로 '더 있음' 표시
+  final _chipsCtrl = ScrollController();
+  bool _chipsAtEnd = false;
 
   @override
   void initState() {
     super.initState();
+    _chipsCtrl.addListener(() {
+      if (!_chipsCtrl.hasClients) return;
+      final p = _chipsCtrl.position;
+      final end = p.pixels >= p.maxScrollExtent - 8;
+      if (end != _chipsAtEnd) setState(() => _chipsAtEnd = end);
+    });
     // 최초 진입 시 기본 종류(감사 인사) 인사말 자동 추천
     WidgetsBinding.instance.addPostFrameCallback((_) => _recommend('thanks'));
   }
@@ -56,6 +65,7 @@ class _CardScreenState extends State<CardScreen> {
   @override
   void dispose() {
     _messageCtrl.dispose();
+    _chipsCtrl.dispose();
     super.dispose();
   }
 
@@ -323,10 +333,29 @@ class _CardScreenState extends State<CardScreen> {
         ),
         const SizedBox(height: 12),
 
-        // 카드 종류 — 가로 스크롤 칩 (12종)
+        // 카드 종류 — 가로 스크롤 칩 (12종), 우측 페이드로 스크롤 가능 표시
         SizedBox(
           height: 38,
-          child: ListView.separated(
+          child: ShaderMask(
+            shaderCallback: (rect) {
+              if (_chipsAtEnd) {
+                return const LinearGradient(
+                  colors: [Colors.white, Colors.white],
+                ).createShader(rect);
+              }
+              return LinearGradient(
+                colors: [
+                  Colors.white,
+                  Colors.white.withValues(alpha: 0),
+                ],
+                stops: const [0.78, 1.0],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ).createShader(rect);
+            },
+            blendMode: BlendMode.dstIn,
+            child: ListView.separated(
+            controller: _chipsCtrl,
             scrollDirection: Axis.horizontal,
             itemCount: kCardKinds.length,
             separatorBuilder: (_, _) => const SizedBox(width: 6),
@@ -378,6 +407,7 @@ class _CardScreenState extends State<CardScreen> {
                 ),
               );
             },
+          ),
           ),
         ),
         Padding(

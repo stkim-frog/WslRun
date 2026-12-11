@@ -40,6 +40,8 @@ export function CardWizard() {
   const [imageStyle, setImageStyle] = useState("illustration");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imgLoading, setImgLoading] = useState(false);
+  // 종류 칩 가로 스크롤 — 끝에 도달하기 전까지 우측 페이드로 '더 있음' 표시
+  const [chipsAtEnd, setChipsAtEnd] = useState(false);
 
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -226,7 +228,25 @@ export function CardWizard() {
       <div className="mt-4 flex flex-1 flex-col gap-4">
         {/* 카드 종류 — 탭하면 인사말 5종 자동 추천 */}
         <div>
-          <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1">
+          <div
+            className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1"
+            style={
+              !chipsAtEnd
+                ? {
+                    maskImage:
+                      "linear-gradient(to right, black 78%, transparent 97%)",
+                    WebkitMaskImage:
+                      "linear-gradient(to right, black 78%, transparent 97%)",
+                  }
+                : undefined
+            }
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              setChipsAtEnd(
+                el.scrollLeft + el.clientWidth >= el.scrollWidth - 8,
+              );
+            }}
+          >
             {CARD_KINDS.map((k) => (
               <button
                 key={k.id}
