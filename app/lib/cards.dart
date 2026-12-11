@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'util.dart';
 
 /// 인사 카드(감사·축하·작별 등) — 웹 /card, `/c/<slug>`와 연동.
@@ -31,6 +33,8 @@ class CardRecord {
     this.recipient,
     this.sender,
     this.imageUrl,
+    this.created,
+    this.shareCount = 0,
   });
 
   final String slug;
@@ -39,6 +43,8 @@ class CardRecord {
   final String? recipient;
   final String? sender;
   final String? imageUrl;
+  final int? created; // epoch ms
+  final int shareCount;
 
   String get url => '$siteUrl/c/${Uri.encodeComponent(slug)}';
 
@@ -49,6 +55,8 @@ class CardRecord {
     recipient: j['recipient'] as String?,
     sender: j['sender'] as String?,
     imageUrl: j['image_url'] as String?,
+    created: (j['created'] as num?)?.toInt(),
+    shareCount: (j['share_count'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -77,6 +85,27 @@ Future<Map<String, dynamic>?> composeCardDraft(
     if (j['ok'] != true) return null;
     final d = j['data'];
     return d is Map<String, dynamic> ? d : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// 카드 조회 — GET /api/cards/SLUG → CardRecord (없으면 null)
+Future<CardRecord?> getCard(String slug) async {
+  try {
+    final client = HttpClient();
+    final req = await client.getUrl(
+      Uri.parse('$siteUrl/api/cards/${Uri.encodeComponent(slug)}'),
+    );
+    final res = await req.close().timeout(const Duration(seconds: 15));
+    final body = await res.transform(utf8.decoder).join();
+    client.close();
+    if (res.statusCode != 200) return null;
+    final j = jsonDecode(body) as Map<String, dynamic>;
+    final c = j['card'];
+    return j['ok'] == true && c is Map<String, dynamic>
+        ? CardRecord.fromJson(c)
+        : null;
   } catch (_) {
     return null;
   }
@@ -154,4 +183,132 @@ Future<String?> generateCardImage({
   } catch (_) {
     return null;
   }
+}
+
+/// 인사 카드 — 기기 로컬 레지스트리 (util.dart의 invite_registry와 동일 패턴)
+/// "내가 만든/받은" 카드만 기록. 서버에는 아무것도 안 올라감.
+/// - received: 카드 링크 열람 시 자동 저장
+/// - made: 카드 생성 시 기록
+class CardRegistryEntry {
+  CardRegistryEntry({
+    required this.ref,
+    required this.title,
+    required this.role,
+    required this.at,
+    this.hidden = false,
+  });
+
+  final String ref; // card slug
+  final String title;
+  final String role; // 'made' | 'received'
+  final int at; // epoch ms
+  final bool hidden;
+
+  Map<String, dynamic> toJson() => {
+    'ref': ref,
+    'title': title,
+    'role': role,
+    'at': at,
+    'hidden': hidden,
+  };
+
+  static CardRegistryEntry? fromJson(Map<String, dynamic> j) {
+    final ref = j['ref'] as String?;
+    if (ref == null || ref.isEmpty) return null;
+    return CardRegistryEntry(
+      ref: ref,
+      title: j['title'] as String? ?? '',
+      role: j['role'] as String? ?? 'received',
+      at: (j['at'] as num?)?.toInt() ?? 0,
+      hidden: j['hidden'] == true,
+    );
+  }
+}
+
+const _cardRegistryKey = 'card_registry';
+const _cardRegistryMax = 100;
+
+Future<List<CardRegistryEntry>> getCardRegistry() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_cardRegistryKey);
+    if (raw == null) return <CardRegistryEntry>[];
+    return (jsonDecode(raw) as List)
+        .map(
+          (e) => CardRegistryEntry.fromJson(
+            Map<String, dynamic>.from(e as Map),
+          ),
+        )
+        .whereType<CardRegistryEntry>()
+        .toList();
+  } catch (_) {
+    return <CardRegistryEntry>[];
+  }
+}
+
+Future<void> _saveCardRegistry(List<CardRegistryEntry> entries) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(
+    _cardRegistryKey,
+    jsonEncode(entries.map((e) => e.toJson()).toList()),
+  );
+}
+
+/// 카드 열람/생성 시 기록 — 같은 slug는 role 승격(made>received) + 최신순
+Future<void> recordCardVisit(
+  String ref,
+  String title, {
+  String role = 'received',
+}) async {
+  if (ref.isEmpty) return;
+  try {
+    final list = await getCardRegistry();
+    String? prevRole;
+    for (final e in list) {
+      if (e.ref == ref) {
+        prevRole = e.role;
+        break;
+      }
+    }
+    final effectiveRole =
+        role == 'made' || prevRole == 'made' ? 'made' : 'received';
+    list.removeWhere((e) => e.ref == ref);
+    list.insert(
+      0,
+      CardRegistryEntry(
+        ref: ref,
+        title: title,
+        role: effectiveRole,
+        at: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+    await _saveCardRegistry(list.take(_cardRegistryMax).toList());
+  } catch (_) {}
+}
+
+/// 카드 목록에서 숨기기/복원 — 서버 데이터는 건드리지 않음
+Future<void> setCardRegistryHidden(String ref, bool hidden) async {
+  try {
+    final list = await getCardRegistry();
+    final i = list.indexWhere((e) => e.ref == ref);
+    if (i < 0) return;
+    final e = list[i];
+    list[i] = CardRegistryEntry(
+      ref: e.ref,
+      title: e.title,
+      role: e.role,
+      at: e.at,
+      hidden: hidden,
+    );
+    await _saveCardRegistry(list);
+  } catch (_) {}
+}
+
+/// 카드 레지스트리에서 완전 삭제
+Future<void> removeCardRegistryEntry(String ref) async {
+  try {
+    final list = await getCardRegistry();
+    list.removeWhere((e) => e.ref == ref);
+    await _saveCardRegistry(list);
+  } catch (_) {}
 }

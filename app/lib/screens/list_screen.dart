@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../cards.dart';
 import '../key_backup.dart';
 import '../theme.dart';
 import '../util.dart';
@@ -31,11 +36,19 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   bool _loadFailed = false;
   // 역할 탭 — 'made'=초대한 초대장, 'received'=초대받은 초대장
   String _listTab = 'made';
+  // 상위 탭 — 초대장 / 인사 카드 분리
+  String _mainTab = 'invite';
+  // 카드 탭 — 기기 로컬 card_registry + 서버 카드 조회
+  List<CardRegistryEntry> _cardEntries = [];
+  Map<String, CardRecord> _cardRecords = {};
+  bool _cardsLoading = true;
+  String _cardListTab = 'made';
 
   @override
   void initState() {
     super.initState();
     _loadInvitations();
+    _loadCards();
   }
 
   @override
@@ -43,12 +56,72 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
     super.didUpdateWidget(oldWidget);
     if (widget.refreshTick != oldWidget.refreshTick) {
       _loadInvitations();
+      _loadCards();
     }
   }
 
   @override
   void dispose() {
     super.dispose();
+  }
+
+  /// 카드 탭 로드 — 로컬 레지스트리 → 각 slug 서버 조회 → 삭제된 카드는 정리
+  Future<void> _loadCards() async {
+    try {
+      final entries = await getCardRegistry();
+      final records = <String, CardRecord>{};
+      await Future.wait(
+        entries.map((e) async {
+          final c = await getCard(e.ref);
+          if (c != null) records[e.ref] = c;
+        }),
+      );
+      final keep = entries.where((e) => records.containsKey(e.ref)).toList();
+      if (keep.length != entries.length) {
+        // 서버에서 사라진 카드 정리
+        final keepRefs = keep.map((e) => e.ref).toSet();
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString('card_registry');
+        if (raw != null) {
+          final list = (jsonDecode(raw) as List)
+              .where(
+                (e) => keepRefs.contains(
+                  (e as Map)['ref'] as String?,
+                ),
+              )
+              .toList();
+          await prefs.setString('card_registry', jsonEncode(list));
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _cardEntries = keep;
+        _cardRecords = records;
+        _cardsLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _cardsLoading = false);
+    }
+  }
+
+  Future<void> _hideCard(String ref, bool hidden) async {
+    await setCardRegistryHidden(ref, hidden);
+    if (mounted) _loadCards();
+  }
+
+  Future<void> _deleteCardLocal(String ref) async {
+    await removeCardRegistryEntry(ref);
+    if (mounted) _loadCards();
+  }
+
+  Future<void> _openCard(String ref) async {
+    final card = _cardRecords[ref];
+    final url = card?.url ??
+        '$siteUrl/c/${Uri.encodeComponent(ref)}';
+    await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   Future<void> _loadInvitations() async {
@@ -358,8 +431,183 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
     );
   }
 
+  /// 상위 탭 행 — 초대장 / 💌 카드
+  Widget _mainTabRow() {
+    Widget tab(String label, String value) {
+      final selected = _mainTab == value;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => setState(() => _mainTab = value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: selected ? kInk : kCard,
+              border: Border.all(
+                color: selected ? kInk : const Color(0xFFE5E0D8),
+              ),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: selected ? Colors.white : kSubText,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 8),
+      child: Row(
+        children: [tab('초대장', 'invite'), const SizedBox(width: 8), tab('💌 카드', 'card')],
+      ),
+    );
+  }
+
+  /// 카드 탭 — 만든 카드/받은 카드 그룹 목록 (기기 로컬 레지스트리)
+  Widget _buildCardTab() {
+    final madeCount = _cardEntries.where((e) => e.role == 'made').length;
+    final receivedCount = _cardEntries.length - madeCount;
+    final wantMade = _cardListTab == 'made';
+    final tabEntries = _cardEntries
+        .where((e) => (e.role == 'made') == wantMade && _cardRecords.containsKey(e.ref))
+        .toList();
+    final visible = tabEntries.where((e) => !e.hidden).toList();
+    final hidden = tabEntries.where((e) => e.hidden).toList();
+
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            color: kYellow,
+            onRefresh: _loadCards,
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                16 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
+              children: [
+                _mainTabRow(),
+                // 만든 카드 / 받은 카드 역할 탭
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _cardRoleTab('만든 카드', madeCount, 'made'),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _cardRoleTab('받은 카드', receivedCount, 'received'),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_cardsLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (visible.isEmpty)
+                  AppCard(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(
+                        child: Text(
+                          hidden.isNotEmpty
+                              ? '표시 중인 카드가 없습니다.\n아래 \'숨긴 카드\'에서 복원하세요.'
+                              : _cardListTab == 'made'
+                                  ? '만든 카드가 없습니다.\n한줄카드장에서 카드를 만들면 여기에 표시됩니다.'
+                                  : '받은 카드가 없습니다.\n카드 링크를 열면 여기에 자동으로 저장됩니다.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: kSubText, fontSize: 13),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  for (final e in visible)
+                    _CardItem(
+                      entry: e,
+                      card: _cardRecords[e.ref]!,
+                      onTap: () => _openCard(e.ref),
+                      onHide: () => _hideCard(e.ref, true),
+                      onDelete: () => _deleteCardLocal(e.ref),
+                    ),
+                if (hidden.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    child: ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      childrenPadding: EdgeInsets.zero,
+                      title: Text(
+                        '숨긴 카드 ${hidden.length}개',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: kSubText,
+                        ),
+                      ),
+                      children: [
+                        for (final e in hidden)
+                          _CardItem(
+                            entry: e,
+                            card: _cardRecords[e.ref]!,
+                            onTap: () => _openCard(e.ref),
+                            onRestore: () => _hideCard(e.ref, false),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _cardRoleTab(String label, int count, String tab) {
+    final selected = _cardListTab == tab;
+    return GestureDetector(
+      onTap: () => setState(() => _cardListTab = tab),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFFB7185) : kCard,
+          border: Border.all(
+            color: selected ? const Color(0xFFFB7185) : const Color(0xFFE5E0D8),
+          ),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          '$label $count',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+            color: selected ? Colors.white : kSubText,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_mainTab == 'card') return _buildCardTab();
     // 역할별 필터링 — 탭에 따라 표시 목록 분리
     final madeCount = _entries.where((e) => e.role == 'made').length;
     final receivedCount = _entries.length - madeCount;
@@ -387,6 +635,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                 16 + MediaQuery.viewPaddingOf(context).bottom,
               ),
               children: [
+                _mainTabRow(),
                 // 역할 탭 — 초대한/초대받은 초대장 분리
                 Padding(
                   padding: const EdgeInsets.only(top: 10, bottom: 2),
@@ -782,4 +1031,167 @@ class _InvitationCard extends StatelessWidget {
       child: const Icon(Icons.event_outlined, color: kSubText),
     );
   }
+}
+
+/// 카드 목록 아이템 — 썸네일 + 종류 + 날짜 + 숨기기/삭제 (기기 로컬 레지스트리)
+class _CardItem extends StatelessWidget {
+  const _CardItem({
+    required this.entry,
+    required this.card,
+    required this.onTap,
+    this.onHide,
+    this.onDelete,
+    this.onRestore,
+  });
+
+  final CardRegistryEntry entry;
+  final CardRecord card;
+  final VoidCallback onTap;
+  final VoidCallback? onHide;
+  final VoidCallback? onDelete;
+  final VoidCallback? onRestore;
+
+  @override
+  Widget build(BuildContext context) {
+    final when = DateTime.fromMillisecondsSinceEpoch(
+      card.created ?? entry.at,
+    );
+    final label =
+        '${cardKindOf(card.kind).emoji} ${cardKindOf(card.kind).label} 카드';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(kRadiusCard),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: card.imageUrl != null
+                          ? Image.network(
+                              card.imageUrl!,
+                              width: 52,
+                              height: 52,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => _placeholder(),
+                            )
+                          : _placeholder(),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: kText,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${when.month}월 ${when.day}일'
+                            '${entry.role == 'made' ? ' · 내가 만듦' : ' · 받음'}'
+                            '${card.shareCount > 0 ? ' · 공유 ${card.shareCount}' : ''}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: kSubText,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            card.message,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: kSubText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: kSubText,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (onRestore == null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: Row(
+                  children: [
+                    if (onHide != null)
+                      TextButton(
+                        onPressed: onHide,
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 28),
+                        ),
+                        child: const Text(
+                          '숨기기',
+                          style: TextStyle(fontSize: 11, color: kSubText),
+                        ),
+                      ),
+                    const SizedBox(width: 16),
+                    if (onDelete != null)
+                      TextButton(
+                        onPressed: onDelete,
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 28),
+                        ),
+                        child: const Text(
+                          '목록에서 삭제',
+                          style: TextStyle(fontSize: 11, color: kSubText),
+                        ),
+                      ),
+                  ],
+                ),
+              )
+            else
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: onRestore,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    minimumSize: const Size(0, 32),
+                  ),
+                  child: const Text(
+                    '다시 표시',
+                    style: TextStyle(fontSize: 12, color: kSubText),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _placeholder() => Container(
+    width: 52,
+    height: 52,
+    color: const Color(0xFFFFF1F2),
+    alignment: Alignment.center,
+    child: Text(
+      cardKindOf(card.kind).emoji,
+      style: const TextStyle(fontSize: 22),
+    ),
+  );
 }

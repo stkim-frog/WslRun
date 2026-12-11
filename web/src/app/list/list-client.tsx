@@ -24,6 +24,7 @@ import {
   setRegistryHidden,
   type RegistryEntry,
 } from "@/lib/registry";
+import { CardListSection } from "./card-list";
 
 const MASTER_KEY = "wslrun_admin_master";
 const TOKEN_PREFIX = "wslrun_admin:";
@@ -50,6 +51,8 @@ export function ListClient() {
   const [showHidden, setShowHidden] = useState(false);
   // 역할 탭 — 'made'=초대한 초대장, 'received'=초대받은 초대장
   const [listTab, setListTab] = useState<"made" | "received">("made");
+  // 상위 탭 — 초대장 / 인사 카드 분리
+  const [mainTab, setMainTab] = useState<"invite" | "card">("invite");
 
   // 저장된 마스터 키 복원 (SSR 하이드레이션 불일치를 피해 effect에서 읽음)
   useEffect(() => {
@@ -187,6 +190,32 @@ export function ListClient() {
 
   return (
     <div>
+      {/* 상위 탭 — 초대장 / 인사 카드 */}
+      <div className="mb-3 flex gap-2">
+        {(
+          [
+            ["invite", "초대장"],
+            ["card", "💌 카드"],
+          ] as const
+        ).map(([tab, label]) => (
+          <button
+            key={tab}
+            onClick={() => setMainTab(tab)}
+            className={`flex-1 rounded-lg border px-2 py-2.5 text-sm font-bold ${
+              mainTab === tab
+                ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
+                : "border-neutral-200 bg-white text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {mainTab === "card" ? (
+        <CardListSection />
+      ) : (
+      <>
       {/* 역할 탭 — 초대한/초대받은 초대장 분리 + 관리자 모드(...) */}
       <div className="mb-3 flex gap-2">
         {(
@@ -386,6 +415,8 @@ export function ListClient() {
             </ul>
           )}
         </div>
+      )}
+      </>
       )}
     </div>
   );

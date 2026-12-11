@@ -4,7 +4,7 @@ import { SAMPLE_INVITATIONS } from "@/lib/samples";
 import { SampleGallery, type SampleCard } from "./sample-gallery";
 
 // 앱 홈 화면(99.Template 11/12 시안)과 동일한 글래스 카드 구성.
-// 포지셔닝: 한줄초대장(메인 히어로) → 감성/정성초대장(서브 2분할) → 초대장목록(최하단).
+// 포지셔닝: 한줄초대장(메인 히어로) → 한줄카드장 → 감성/정성초대장(서브 2분할) → 초대장·카드 목록(최하단).
 // 배경 그라데이션/부유 애니메이션은 globals.css의 home-* 키프레임 사용.
 export const instant = false;
 
@@ -256,9 +256,9 @@ export default async function Home() {
         }}
       >
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-extrabold">초대장목록</p>
+          <p className="text-lg font-extrabold">초대장·카드</p>
           <p className="mt-1 text-[12.5px] font-medium text-white/70">
-            만든 카드 보기
+            만든 것과 받은 것 모아보기
           </p>
           <p className="mt-1 text-[12.5px] font-bold text-yellow-200">
             공지사항 카톡전송

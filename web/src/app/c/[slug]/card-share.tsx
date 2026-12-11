@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cardKindEmoji, cardKindLabel, type CardRecord } from "@/lib/cards";
+import { recordCardVisit } from "@/lib/card-registry";
 
 // window.Kakao 전역 타입은 app/i/[id]/share-button.tsx의 declare global 재사용
 
@@ -18,6 +19,12 @@ export function CardShare({
 }) {
   const [ready, setReady] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // 받은 카드 로컬 레지스트리 기록 — 목록 화면 '받은 카드'에 표시
+  useEffect(() => {
+    recordCardVisit(card.slug, cardKindLabel(card.kind), "received");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card.slug]);
 
   useEffect(() => {
     const key = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;

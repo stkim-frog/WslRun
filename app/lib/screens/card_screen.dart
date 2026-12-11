@@ -5,8 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../cards.dart';
 import '../theme.dart';
 
-/// 한줄카드장 — 한 화면: 카드 종류 선택 → AI 인사말 5종 추천 → 선택/다듬기 →
-/// 이미지 생성/재생성 → 만들기 → 같은 화면에서 공유 (카톡은 공유 시트에서 수동 선택).
+/// 한줄카드장 — 한 화면: 카드 종류 탭 → AI 인사말 5종 자동 추천 → 선택/다듬기 →
+/// [이미지 생성] → [카드 만들기] → 같은 화면 카드+카톡 공유 (수동 버튼).
 /// 웹 /card (card-wizard.tsx)와 동일 플로우.
 class CardScreen extends StatefulWidget {
   const CardScreen({super.key});
@@ -24,7 +24,6 @@ class _CardScreenState extends State<CardScreen> {
   };
 
   String _kind = 'thanks';
-  final _hintCtrl = TextEditingController();
   final _messageCtrl = TextEditingController();
   String _theme = 'warm';
   String _imageStyle = 'illustration';
@@ -37,10 +36,17 @@ class _CardScreenState extends State<CardScreen> {
   String? _error;
   String? _createdUrl;
   int _imgGenId = 0;
+  int _composeId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // 최초 진입 시 기본 종류(감사 인사) 인사말 자동 추천
+    WidgetsBinding.instance.addPostFrameCallback((_) => _recommend('thanks'));
+  }
 
   @override
   void dispose() {
-    _hintCtrl.dispose();
     _messageCtrl.dispose();
     super.dispose();
   }
@@ -73,18 +79,16 @@ class _CardScreenState extends State<CardScreen> {
     });
   }
 
-  /// AI 인사말 추천 — 선택한 카드 종류에 맞는 문구/화풍 생성 (힌트는 선택)
-  Future<void> _recommend() async {
-    if (_composing) return;
+  /// AI 인사말 추천 — 카드 종류에 맞는 문구 5종 + 화풍 생성 (종류 탭 시 자동)
+  Future<void> _recommend([String? kind]) async {
+    final k = kind ?? _kind;
+    final reqId = ++_composeId;
     setState(() {
       _composing = true;
       _composeError = null;
     });
-    final d = await composeCardDraft(
-      _hintCtrl.text.trim(),
-      cardKind: _kind,
-    );
-    if (!mounted) return;
+    final d = await composeCardDraft('', cardKind: k);
+    if (!mounted || reqId != _composeId) return;
     setState(() => _composing = false);
     final message = d?['message'] as String?;
     if (d == null || message == null || message.trim().isEmpty) {
@@ -92,7 +96,7 @@ class _CardScreenState extends State<CardScreen> {
       return;
     }
     final kIds = kCardKinds.map((k) => k.id).toSet();
-    final kind = kIds.contains(d['kind']) ? d['kind'] as String : _kind;
+    final newKind = kIds.contains(d['kind']) ? d['kind'] as String : k;
     final theme = d['theme'] as String? ?? 'warm';
     final imageStyle = d['image_style'] == 'photo' ? 'photo' : 'illustration';
     final rawMsgs = d['messages'];
@@ -100,14 +104,14 @@ class _CardScreenState extends State<CardScreen> {
         ? rawMsgs.whereType<String>().where((m) => m.trim().isNotEmpty).toList()
         : <String>[];
     setState(() {
-      _kind = kind;
+      _kind = newKind;
       _candidates = msgs;
       _messageCtrl.text = msgs.isNotEmpty ? msgs.first : message;
       _theme = theme;
       _imageStyle = imageStyle;
+      _imageUrl = null;
       _error = null;
     });
-    _generateImage(kind, theme, imageStyle);
   }
 
   Future<void> _create() async {
@@ -136,18 +140,23 @@ class _CardScreenState extends State<CardScreen> {
         _createdUrl = url;
       }
     });
+    if (url != null) {
+      // 만든 카드 로컬 레지스트리 기록 — 목록 '만든 카드'에 표시
+      final slug = url.split('/').last;
+      await recordCardVisit(slug, cardKindOf(_kind).label, role: 'made');
+    }
   }
 
   void _reset() {
     setState(() {
       _createdUrl = null;
       _kind = 'thanks';
-      _hintCtrl.clear();
       _messageCtrl.clear();
       _candidates = const [];
       _imageUrl = null;
       _error = null;
     });
+    _recommend('thanks');
   }
 
   Future<void> _share() async {
@@ -310,7 +319,15 @@ class _CardScreenState extends State<CardScreen> {
                   padding: const EdgeInsets.only(right: 6),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () => setState(() => _kind = k.id),
+                    onTap: () {
+                      setState(() {
+                        _kind = k.id;
+                        _candidates = const [];
+                        _messageCtrl.clear();
+                        _imageUrl = null;
+                      });
+                      _recommend(k.id);
+                    },
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
@@ -355,54 +372,24 @@ class _CardScreenState extends State<CardScreen> {
         ),
         const SizedBox(height: 4),
 
-        // 선택 힌트 + AI 인사말 추천
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF1F2),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFFBCFE8)),
+        // AI 추천 상태 — 종류 탭 시 자동으로 인사말 5종 표시
+        if (_composing)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              'AI가 인사말을 쓰고 있어요…',
+              style: TextStyle(fontSize: 12, color: kSubText),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: _hintCtrl,
-                maxLength: 300,
-                decoration: _dec(
-                  '하고 싶은 말 한 줄 (선택)',
-                  hint: '예: 프로젝트 마무리 도와줘서 고마워',
-                ).copyWith(filled: true, fillColor: Colors.white),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: _composing ? null : _recommend,
-                  icon: const Text('✨'),
-                  label: Text(
-                    _composing
-                        ? 'AI가 인사말을 쓰고 있어요…'
-                        : 'AI 인사말 추천',
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFFB7185),
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                  ),
-                ),
-              ),
-              if (_composeError != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    _composeError!,
-                    style: const TextStyle(fontSize: 12, color: kDanger),
-                  ),
-                ),
-            ],
+        if (_composeError != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              _composeError!,
+              style: const TextStyle(fontSize: 12, color: kDanger),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
         // AI 인사말 후보 — 탭하면 메시지 필드에 선택
         if (_candidates.isNotEmpty) ...[

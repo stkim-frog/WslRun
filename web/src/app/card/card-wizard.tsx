@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import Link from "next/link";
-import { CARD_KINDS, type CardKind, type CardRecord } from "@/lib/cards";
+import { useEffect, useRef, useState } from "react";
+import { CARD_KINDS, cardKindLabel, type CardKind, type CardRecord } from "@/lib/cards";
+import { recordCardVisit } from "@/lib/card-registry";
 import { CardShare } from "../c/[slug]/card-share";
 
 const INK = "#3C1E1E";
@@ -19,11 +19,10 @@ const inputCls =
   "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-rose-400 dark:border-neutral-700 dark:bg-neutral-900";
 const labelCls = "mb-1 block text-xs font-bold";
 
-// 한줄카드장 — 한 화면: 카드 종류 선택 → AI 인사말 5종 추천 → 선택/다듬기 →
-// 이미지 생성/재생성 → 만들기 → 같은 화면 카카오 공유 (수동 버튼)
+// 한줄카드장 — 한 화면: 카드 종류 탭 → AI 인사말 5종 자동 추천 → 선택/다듬기 →
+// [이미지 생성] → [카드 만들기] → 같은 화면 카드+카톡 공유 (수동 버튼)
 export function CardWizard() {
   const [kind, setKind] = useState<CardKind>("thanks");
-  const [hint, setHint] = useState("");
   const [composing, setComposing] = useState(false);
   const [composeError, setComposeError] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<string[]>([]);
@@ -38,8 +37,14 @@ export function CardWizard() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ card: CardRecord; url: string } | null>(null);
   const imgGenRef = useRef(0);
+  const composeRef = useRef(0);
 
   const kindMeta = CARD_KINDS.find((k) => k.id === kind)!;
+
+  // 최초 진입 시 기본 종류(감사 인사) 인사말 자동 추천
+  useEffect(() => {
+    void recommend("thanks");
+  }, []);
 
   async function generateImage(k: CardKind, t: string, is: string) {
     const genId = ++imgGenRef.current;
@@ -68,20 +73,16 @@ export function CardWizard() {
     }
   }
 
-  // AI 인사말 추천 — 선택한 카드 종류에 맞는 문구 5종 + 화풍/이미지매체 생성
-  async function recommend() {
-    if (composing) return;
+  // AI 인사말 추천 — 카드 종류에 맞는 문구 5종 + 화풍/이미지매체 (종류 탭 시 자동)
+  async function recommend(k: CardKind) {
+    const reqId = ++composeRef.current;
     setComposing(true);
     setComposeError(null);
     try {
       const res = await fetch("/api/ai-compose", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: hint.trim(),
-          kind: "card",
-          card_kind: kind,
-        }),
+        body: JSON.stringify({ kind: "card", card_kind: k }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
@@ -93,26 +94,26 @@ export function CardWizard() {
           image_style?: string;
         };
       };
+      if (reqId !== composeRef.current) return;
       const d = data.data;
       const msgs = (d?.messages ?? []).filter((m) => m.trim().length > 0);
       if (!data.ok || !d || (msgs.length === 0 && !d.message)) {
         setComposeError("인사말 추천에 실패했습니다. 잠시 후 다시 시도해주세요.");
         return;
       }
-      const k = CARD_KINDS.some((x) => x.id === d.kind) ? (d.kind as CardKind) : kind;
-      const t = d.theme || "warm";
-      const is = d.image_style === "photo" ? "photo" : "illustration";
-      setKind(k);
-      setCandidates(msgs.length > 0 ? msgs : [d!.message!]);
-      // 첫 후보를 기본 선택 — 사용자가 탭으로 다른 후보 선택 가능
-      setMessage(msgs[0] ?? d!.message!);
-      setTheme(t);
-      setImageStyle(is);
-      void generateImage(k, t, is);
+      const nk = CARD_KINDS.some((x) => x.id === d.kind) ? (d.kind as CardKind) : k;
+      setKind(nk);
+      setCandidates(msgs.length > 0 ? msgs : [d.message!]);
+      setMessage(msgs[0] ?? d.message!);
+      setTheme(d.theme || "warm");
+      setImageStyle(d.image_style === "photo" ? "photo" : "illustration");
+      setImageUrl(null);
     } catch {
-      setComposeError("인사말 추천에 실패했습니다. 잠시 후 다시 시도해주세요.");
+      if (reqId === composeRef.current) {
+        setComposeError("인사말 추천에 실패했습니다. 잠시 후 다시 시도해주세요.");
+      }
     } finally {
-      setComposing(false);
+      if (reqId === composeRef.current) setComposing(false);
     }
   }
 
@@ -145,6 +146,8 @@ export function CardWizard() {
         setCreateError("카드 생성에 실패했습니다. 잠시 후 다시 시도해주세요.");
         return;
       }
+      // 만든 카드 로컬 레지스트리 기록 — 목록 화면 '만든 카드'에 표시
+      recordCardVisit(data.slug, cardKindLabel(cardData.card.kind), "made");
       setCreated({ card: cardData.card, url: `${window.location.origin}${data.url}` });
     } catch {
       setCreateError("카드 생성에 실패했습니다. 잠시 후 다시 시도해주세요.");
@@ -156,10 +159,10 @@ export function CardWizard() {
   function reset() {
     setCreated(null);
     setKind("thanks");
-    setHint("");
-    setMessage("");
     setCandidates([]);
+    setMessage("");
     setImageUrl(null);
+    void recommend("thanks");
   }
 
   if (created) {
@@ -185,17 +188,11 @@ export function CardWizard() {
 
         <CardShare card={created.card} shareUrl={created.url} />
 
-        <div className="mt-4 flex gap-2">
-          <Link
-            href={created.url.replace(window.location.origin, "")}
-            className="flex-1 rounded-xl border border-neutral-200 bg-white py-3 text-center text-sm font-bold text-neutral-700 transition active:scale-[0.98] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
-          >
-            카드 보기
-          </Link>
+        <div className="mt-4">
           <button
             type="button"
             onClick={reset}
-            className="flex-1 rounded-xl bg-rose-500 py-3 text-sm font-extrabold text-white transition active:scale-[0.98]"
+            className="w-full rounded-xl bg-rose-500 py-3 text-sm font-extrabold text-white transition active:scale-[0.98]"
           >
             새 카드 만들기
           </button>
@@ -214,7 +211,7 @@ export function CardWizard() {
       </p>
 
       <div className="mt-4 flex flex-1 flex-col gap-4">
-        {/* 카드 종류 — 첫 선택 */}
+        {/* 카드 종류 — 탭하면 인사말 5종 자동 추천 */}
         <div>
           <div className="grid grid-cols-4 gap-1.5">
             {CARD_KINDS.map((k) => (
@@ -224,6 +221,9 @@ export function CardWizard() {
                 onClick={() => {
                   setKind(k.id);
                   setCandidates([]);
+                  setMessage("");
+                  setImageUrl(null);
+                  void recommend(k.id);
                 }}
                 className={`flex flex-col items-center gap-1 rounded-xl border py-2.5 transition ${
                   kind === k.id
@@ -247,27 +247,10 @@ export function CardWizard() {
           </p>
         </div>
 
-        {/* 선택 힌트 + AI 인사말 추천 */}
-        <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3">
-          <input
-            value={hint}
-            onChange={(e) => setHint(e.target.value)}
-            maxLength={300}
-            placeholder="하고 싶은 말 한 줄 (선택) — 예: 프로젝트 마무리 도와줘서 고마워"
-            className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-rose-400 dark:border-neutral-700 dark:bg-neutral-900"
-          />
-          <button
-            type="button"
-            onClick={() => void recommend()}
-            disabled={composing}
-            className="mt-2 w-full rounded-xl bg-rose-500 py-2.5 text-sm font-extrabold text-white transition active:scale-[0.98] disabled:opacity-40"
-          >
-            {composing ? "AI가 인사말을 쓰고 있어요…" : "✨ AI 인사말 추천"}
-          </button>
-          {composeError && (
-            <p className="mt-2 text-xs text-red-500">{composeError}</p>
-          )}
-        </div>
+        {composing && (
+          <p className="text-xs text-neutral-400">AI가 인사말을 쓰고 있어요…</p>
+        )}
+        {composeError && <p className="text-xs text-red-500">{composeError}</p>}
 
         {/* 인사말 후보 5종 — 탭하면 메시지 필드에 선택 */}
         {candidates.length > 0 && (
@@ -311,7 +294,7 @@ export function CardWizard() {
           />
         </label>
 
-        {/* 카드 이미지 */}
+        {/* 카드 이미지 — [이미지 생성] 버튼으로만 생성 */}
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <span className="text-xs font-bold" style={{ color: SUB }}>
@@ -327,7 +310,7 @@ export function CardWizard() {
                 ? "생성 중…"
                 : imageUrl
                   ? "↻ 다시 만들기"
-                  : "✨ 이미지 만들기"}
+                  : "✨ 이미지 생성"}
             </button>
           </div>
           {imgLoading ? (
@@ -342,9 +325,14 @@ export function CardWizard() {
               className="aspect-[4/3] w-full rounded-xl border border-neutral-200 object-cover"
             />
           ) : (
-            <div className="flex aspect-[4/3] w-full items-center justify-center rounded-xl border border-dashed border-neutral-300 text-sm text-neutral-400 dark:border-neutral-700">
-              이미지 없이도 만들 수 있어요
-            </div>
+            <button
+              type="button"
+              onClick={() => void generateImage(kind, theme, imageStyle)}
+              disabled={imgLoading}
+              className="flex aspect-[4/3] w-full items-center justify-center rounded-xl border border-dashed border-neutral-300 text-sm text-neutral-400 transition hover:border-rose-300 hover:text-rose-400 dark:border-neutral-700"
+            >
+              ✨ 이미지 없이도 만들 수 있어요 — 탭하면 생성
+            </button>
           )}
         </div>
 

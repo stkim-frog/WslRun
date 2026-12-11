@@ -642,7 +642,7 @@ class _HomeScreenState extends State<HomeScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      '초대장목록',
+                      '초대장·카드',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -651,7 +651,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                     SizedBox(height: 4),
                     Text(
-                      '만든 카드 보기',
+                      '만든 것과 받은 것 모아보기',
                       style: TextStyle(
                         color: Colors.white70,
                         fontSize: 12.5,
