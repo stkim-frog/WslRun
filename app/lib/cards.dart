@@ -205,11 +205,15 @@ class CardPhotoPick {
   final String full;
 }
 
-/// 카드용 실사 사진 추천 — POST /api/pixabay-suggest {category, context}
-/// 종류 라벨+분위기/메시지를 Pixabay 검색 후보(최대 12장)로 변환.
-Future<List<CardPhotoPick>> suggestCardPhotos({
+/// 카드용 실사 사진 추천 — POST /api/pixabay-suggest {category, context, query?, page?}
+/// 종류 라벨+분위기/메시지를 Pixabay 검색 후보로 변환.
+/// query가 있으면 LLM 생략하고 해당 검색어의 page 페이지를 반환 (더 보기용).
+/// 반환 photos는 최대 24장.
+Future<({List<CardPhotoPick> photos, String query})> suggestCardPhotos({
   required String category,
   required String context,
+  String? query,
+  int page = 1,
 }) async {
   try {
     final client = HttpClient();
@@ -217,16 +221,23 @@ Future<List<CardPhotoPick>> suggestCardPhotos({
       Uri.parse('$siteUrl/api/pixabay-suggest'),
     );
     req.headers.contentType = ContentType.json;
-    req.write(jsonEncode({'category': category, 'context': context}));
+    req.write(
+      jsonEncode({
+        'category': category,
+        'context': context,
+        if (query != null && query.isNotEmpty) 'query': query,
+        'page': page,
+      }),
+    );
     final res = await req.close().timeout(const Duration(seconds: 60));
     final body = await res.transform(utf8.decoder).join();
     client.close();
-    if (res.statusCode != 200) return const [];
+    if (res.statusCode != 200) return (photos: const <CardPhotoPick>[], query: '');
     final j = jsonDecode(body) as Map<String, dynamic>;
-    if (j['ok'] != true) return const [];
+    if (j['ok'] != true) return (photos: const <CardPhotoPick>[], query: '');
     final raw = j['photos'];
-    if (raw is! List) return const [];
-    return raw
+    if (raw is! List) return (photos: const <CardPhotoPick>[], query: '');
+    final photos = raw
         .whereType<Map>()
         .map(
           (m) => CardPhotoPick(
@@ -237,8 +248,9 @@ Future<List<CardPhotoPick>> suggestCardPhotos({
         )
         .where((p) => p.full.isNotEmpty)
         .toList();
+    return (photos: photos, query: j['query'] as String? ?? '');
   } catch (_) {
-    return const [];
+    return (photos: const <CardPhotoPick>[], query: '');
   }
 }
 

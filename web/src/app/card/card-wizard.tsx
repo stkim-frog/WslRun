@@ -44,6 +44,8 @@ export function CardWizard() {
   const [pixPhotos, setPixPhotos] = useState<
     { id: number; thumb: string; full: string }[]
   >([]);
+  const [pixQuery, setPixQuery] = useState("");
+  const [pixPage, setPixPage] = useState(1);
   const [pixLoading, setPixLoading] = useState(false);
   // 종류 칩 가로 스크롤 — 끝에 도달하기 전까지 우측 페이드로 '더 있음' 표시
   const [chipsAtEnd, setChipsAtEnd] = useState(false);
@@ -88,8 +90,9 @@ export function CardWizard() {
     }
   }
 
-  // 실사 사진 추천 — 종류+분위기/메시지를 Pixabay 검색어로 변환해 후보 반환
-  async function suggestPhotos() {
+  // 실사 사진 추천 — 종류+분위기/메시지를 Pixabay 검색어로 변환해 후보 반환.
+  // more=true면 이전 검색어의 다음 페이지를 가져와 기존 후보에 병합.
+  async function suggestPhotos(more = false) {
     if (pixLoading) return;
     setPixLoading(true);
     try {
@@ -99,13 +102,31 @@ export function CardWizard() {
         body: JSON.stringify({
           category: kindMeta.label,
           context: `${kindMeta.mood}. ${message.trim()}`.slice(0, 200),
+          ...(more && pixQuery ? { query: pixQuery, page: pixPage + 1 } : {}),
         }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
+        query?: string;
         photos?: { id: number; thumb: string; full: string }[];
       };
-      if (data.ok && data.photos?.length) setPixPhotos(data.photos);
+      if (data.ok && data.photos?.length) {
+        if (more) {
+          setPixPhotos((prev) => {
+            const seen = new Set(prev.map((p) => p.id));
+            const merged = [
+              ...prev,
+              ...data.photos!.filter((p) => !seen.has(p.id)),
+            ];
+            return merged.slice(0, 72);
+          });
+          setPixPage((p) => p + 1);
+        } else {
+          setPixPhotos(data.photos);
+          setPixQuery(data.query ?? "");
+          setPixPage(1);
+        }
+      }
     } catch {
       // 추천 실패해도 카드 생성은 가능
     } finally {
@@ -154,6 +175,8 @@ export function CardWizard() {
       setImageStyle(d.image_style === "photo" ? "photo" : "illustration");
       setImageUrl(null);
       setPixPhotos([]);
+      setPixQuery("");
+      setPixPage(1);
     } catch {
       if (reqId === composeRef.current) {
         setComposeError("인사말 추천에 실패했습니다. 잠시 후 다시 시도해주세요.");
@@ -209,6 +232,8 @@ export function CardWizard() {
     setMessage("");
     setImageUrl(null);
     setPixPhotos([]);
+    setPixQuery("");
+    setPixPage(1);
     void recommend("thanks");
   }
 
@@ -289,6 +314,8 @@ export function CardWizard() {
                   setMessage("");
                   setImageUrl(null);
                   setPixPhotos([]);
+                  setPixQuery("");
+                  setPixPage(1);
                   void recommend(k.id);
                 }}
                 className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-2 transition ${
@@ -435,9 +462,21 @@ export function CardWizard() {
           )}
           {pixPhotos.length > 0 && (
             <div className="mt-2">
-              <p className="mb-1 text-[11px]" style={{ color: SUB }}>
-                실사 사진 후보 — 탭하면 카드 이미지로 선택돼요
-              </p>
+              <div className="mb-1 flex items-center justify-between">
+                <p className="text-[11px]" style={{ color: SUB }}>
+                  실사 사진 후보 — 탭하면 카드 이미지로 선택돼요
+                </p>
+                {pixQuery && (
+                  <button
+                    type="button"
+                    onClick={() => void suggestPhotos(true)}
+                    disabled={pixLoading}
+                    className="text-[11px] font-bold text-rose-500 disabled:opacity-50"
+                  >
+                    {pixLoading ? "불러오는 중…" : "↻ 더 보기"}
+                  </button>
+                )}
+              </div>
               <div className="flex gap-1.5 overflow-x-auto pb-1">
                 {pixPhotos.map((p) => (
                   <button

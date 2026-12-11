@@ -39,6 +39,8 @@ class _CardScreenState extends State<CardScreen> {
   bool _imgLoading = false;
   // 실사 사진 후보 — /api/pixabay-suggest 결과
   List<CardPhotoPick> _pixPhotos = const [];
+  String _pixQuery = '';
+  int _pixPage = 1;
   bool _pixLoading = false;
   bool _composing = false;
   String? _composeError;
@@ -100,20 +102,35 @@ class _CardScreenState extends State<CardScreen> {
     });
   }
 
-  /// 실사 사진 추천 — 종류+분위기/메시지를 Pixabay 검색 후보로 변환
-  Future<void> _suggestPhotos() async {
+  /// 실사 사진 추천 — 종류+분위기/메시지를 Pixabay 검색 후보로 변환.
+  /// more=true면 이전 검색어의 다음 페이지를 기존 후보에 병합.
+  Future<void> _suggestPhotos([bool more = false]) async {
     if (_pixLoading) return;
     setState(() => _pixLoading = true);
     final k = cardKindOf(_kind);
     final context = '${k.hint}. ${_messageCtrl.text.trim()}'.trim();
-    final photos = await suggestCardPhotos(
+    final r = await suggestCardPhotos(
       category: k.label,
       context: context.length > 200 ? context.substring(0, 200) : context,
+      query: more ? _pixQuery : null,
+      page: more ? _pixPage + 1 : 1,
     );
     if (!mounted) return;
     setState(() {
       _pixLoading = false;
-      if (photos.isNotEmpty) _pixPhotos = photos;
+      if (r.photos.isEmpty) return;
+      if (more) {
+        final seen = _pixPhotos.map((p) => p.id).toSet();
+        _pixPhotos = [
+          ..._pixPhotos,
+          ...r.photos.where((p) => !seen.contains(p.id)),
+        ].take(72).toList();
+        _pixPage += 1;
+      } else {
+        _pixPhotos = r.photos;
+        _pixQuery = r.query;
+        _pixPage = 1;
+      }
     });
   }
 
@@ -150,6 +167,8 @@ class _CardScreenState extends State<CardScreen> {
       _imageStyle = imageStyle;
       _imageUrl = null;
       _pixPhotos = const [];
+      _pixQuery = '';
+      _pixPage = 1;
       _error = null;
     });
   }
@@ -195,6 +214,8 @@ class _CardScreenState extends State<CardScreen> {
       _candidates = const [];
       _imageUrl = null;
       _pixPhotos = const [];
+      _pixQuery = '';
+      _pixPage = 1;
       _error = null;
     });
     _recommend('thanks');
@@ -393,6 +414,8 @@ class _CardScreenState extends State<CardScreen> {
                     _messageCtrl.clear();
                     _imageUrl = null;
                     _pixPhotos = const [];
+                    _pixQuery = '';
+                    _pixPage = 1;
                   });
                   _recommend(k.id);
                 },
@@ -656,9 +679,27 @@ class _CardScreenState extends State<CardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '실사 사진 후보 — 탭하면 선택돼요',
-                  style: TextStyle(fontSize: 11, color: kSubText),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        '실사 사진 후보 — 탭하면 선택돼요',
+                        style: TextStyle(fontSize: 11, color: kSubText),
+                      ),
+                    ),
+                    if (_pixQuery.isNotEmpty)
+                      GestureDetector(
+                        onTap: _pixLoading ? null : () => _suggestPhotos(true),
+                        child: Text(
+                          _pixLoading ? '불러오는 중…' : '↻ 더 보기',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFFB7185),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 SizedBox(

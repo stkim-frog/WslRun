@@ -253,6 +253,8 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as {
     category?: string;
     context?: string;
+    query?: string;
+    page?: number;
   } | null;
 
   const category = (typeof body?.category === "string" ? body.category : "")
@@ -273,25 +275,33 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, reason: "no_key" });
   }
 
-  // 1) LLM → Pixabay 검색용 영어 키워드 (실패 시 카테고리/컨텍스트 원문 폴백)
-  const prompt = [
-    "You convert a Korean offline meetup description into ONE Pixabay photo search query.",
-    "Rules:",
-    "- Output ONLY the search query in English, 2-5 words, no punctuation or quotes",
-    "- Prefer concrete visual subjects (food, place, activity, decor) over abstract moods",
-    `- Meetup type: ${catKey || "general meetup"}`,
-    context ? `- Vibe/context: ${context}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  // 1) 검색어 결정 — body.query가 유효한 영어 검색어면 LLM 생략(더 보기용),
+  //    아니면 LLM이 카테고리/컨텍스트를 Pixabay 검색어로 변환
+  const presetQuery = cleanQuery(
+    typeof body?.query === "string" ? body.query : "",
+  );
+  const page = Math.min(Math.max(Math.floor(body?.page ?? 1) || 1, 1), 50);
 
-  let query = "";
-  try {
-    const raw =
-      (await cfText(prompt)) ?? (await openRouterText(prompt));
-    if (raw) query = cleanQuery(raw);
-  } catch {
-    // 폴백으로 진행
+  let query = presetQuery && !/[가-힣]/.test(presetQuery) ? presetQuery : "";
+  if (!query) {
+    const prompt = [
+      "You convert a Korean offline meetup description into ONE Pixabay photo search query.",
+      "Rules:",
+      "- Output ONLY the search query in English, 2-5 words, no punctuation or quotes",
+      "- Prefer concrete visual subjects (food, place, activity, decor) over abstract moods",
+      `- Meetup type: ${catKey || "general meetup"}`,
+      context ? `- Vibe/context: ${context}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      const raw =
+        (await cfText(prompt)) ?? (await openRouterText(prompt));
+      if (raw) query = cleanQuery(raw);
+    } catch {
+      // 폴백으로 진행
+    }
   }
   if (!query) {
     // LLM 실패 폴백 — 한글 그대로 검색하면 Pixabay 결과가 0건이라
@@ -318,12 +328,13 @@ export async function POST(req: NextRequest) {
     });
   };
 
-  // 3) Pixabay 검색 — 사진만, 안전검색, 상위 12장 반환
+  // 3) Pixabay 검색 — 사진만, 안전검색, 페이지당 24장 반환 (더 보기 지원)
+  const PER_PAGE = 24;
   try {
     const url =
       "https://pixabay.com/api/" +
       `?key=${pixabayKey}&q=${encodeURIComponent(query)}` +
-      "&image_type=photo&safesearch=true&per_page=12";
+      `&image_type=photo&safesearch=true&per_page=${PER_PAGE}&page=${page}`;
     const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) {
       return poolFallback();
@@ -335,7 +346,7 @@ export async function POST(req: NextRequest) {
         largeImageURL: string;
       }[];
     };
-    const hits = (data.hits ?? []).slice(0, 12);
+    const hits = (data.hits ?? []).slice(0, PER_PAGE);
     // 각 hit을 R2 풀에 저장(또는 기존 항목 재사용) — 병렬 처리
     const photos = await Promise.all(
       // catKey('기타'→"")가 아닌 원본 category를 저장 — 풀 화면의
