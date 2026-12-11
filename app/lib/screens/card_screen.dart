@@ -79,15 +79,16 @@ class _CardScreenState extends State<CardScreen> {
     });
   }
 
-  /// AI 인사말 추천 — 카드 종류에 맞는 문구 5종 + 화풍 생성 (종류 탭 시 자동)
-  Future<void> _recommend([String? kind]) async {
+  /// AI 인사말 추천 — 카드 종류에 맞는 문구 5종 + 화풍 생성 (종류 탭 시 자동).
+  /// hint가 있으면(전하고 싶은 말 박스 내용) 그 내용을 참고해 맞춤 추천.
+  Future<void> _recommend([String? kind, String? hint]) async {
     final k = kind ?? _kind;
     final reqId = ++_composeId;
     setState(() {
       _composing = true;
       _composeError = null;
     });
-    final d = await composeCardDraft('', cardKind: k);
+    final d = await composeCardDraft(hint ?? '', cardKind: k);
     if (!mounted || reqId != _composeId) return;
     setState(() => _composing = false);
     final message = d?['message'] as String?;
@@ -439,12 +440,38 @@ class _CardScreenState extends State<CardScreen> {
           const SizedBox(height: 6),
         ],
 
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              '전하고 싶은 말',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: kInk,
+              ),
+            ),
+            TextButton(
+              onPressed: _composing
+                  ? null
+                  : () => _recommend(null, _messageCtrl.text.trim()),
+              child: Text(
+                _composing ? '추천 중…' : '✨ AI 추천',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFFB7185),
+                ),
+              ),
+            ),
+          ],
+        ),
         TextField(
           controller: _messageCtrl,
           maxLines: 5,
           decoration: _dec(
-            '전하고 싶은 말',
-            hint: 'AI 추천을 눌러보세요 — 마음에 들면 그대로, 아니면 다듬어주세요',
+            '',
+            hint: '하고 싶은 내용을 적고 ✨ AI 추천을 누르면 맞춤 인사말 5종을 추천해드려요',
           ),
         ),
         const SizedBox(height: 14),

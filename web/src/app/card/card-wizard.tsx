@@ -73,8 +73,9 @@ export function CardWizard() {
     }
   }
 
-  // AI 인사말 추천 — 카드 종류에 맞는 문구 5종 + 화풍/이미지매체 (종류 탭 시 자동)
-  async function recommend(k: CardKind) {
+  // AI 인사말 추천 — 카드 종류에 맞는 문구 5종 + 화풍/이미지매체.
+  // hint가 있으면(전하고 싶은 말 박스 내용) 그 내용을 참고해 맞춤 추천.
+  async function recommend(k: CardKind, hint = "") {
     const reqId = ++composeRef.current;
     setComposing(true);
     setComposeError(null);
@@ -82,7 +83,11 @@ export function CardWizard() {
       const res = await fetch("/api/ai-compose", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "card", card_kind: k }),
+        body: JSON.stringify({
+          kind: "card",
+          card_kind: k,
+          text: hint.trim(),
+        }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
@@ -280,11 +285,21 @@ export function CardWizard() {
           </div>
         )}
 
-        {/* 메시지 */}
-        <label className="flex flex-col gap-1">
-          <span className={labelCls} style={{ color: SUB }}>
-            전하고 싶은 말
-          </span>
+        {/* 메시지 — 박스 내용을 힌트로 AI 재추천 가능 */}
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className={labelCls} style={{ color: SUB, marginBottom: 0 }}>
+              전하고 싶은 말
+            </span>
+            <button
+              type="button"
+              onClick={() => void recommend(kind, message)}
+              disabled={composing}
+              className="text-xs font-bold text-rose-500 disabled:opacity-50"
+            >
+              {composing ? "추천 중…" : "✨ AI 추천"}
+            </button>
+          </div>
           <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -292,7 +307,7 @@ export function CardWizard() {
             placeholder="후보를 고르거나 직접 써주세요 — 마음에 들면 그대로, 아니면 다듬어주세요"
             className={`${inputCls} resize-none`}
           />
-        </label>
+        </div>
 
         {/* 카드 이미지 — [이미지 생성] 버튼으로만 생성 */}
         <div>
