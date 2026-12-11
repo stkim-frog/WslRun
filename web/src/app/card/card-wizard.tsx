@@ -13,6 +13,14 @@ const KIND_PHRASE: Record<CardKind, string> = {
   celebrate: "celebration greeting card, confetti and party",
   farewell: "farewell greeting card, soft sunset and warm memories",
   again: "see you again greeting card, friendly wave and hope",
+  birthday: "birthday greeting card, cake candles and balloons",
+  holiday: "korean holiday greeting card, traditional dancheong and persimmon",
+  love: "love greeting card, soft hearts and flowers",
+  gift: "gift greeting card, present box and ribbon",
+  sorry: "apology greeting card, humble and sincere",
+  getwell: "get well greeting card, flowers and encouragement",
+  wedding: "wedding greeting card, rings and bouquet",
+  grad: "graduation greeting card, cap and diploma",
 };
 
 const inputCls =
@@ -218,7 +226,7 @@ export function CardWizard() {
       <div className="mt-4 flex flex-1 flex-col gap-4">
         {/* 카드 종류 — 탭하면 인사말 5종 자동 추천 */}
         <div>
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1">
             {CARD_KINDS.map((k) => (
               <button
                 key={k.id}
@@ -230,16 +238,16 @@ export function CardWizard() {
                   setImageUrl(null);
                   void recommend(k.id);
                 }}
-                className={`flex flex-col items-center gap-1 rounded-xl border py-2.5 transition ${
+                className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-2 transition ${
                   kind === k.id
                     ? "border-rose-400 bg-rose-50"
                     : "border-neutral-200 bg-white hover:border-rose-300 dark:border-neutral-700 dark:bg-neutral-900"
                 }`}
               >
-                <span className="text-lg">{k.emoji}</span>
+                <span className="text-sm">{k.emoji}</span>
                 <span
-                  className={`text-[11px] font-bold ${
-                    kind === k.id ? "text-rose-600" : "text-neutral-500"
+                  className={`text-xs font-bold ${
+                    kind === k.id ? "text-rose-600" : "text-neutral-600 dark:text-neutral-300"
                   }`}
                 >
                   {k.label}

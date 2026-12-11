@@ -21,6 +21,14 @@ class _CardScreenState extends State<CardScreen> {
     'celebrate': 'celebration greeting card, confetti and party',
     'farewell': 'farewell greeting card, soft sunset and warm memories',
     'again': 'see you again greeting card, friendly wave and hope',
+    'birthday': 'birthday greeting card, cake candles and balloons',
+    'holiday': 'korean holiday greeting card, traditional dancheong and persimmon',
+    'love': 'love greeting card, soft hearts and flowers',
+    'gift': 'gift greeting card, present box and ribbon',
+    'sorry': 'apology greeting card, humble and sincere',
+    'getwell': 'get well greeting card, flowers and encouragement',
+    'wedding': 'wedding greeting card, rings and bouquet',
+    'grad': 'graduation greeting card, cap and diploma',
   };
 
   String _kind = 'thanks';
@@ -315,58 +323,62 @@ class _CardScreenState extends State<CardScreen> {
         ),
         const SizedBox(height: 12),
 
-        // 카드 종류 — 첫 선택 (4종 가로)
-        Row(
-          children: [
-            for (final k in kCardKinds)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () {
-                      setState(() {
-                        _kind = k.id;
-                        _candidates = const [];
-                        _messageCtrl.clear();
-                        _imageUrl = null;
-                      });
-                      _recommend(k.id);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: _kind == k.id
-                            ? const Color(0xFFFFF1F2)
-                            : kCard,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: _kind == k.id
-                              ? const Color(0xFFFB7185)
-                              : kLine,
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(k.emoji, style: const TextStyle(fontSize: 18)),
-                          const SizedBox(height: 2),
-                          Text(
-                            k.label,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: _kind == k.id
-                                  ? const Color(0xFF9F1239)
-                                  : kSubText,
-                            ),
-                          ),
-                        ],
-                      ),
+        // 카드 종류 — 가로 스크롤 칩 (12종)
+        SizedBox(
+          height: 38,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: kCardKinds.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            itemBuilder: (context, i) {
+              final k = kCardKinds[i];
+              final selected = _kind == k.id;
+              return InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  setState(() {
+                    _kind = k.id;
+                    _candidates = const [];
+                    _messageCtrl.clear();
+                    _imageUrl = null;
+                  });
+                  _recommend(k.id);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFFFFF1F2) : kCard,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: selected
+                          ? const Color(0xFFFB7185)
+                          : const Color(0xFFE5E0D8),
                     ),
                   ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(k.emoji, style: const TextStyle(fontSize: 14)),
+                      const SizedBox(width: 4),
+                      Text(
+                        k.label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: selected
+                              ? const Color(0xFF9F1239)
+                              : kSubText,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+              );
+            },
+          ),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 4, left: 2),

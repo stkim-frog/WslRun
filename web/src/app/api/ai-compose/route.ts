@@ -142,14 +142,7 @@ function buildCardKindPrompt(
 ): string {
   const meta = CARD_KINDS.find((k) => k.id === cardKind);
   const label = meta?.label ?? cardKind;
-  const mood =
-    cardKind === "thanks"
-      ? "진심 어린 감사와 존경의 분위기"
-      : cardKind === "celebrate"
-        ? "밝고 축하하는 분위기"
-        : cardKind === "farewell"
-          ? "아쉽지만 따뜻하게 응원하는 이별의 분위기"
-          : "반갑고 기대감 있는 재회의 분위기";
+  const mood = meta?.mood ?? "따뜻하고 진심 어린 분위기";
   return [
     `You write Korean greeting card messages for a ${label} card.`,
     "Output ONLY a JSON object:",

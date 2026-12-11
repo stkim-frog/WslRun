@@ -17,9 +17,17 @@ class CardKindInfo {
 
 const kCardKinds = <CardKindInfo>[
   CardKindInfo('thanks', '감사 인사', '💐', '도움을 주신 분께 고마움을 전해요'),
-  CardKindInfo('celebrate', '축하', '🎉', '합격·승진·결혼 등 기쁜 소식을 축하해요'),
+  CardKindInfo('celebrate', '축하', '🎉', '합격·승진 등 기쁜 소식을 축하해요'),
   CardKindInfo('farewell', '작별 인사', '💌', '떠나는 분께 아쉬움과 감사를 전해요'),
   CardKindInfo('again', '다시 만나요', '👋', '헤어졌다가 다시 만날 때 인사를 나눠요'),
+  CardKindInfo('birthday', '생일', '🎂', '생일을 맞은 분께 축하와 소원을 전해요'),
+  CardKindInfo('holiday', '명절', '🧧', '추석·설날 등 명절 덕담을 전해요'),
+  CardKindInfo('love', '사랑해요', '💕', '좋아하는 사람에게 마음을 전해요'),
+  CardKindInfo('gift', '선물', '🎁', '선물을 받은 분께 감사와 기쁨을 전해요'),
+  CardKindInfo('sorry', '사과', '🙇', '잘못한 일을 진심으로 사과해요'),
+  CardKindInfo('getwell', '쾌유·응원', '🌷', '아픈 분께 쾌유와 응원을 전해요'),
+  CardKindInfo('wedding', '결혼', '💍', '결혼하는 분께 축하와 덕담을 전해요'),
+  CardKindInfo('grad', '입학·졸업', '🎓', '입학·졸업을 축하하고 격려해요'),
 ];
 
 CardKindInfo cardKindOf(String id) =>
