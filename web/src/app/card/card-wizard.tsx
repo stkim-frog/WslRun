@@ -307,6 +307,9 @@ export function CardWizard() {
             placeholder="후보를 고르거나 직접 써주세요 — 마음에 들면 그대로, 아니면 다듬어주세요"
             className={`${inputCls} resize-none`}
           />
+          <p className="mt-1 text-[11px]" style={{ color: SUB }}>
+            하고 싶은 내용을 적고 ✨ AI 추천을 누르면 그 내용을 참고해 인사말을 다시 추천해드려요
+          </p>
         </div>
 
         {/* 카드 이미지 — [이미지 생성] 버튼으로만 생성 */}

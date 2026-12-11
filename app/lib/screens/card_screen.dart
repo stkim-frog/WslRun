@@ -471,10 +471,15 @@ class _CardScreenState extends State<CardScreen> {
           maxLines: 5,
           decoration: _dec(
             '',
-            hint: '하고 싶은 내용을 적고 ✨ AI 추천을 누르면 맞춤 인사말 5종을 추천해드려요',
+            hint: '후보를 고르거나 하고 싶은 내용을 적어주세요',
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 4),
+        const Text(
+          '하고 싶은 내용을 적고 ✨ AI 추천을 누르면 그 내용을 참고해 인사말을 다시 추천해드려요',
+          style: TextStyle(fontSize: 11, color: kSubText, height: 1.4),
+        ),
+        const SizedBox(height: 10),
 
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
