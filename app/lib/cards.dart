@@ -52,14 +52,23 @@ class CardRecord {
   );
 }
 
-/// 한줄카드장 — 한 줄 입력을 AI가 카드 초안으로 변환.
-/// POST /api/ai-compose {text, kind:'card'} → {kind, recipient, sender, message, theme, image_style}
-Future<Map<String, dynamic>?> composeCardDraft(String text) async {
+/// 한줄카드장 AI 인사말 추천 — POST /api/ai-compose {text, kind:'card', card_kind}
+/// text는 선택적 힌트, card_kind(종류 id)로 해당 분위기의 인사말 생성
+Future<Map<String, dynamic>?> composeCardDraft(
+  String text, {
+  String? cardKind,
+}) async {
   try {
     final client = HttpClient();
     final req = await client.postUrl(Uri.parse('$siteUrl/api/ai-compose'));
     req.headers.contentType = ContentType.json;
-    req.write(jsonEncode({'text': text, 'kind': 'card'}));
+    req.write(
+      jsonEncode({
+        'text': text,
+        'kind': 'card',
+        'card_kind': ?cardKind,
+      }),
+    );
     final res = await req.close().timeout(const Duration(seconds: 60));
     final body = await res.transform(utf8.decoder).join();
     client.close();

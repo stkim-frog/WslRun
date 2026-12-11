@@ -135,8 +135,46 @@ function cleanCategory(v: unknown): string {
   return s && AI_CATEGORIES.includes(s) ? s : AI_CATEGORIES[0];
 }
 
-function buildPrompt(text: string, kind: string, today: string): string {
+function buildCardKindPrompt(
+  cardKind: string,
+  text: string,
+  today: string,
+): string {
+  const meta = CARD_KINDS.find((k) => k.id === cardKind);
+  const label = meta?.label ?? cardKind;
+  const mood =
+    cardKind === "thanks"
+      ? "진심 어린 감사와 존경의 분위기"
+      : cardKind === "celebrate"
+        ? "밝고 축하하는 분위기"
+        : cardKind === "farewell"
+          ? "아쉽지만 따뜻하게 응원하는 이별의 분위기"
+          : "반갑고 기대감 있는 재회의 분위기";
+  return [
+    `You write a Korean greeting card message for a ${label} card.`,
+    "Output ONLY a JSON object:",
+    '{"recipient": string|null, "sender": string|null, "message": string, "theme": string, "image_style": "illustration"|"photo"}',
+    "Rules:",
+    `- Card kind: ${label} — ${mood}`,
+    "- recipient: person being greeted if mentioned in the user note, else null",
+    "- sender: sender name if mentioned, else null",
+    "- message: warm polished Korean card message, 2-4 sentences, max 300 chars; match the card kind's mood; use the user note's facts if provided, do not invent names",
+    "- theme: EXACTLY one of: " + AI_STYLES.map((s) => s.value).join(", "),
+    "- image_style: 'illustration' for illustrated cards, 'photo' for realistic photo cards",
+    "- No markdown, no explanation",
+    `- Today is ${today}`,
+    text ? `User note: ${text}` : "User note: (none — write a general message)",
+  ].join("\n");
+}
+
+function buildPrompt(
+  text: string,
+  kind: string,
+  today: string,
+  cardKind?: string,
+): string {
   if (kind === "card") {
+    if (cardKind) return buildCardKindPrompt(cardKind, text, today);
     return [
       "You convert a Korean one-line greeting request into a greeting card JSON for an app.",
       "Output ONLY a JSON object:",
@@ -192,6 +230,7 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as {
     text?: string;
     kind?: string;
+    card_kind?: string;
   } | null;
 
   const text = (typeof body?.text === "string" ? body.text : "")
@@ -203,14 +242,19 @@ export async function POST(req: NextRequest) {
       : body?.kind === "card"
         ? "card"
         : "invitation";
-  if (!text) {
+  // 카드 추천은 card_kind만으로도 동작 — text는 선택적 힌트
+  const requestedCardKind =
+    kind === "card" && CARD_KINDS.some((k) => k.id === body?.card_kind)
+      ? (body!.card_kind as string)
+      : null;
+  if (!text && !requestedCardKind) {
     return NextResponse.json({ ok: false, reason: "invalid" });
   }
 
   const today = new Date().toLocaleDateString("sv-SE", {
     timeZone: "Asia/Seoul",
   });
-  const prompt = buildPrompt(text, kind, today);
+  const prompt = buildPrompt(text, kind, today, requestedCardKind ?? undefined);
   const raw = (await cfText(prompt)) ?? (await openRouterText(prompt));
   const json = raw ? extractJson(raw) : null;
   if (!json) {
@@ -227,9 +271,11 @@ export async function POST(req: NextRequest) {
   }
 
   if (kind === "card") {
-    const cardKind = CARD_KINDS.some((k) => k.id === json.kind)
-      ? (json.kind as string)
-      : "thanks";
+    const cardKind =
+      requestedCardKind ??
+      (CARD_KINDS.some((k) => k.id === json.kind)
+        ? (json.kind as string)
+        : "thanks");
     const cardMessage = str(json.message, 600);
     if (!cardMessage) {
       return NextResponse.json({ ok: false, reason: "llm" });
