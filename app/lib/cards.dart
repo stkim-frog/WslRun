@@ -193,6 +193,55 @@ Future<String?> generateCardImage({
   }
 }
 
+/// 카드 실사 사진 후보 1건 — /api/pixabay-suggest 응답 항목
+class CardPhotoPick {
+  const CardPhotoPick({
+    required this.id,
+    required this.thumb,
+    required this.full,
+  });
+  final int id;
+  final String thumb;
+  final String full;
+}
+
+/// 카드용 실사 사진 추천 — POST /api/pixabay-suggest {category, context}
+/// 종류 라벨+분위기/메시지를 Pixabay 검색 후보(최대 12장)로 변환.
+Future<List<CardPhotoPick>> suggestCardPhotos({
+  required String category,
+  required String context,
+}) async {
+  try {
+    final client = HttpClient();
+    final req = await client.postUrl(
+      Uri.parse('$siteUrl/api/pixabay-suggest'),
+    );
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode({'category': category, 'context': context}));
+    final res = await req.close().timeout(const Duration(seconds: 60));
+    final body = await res.transform(utf8.decoder).join();
+    client.close();
+    if (res.statusCode != 200) return const [];
+    final j = jsonDecode(body) as Map<String, dynamic>;
+    if (j['ok'] != true) return const [];
+    final raw = j['photos'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map(
+          (m) => CardPhotoPick(
+            id: (m['id'] as num?)?.toInt() ?? 0,
+            thumb: m['thumb'] as String? ?? '',
+            full: m['full'] as String? ?? '',
+          ),
+        )
+        .where((p) => p.full.isNotEmpty)
+        .toList();
+  } catch (_) {
+    return const [];
+  }
+}
+
 /// 인사 카드 — 기기 로컬 레지스트리 (util.dart의 invite_registry와 동일 패턴)
 /// "내가 만든/받은" 카드만 기록. 서버에는 아무것도 안 올라감.
 /// - received: 카드 링크 열람 시 자동 저장

@@ -37,6 +37,9 @@ class _CardScreenState extends State<CardScreen> {
   String _imageStyle = 'illustration';
   String? _imageUrl;
   bool _imgLoading = false;
+  // 실사 사진 후보 — /api/pixabay-suggest 결과
+  List<CardPhotoPick> _pixPhotos = const [];
+  bool _pixLoading = false;
   bool _composing = false;
   String? _composeError;
   List<String> _candidates = const [];
@@ -97,6 +100,23 @@ class _CardScreenState extends State<CardScreen> {
     });
   }
 
+  /// 실사 사진 추천 — 종류+분위기/메시지를 Pixabay 검색 후보로 변환
+  Future<void> _suggestPhotos() async {
+    if (_pixLoading) return;
+    setState(() => _pixLoading = true);
+    final k = cardKindOf(_kind);
+    final context = '${k.hint}. ${_messageCtrl.text.trim()}'.trim();
+    final photos = await suggestCardPhotos(
+      category: k.label,
+      context: context.length > 200 ? context.substring(0, 200) : context,
+    );
+    if (!mounted) return;
+    setState(() {
+      _pixLoading = false;
+      if (photos.isNotEmpty) _pixPhotos = photos;
+    });
+  }
+
   /// AI 인사말 추천 — 카드 종류에 맞는 문구 5종 + 화풍 생성 (종류 탭 시 자동).
   /// hint가 있으면(전하고 싶은 말 박스 내용) 그 내용을 참고해 맞춤 추천.
   Future<void> _recommend([String? kind, String? hint]) async {
@@ -129,6 +149,7 @@ class _CardScreenState extends State<CardScreen> {
       _theme = theme;
       _imageStyle = imageStyle;
       _imageUrl = null;
+      _pixPhotos = const [];
       _error = null;
     });
   }
@@ -173,6 +194,7 @@ class _CardScreenState extends State<CardScreen> {
       _messageCtrl.clear();
       _candidates = const [];
       _imageUrl = null;
+      _pixPhotos = const [];
       _error = null;
     });
     _recommend('thanks');
@@ -370,6 +392,7 @@ class _CardScreenState extends State<CardScreen> {
                     _candidates = const [];
                     _messageCtrl.clear();
                     _imageUrl = null;
+                    _pixPhotos = const [];
                   });
                   _recommend(k.id);
                 },
@@ -556,20 +579,35 @@ class _CardScreenState extends State<CardScreen> {
                 color: kInk,
               ),
             ),
-            TextButton(
-              onPressed: _imgLoading ? null : _generateImage,
-              child: Text(
-                _imgLoading
-                    ? '생성 중…'
-                    : _imageUrl != null
-                    ? '↻ 다시 만들기'
-                    : '✨ 이미지 만들기',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFFFB7185),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: _pixLoading ? null : _suggestPhotos,
+                  child: Text(
+                    _pixLoading ? '검색 중…' : '🖼️ 실사',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: kSubText,
+                    ),
+                  ),
                 ),
-              ),
+                TextButton(
+                  onPressed: _imgLoading ? null : _generateImage,
+                  child: Text(
+                    _imgLoading
+                        ? '생성 중…'
+                        : _imageUrl != null
+                        ? '↻ 다시 만들기'
+                        : '✨ 이미지 만들기',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFFB7185),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -610,6 +648,55 @@ class _CardScreenState extends State<CardScreen> {
             child: const Text(
               '이미지 없이도 만들 수 있어요',
               style: TextStyle(fontSize: 12, color: kSubText),
+            ),
+          ),
+        if (_pixPhotos.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '실사 사진 후보 — 탭하면 선택돼요',
+                  style: TextStyle(fontSize: 11, color: kSubText),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 64,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _pixPhotos.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 6),
+                    itemBuilder: (context, i) {
+                      final p = _pixPhotos[i];
+                      final sel = _imageUrl == p.full;
+                      return GestureDetector(
+                        onTap: () => setState(() => _imageUrl = p.full),
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: sel
+                                  ? const Color(0xFFFB7185)
+                                  : kLine,
+                              width: sel ? 2 : 1,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.network(
+                            p.thumb,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const SizedBox.shrink(),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
         if (_error != null)

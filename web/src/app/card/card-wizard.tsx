@@ -40,6 +40,11 @@ export function CardWizard() {
   const [imageStyle, setImageStyle] = useState("illustration");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imgLoading, setImgLoading] = useState(false);
+  // 실사 사진 후보 — /api/pixabay-suggest 결과 (R2 풀 URL)
+  const [pixPhotos, setPixPhotos] = useState<
+    { id: number; thumb: string; full: string }[]
+  >([]);
+  const [pixLoading, setPixLoading] = useState(false);
   // 종류 칩 가로 스크롤 — 끝에 도달하기 전까지 우측 페이드로 '더 있음' 표시
   const [chipsAtEnd, setChipsAtEnd] = useState(false);
 
@@ -83,6 +88,31 @@ export function CardWizard() {
     }
   }
 
+  // 실사 사진 추천 — 종류+분위기/메시지를 Pixabay 검색어로 변환해 후보 반환
+  async function suggestPhotos() {
+    if (pixLoading) return;
+    setPixLoading(true);
+    try {
+      const res = await fetch("/api/pixabay-suggest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: kindMeta.label,
+          context: `${kindMeta.mood}. ${message.trim()}`.slice(0, 200),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        photos?: { id: number; thumb: string; full: string }[];
+      };
+      if (data.ok && data.photos?.length) setPixPhotos(data.photos);
+    } catch {
+      // 추천 실패해도 카드 생성은 가능
+    } finally {
+      setPixLoading(false);
+    }
+  }
+
   // AI 인사말 추천 — 카드 종류에 맞는 문구 5종 + 화풍/이미지매체.
   // hint가 있으면(전하고 싶은 말 박스 내용) 그 내용을 참고해 맞춤 추천.
   async function recommend(k: CardKind, hint = "") {
@@ -123,6 +153,7 @@ export function CardWizard() {
       setTheme(d.theme || "warm");
       setImageStyle(d.image_style === "photo" ? "photo" : "illustration");
       setImageUrl(null);
+      setPixPhotos([]);
     } catch {
       if (reqId === composeRef.current) {
         setComposeError("인사말 추천에 실패했습니다. 잠시 후 다시 시도해주세요.");
@@ -177,6 +208,7 @@ export function CardWizard() {
     setCandidates([]);
     setMessage("");
     setImageUrl(null);
+    setPixPhotos([]);
     void recommend("thanks");
   }
 
@@ -256,6 +288,7 @@ export function CardWizard() {
                   setCandidates([]);
                   setMessage("");
                   setImageUrl(null);
+                  setPixPhotos([]);
                   void recommend(k.id);
                 }}
                 className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-2 transition ${
@@ -356,18 +389,28 @@ export function CardWizard() {
             <span className="text-xs font-bold" style={{ color: SUB }}>
               카드 이미지
             </span>
-            <button
-              type="button"
-              onClick={() => void generateImage(kind, theme, imageStyle)}
-              disabled={imgLoading}
-              className="text-xs font-bold text-rose-500 disabled:opacity-50"
-            >
-              {imgLoading
-                ? "생성 중…"
-                : imageUrl
-                  ? "↻ 다시 만들기"
-                  : "✨ 이미지 생성"}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void suggestPhotos()}
+                disabled={pixLoading}
+                className="text-xs font-bold text-neutral-500 disabled:opacity-50 dark:text-neutral-400"
+              >
+                {pixLoading ? "검색 중…" : "🖼️ 실사"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void generateImage(kind, theme, imageStyle)}
+                disabled={imgLoading}
+                className="text-xs font-bold text-rose-500 disabled:opacity-50"
+              >
+                {imgLoading
+                  ? "생성 중…"
+                  : imageUrl
+                    ? "↻ 다시 만들기"
+                    : "✨ 이미지 생성"}
+              </button>
+            </div>
           </div>
           {imgLoading ? (
             <div className="flex aspect-[4/3] w-full items-center justify-center rounded-xl border border-neutral-200 bg-neutral-100 text-sm text-neutral-400 dark:border-neutral-700">
@@ -389,6 +432,34 @@ export function CardWizard() {
             >
               ✨ 이미지 없이도 만들 수 있어요 — 탭하면 생성
             </button>
+          )}
+          {pixPhotos.length > 0 && (
+            <div className="mt-2">
+              <p className="mb-1 text-[11px]" style={{ color: SUB }}>
+                실사 사진 후보 — 탭하면 카드 이미지로 선택돼요
+              </p>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {pixPhotos.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setImageUrl(p.full)}
+                    className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                      imageUrl === p.full
+                        ? "border-rose-400"
+                        : "border-transparent hover:border-rose-300"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={p.thumb}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
         </div>
 
