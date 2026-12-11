@@ -1,6 +1,6 @@
 import { OnelineClient } from "./oneline-client";
 
-export const metadata = { title: "한줄초대장" };
+export const metadata = { title: "한줄초대" };
 
 export default function OnelinePage() {
   return (

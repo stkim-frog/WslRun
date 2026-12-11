@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../cards.dart';
 import '../theme.dart';
 
-/// 한줄카드장 — 한 화면: 카드 종류 탭 → AI 인사말 5종 자동 추천 → 선택/다듬기 →
+/// 한줄카드 — 한 화면: 카드 종류 탭 → AI 인사말 5종 자동 추천 → 선택/다듬기 →
 /// [이미지 생성] → [카드 만들기] → 같은 화면 카드+카톡 공유 (수동 버튼).
 /// 웹 /card (card-wizard.tsx)와 동일 플로우.
 class CardScreen extends StatefulWidget {
@@ -192,7 +192,7 @@ class _CardScreenState extends State<CardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kBg,
-      appBar: AppBar(title: const Text('💌 한줄카드장')),
+      appBar: AppBar(title: const Text('💌 한줄카드')),
       body: _createdUrl != null ? _buildCreated() : _buildEditor(),
       bottomNavigationBar: _createdUrl == null ? _buildBottomBar() : null,
     );

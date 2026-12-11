@@ -172,7 +172,7 @@ function greetingList(category: string, phrase: string): string[] {
 
 const input =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900";
-// 정성초대장(create-wizard)과 동일한 필드 라벨 스타일 — 입력 패턴 통일
+// 정성초대(create-wizard)과 동일한 필드 라벨 스타일 — 입력 패턴 통일
 const label = "mb-1 block text-sm font-medium";
 
 interface GalleryItem {

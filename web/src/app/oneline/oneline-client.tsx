@@ -6,7 +6,7 @@ import { RespKeyField } from "../create/resp-key-field";
 import { exampleRank } from "@/lib/ai-styles";
 import { useCurrentMonth } from "@/lib/use-current-month";
 
-// 한줄초대장 — 한 줄 설명 → AI가 초안 작성 → 수정 후 바로 생성
+// 한줄초대 — 한 줄 설명 → AI가 초안 작성 → 수정 후 바로 생성
 // /api/ai-compose(kind=invitation) → /api/pixabay-suggest(사진) → createInvitation FormData
 
 type Draft = {
@@ -237,7 +237,7 @@ export function OnelineClient() {
     <div className="flex flex-1 flex-col gap-3">
       <div className="rounded-2xl bg-gradient-to-br from-yellow-300 to-amber-400 p-4 shadow-sm">
         <h1 className="text-lg font-extrabold text-neutral-900">
-          ✨ 한줄초대장
+          ✨ 한줄초대
         </h1>
         <p className="mt-0.5 text-[12px] font-medium text-neutral-700">
           모임을 한 줄로 적으면 AI가 초대장을 작성해드립니다

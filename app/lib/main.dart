@@ -68,9 +68,9 @@ class _MainShellState extends State<MainShell> {
   /// 각 화면을 뒤로가기 가능한 독립 페이지로 push, 복귀 시 홈 갱신
   void _openMenu(int i) {
     final (screen, title) = switch (i) {
-      1 => (const CreateInvitationScreen(), '정성초대장'),
-      2 => (const AiImageScreen(), '감성초대장'),
-      _ => (InvitationListScreen(refreshTick: 0), '초대장·카드'),
+      1 => (const CreateInvitationScreen(), '정성초대'),
+      2 => (const AiImageScreen(), '감성초대'),
+      _ => (InvitationListScreen(refreshTick: 0), '초대·카드'),
     };
     Navigator.of(context)
         .push(

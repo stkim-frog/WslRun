@@ -4,7 +4,7 @@ import { SAMPLE_INVITATIONS } from "@/lib/samples";
 import { SampleGallery, type SampleCard } from "./sample-gallery";
 
 // 앱 홈 화면(99.Template 11/12 시안)과 동일한 글래스 카드 구성.
-// 포지셔닝: 한줄초대장(메인 히어로) → 한줄카드장 → 감성/정성초대장(서브 2분할) → 초대장·카드 목록(최하단).
+// 포지셔닝: 한줄초대(메인 히어로) → 한줄카드 → 감성/정성초대(서브 2분할) → 초대·카드 목록(최하단).
 // 배경 그라데이션/부유 애니메이션은 globals.css의 home-* 키프레임 사용.
 export const instant = false;
 
@@ -121,7 +121,7 @@ export default async function Home() {
         </span>
       </header>
 
-      {/* 한줄초대장 히어로 → /oneline — 메인 서비스 (브랜드 옐로우) */}
+      {/* 한줄초대 히어로 → /oneline — 메인 서비스 (브랜드 옐로우) */}
       <Link
         href="/oneline"
         className="home-ai-gradient relative mt-5 block h-[220px] overflow-hidden rounded-[26px] p-6 shadow-[0_10px_22px_rgba(245,124,0,0.3)] transition-transform active:scale-[0.98]"
@@ -156,7 +156,7 @@ export default async function Home() {
             className="mt-3 text-[22px] font-extrabold tracking-tight"
             style={{ color: INK }}
           >
-            한줄초대장
+            한줄초대
           </h2>
           <p className="mt-1.5 text-[13.5px] font-medium" style={{ color: "rgba(60,30,30,0.75)" }}>
             한 줄만 적으면 AI가 초대장을 완성해드려요
@@ -175,7 +175,7 @@ export default async function Home() {
         </div>
       </Link>
 
-      {/* 한줄카드장 → /card — 한줄초대장 바로 아래, AI 원클릭 인사 카드 (로즈 톤) */}
+      {/* 한줄카드 → /card — 한줄초대 바로 아래, AI 원클릭 인사 카드 (로즈 톤) */}
       <Link
         href="/card"
         className="relative mt-3.5 flex h-[105px] items-center gap-4 overflow-hidden rounded-[26px] p-4 text-white shadow-[0_10px_22px_rgba(244,63,94,0.28)] transition-transform active:scale-[0.98]"
@@ -187,7 +187,7 @@ export default async function Home() {
           <span className="inline-block rounded-lg bg-white/20 px-2 py-0.5 text-[10px] font-bold">
             ✨ AI 원클릭
           </span>
-          <p className="mt-1.5 text-lg font-extrabold">한줄카드장</p>
+          <p className="mt-1.5 text-lg font-extrabold">한줄카드</p>
           <p className="mt-0.5 whitespace-pre-line text-[12px] font-medium text-white/85">
             {"한 줄만 적으면 AI가\n인사 카드를 완성해드려요"}
           </p>
@@ -195,7 +195,7 @@ export default async function Home() {
         <div className="pointer-events-none shrink-0 text-3xl">💌</div>
       </Link>
 
-      {/* 서브 2분할 — 감성초대장 / 정성초대장 */}
+      {/* 서브 2분할 — 감성초대 / 정성초대 */}
       <div className="mt-3.5 flex items-start gap-3.5">
         <div className="flex flex-1 flex-col">
         <Link
@@ -211,7 +211,7 @@ export default async function Home() {
               className="text-lg font-extrabold text-white"
               style={{ textShadow: "0 1px 3px rgba(0,0,0,0.25)" }}
             >
-              감성초대장
+              감성초대
             </p>
             <p
               className="mt-1 whitespace-pre-line text-[12.5px] font-medium text-white/85"
@@ -235,7 +235,7 @@ export default async function Home() {
           }}
         >
           <div>
-            <p className="text-lg font-extrabold">정성초대장</p>
+            <p className="text-lg font-extrabold">정성초대</p>
             <p className="mt-1 whitespace-pre-line text-[12.5px] font-medium text-white/70">
               AI추천 실사사진{"\n"}내사진첨부
             </p>
@@ -256,7 +256,7 @@ export default async function Home() {
         }}
       >
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-extrabold">초대장·카드</p>
+          <p className="text-lg font-extrabold">초대·카드</p>
           <p className="mt-1 text-[12.5px] font-medium text-white/70">
             만든 것과 받은 것 모아보기
           </p>

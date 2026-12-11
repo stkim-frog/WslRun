@@ -527,7 +527,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                           hidden.isNotEmpty
                               ? '표시 중인 카드가 없습니다.\n아래 \'숨긴 카드\'에서 복원하세요.'
                               : _cardListTab == 'made'
-                                  ? '만든 카드가 없습니다.\n한줄카드장에서 카드를 만들면 여기에 표시됩니다.'
+                                  ? '만든 카드가 없습니다.\n한줄카드에서 카드를 만들면 여기에 표시됩니다.'
                                   : '받은 카드가 없습니다.\n카드 링크를 열면 여기에 자동으로 저장됩니다.',
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: kSubText, fontSize: 13),

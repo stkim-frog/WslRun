@@ -60,7 +60,7 @@ class CardRecord {
   );
 }
 
-/// 한줄카드장 AI 인사말 추천 — POST /api/ai-compose {text, kind:'card', card_kind}
+/// 한줄카드 AI 인사말 추천 — POST /api/ai-compose {text, kind:'card', card_kind}
 /// text는 선택적 힌트, card_kind(종류 id)로 해당 분위기의 인사말 생성
 Future<Map<String, dynamic>?> composeCardDraft(
   String text, {
@@ -149,7 +149,7 @@ Future<String?> createCard({
   }
 }
 
-/// 카드용 AI 이미지 생성 — /api/generate-image (감성초대장과 동일 API)
+/// 카드용 AI 이미지 생성 — /api/generate-image (감성초대과 동일 API)
 Future<String?> generateCardImage({
   required String theme,
   required String imageStyle,

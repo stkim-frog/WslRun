@@ -13,7 +13,7 @@ import '../theme.dart';
 import '../util.dart';
 import 'detail_screen.dart';
 
-/// 한줄초대장 — 한 줄 설명 → AI가 초안 작성 → 수정 후 바로 생성
+/// 한줄초대 — 한 줄 설명 → AI가 초안 작성 → 수정 후 바로 생성
 /// 웹 /oneline과 동일 플로우: /api/ai-compose → /api/pixabay-suggest → RPC create_invitation_v5
 class OnelineScreen extends StatefulWidget {
   const OnelineScreen({super.key});
@@ -460,7 +460,7 @@ class _OnelineScreenState extends State<OnelineScreen> {
         foregroundColor: kText,
         elevation: 0,
         title: const Text(
-          '✨ 한줄초대장',
+          '✨ 한줄초대',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
       ),

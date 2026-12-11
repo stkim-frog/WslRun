@@ -72,13 +72,13 @@ class _HomeScreenState extends State<HomeScreen>
             children: [
               _buildTopHeader(),
               const SizedBox(height: 18),
-              // 한줄초대장 히어로 — 메인 서비스, 탭 시 전용 화면
+              // 한줄초대 히어로 — 메인 서비스, 탭 시 전용 화면
               KeyedSubtree(key: _aiCardKey, child: _buildOnelineHeroCard()),
               const SizedBox(height: 12),
-              // 한줄카드장 — 한줄초대장 바로 아래, AI 원클릭 인사 카드 (로즈 톤)
+              // 한줄카드 — 한줄초대 바로 아래, AI 원클릭 인사 카드 (로즈 톤)
               _buildCardHero(),
               const SizedBox(height: 14),
-              // 서브 2분할 — 감성초대장 / 정성초대장
+              // 서브 2분할 — 감성초대 / 정성초대
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -297,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  /// 한줄카드장 히어로 — 한줄초대장 바로 아래 (로즈 그라데이션, 샘플 이미지 없음)
+  /// 한줄카드 히어로 — 한줄초대 바로 아래 (로즈 그라데이션, 샘플 이미지 없음)
   Widget _buildCardHero() {
     return _PressableGlassCard(
       height: 105,
@@ -328,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
                 SizedBox(height: 4),
                 Text(
-                  '한줄카드장',
+                  '한줄카드',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,
@@ -399,7 +399,7 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  /// 감성초대장 서브 카드 — 탭 시 AI 화면 (메인 히어로는 한줄초대장)
+  /// 감성초대 서브 카드 — 탭 시 AI 화면 (메인 히어로는 한줄초대)
   Widget _buildAiSubCard() {
     return AnimatedBuilder(
       animation: _float,
@@ -423,7 +423,7 @@ class _HomeScreenState extends State<HomeScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    '감성초대장',
+                    '감성초대',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -462,7 +462,7 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  /// 한줄초대장 히어로 카드 — 메인 서비스, 탭 시 전용 화면
+  /// 한줄초대 히어로 카드 — 메인 서비스, 탭 시 전용 화면
   Widget _buildOnelineHeroCard() {
     return AnimatedBuilder(
       animation: _float,
@@ -511,7 +511,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    '한줄초대장',
+                    '한줄초대',
                     style: TextStyle(
                       color: kInk,
                       fontSize: 22,
@@ -585,7 +585,7 @@ class _HomeScreenState extends State<HomeScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '정성초대장',
+                    '정성초대',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -642,7 +642,7 @@ class _HomeScreenState extends State<HomeScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      '초대장·카드',
+                      '초대·카드',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 18,

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { CreateWizard } from "./create-wizard";
 
-export const metadata = { title: "정성초대장" };
+export const metadata = { title: "정성초대" };
 
 export default function CreatePage({
   searchParams,

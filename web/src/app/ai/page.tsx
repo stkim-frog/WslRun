@@ -1,6 +1,6 @@
 import { AiStudio } from "./ai-studio";
 
-export const metadata = { title: "감성초대장" };
+export const metadata = { title: "감성초대" };
 
 export default function AiPage() {
   return (

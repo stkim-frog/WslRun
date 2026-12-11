@@ -19,7 +19,7 @@ const inputCls =
   "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-rose-400 dark:border-neutral-700 dark:bg-neutral-900";
 const labelCls = "mb-1 block text-xs font-bold";
 
-// 한줄카드장 — 한 화면: 카드 종류 탭 → AI 인사말 5종 자동 추천 → 선택/다듬기 →
+// 한줄카드 — 한 화면: 카드 종류 탭 → AI 인사말 5종 자동 추천 → 선택/다듬기 →
 // [이미지 생성] → [카드 만들기] → 같은 화면 카드+카톡 공유 (수동 버튼)
 export function CardWizard() {
   const [kind, setKind] = useState<CardKind>("thanks");
@@ -209,7 +209,7 @@ export function CardWizard() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col bg-[#F7F7F9] px-5 pt-4 pb-28">
       <h1 className="pt-3 text-xl font-extrabold" style={{ color: INK }}>
-        💌 한줄카드장
+        💌 한줄카드
       </h1>
       <p className="mt-1 text-xs" style={{ color: SUB }}>
         카드 종류를 고르면 AI가 어울리는 인사말 5가지를 추천해드려요
