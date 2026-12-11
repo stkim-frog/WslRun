@@ -291,14 +291,24 @@ export function CardWizard() {
             <span className={labelCls} style={{ color: SUB, marginBottom: 0 }}>
               전하고 싶은 말
             </span>
-            <button
-              type="button"
-              onClick={() => void recommend(kind, message)}
-              disabled={composing}
-              className="text-xs font-bold text-rose-500 disabled:opacity-50"
-            >
-              {composing ? "추천 중…" : "✨ AI 추천"}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMessage("")}
+                disabled={!message}
+                className="text-xs font-bold text-neutral-400 disabled:opacity-40"
+              >
+                ↺ 다시쓰기
+              </button>
+              <button
+                type="button"
+                onClick={() => void recommend(kind, message)}
+                disabled={composing}
+                className="text-xs font-bold text-rose-500 disabled:opacity-50"
+              >
+                {composing ? "추천 중…" : "✨ AI 추천"}
+              </button>
+            </div>
           </div>
           <textarea
             value={message}

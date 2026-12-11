@@ -451,18 +451,36 @@ class _CardScreenState extends State<CardScreen> {
                 color: kInk,
               ),
             ),
-            TextButton(
-              onPressed: _composing
-                  ? null
-                  : () => _recommend(null, _messageCtrl.text.trim()),
-              child: Text(
-                _composing ? '추천 중…' : '✨ AI 추천',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFFFB7185),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed: _messageCtrl.text.isEmpty
+                      ? null
+                      : () => setState(() => _messageCtrl.clear()),
+                  child: const Text(
+                    '↺ 다시쓰기',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: kSubText,
+                    ),
+                  ),
                 ),
-              ),
+                TextButton(
+                  onPressed: _composing
+                      ? null
+                      : () => _recommend(null, _messageCtrl.text.trim()),
+                  child: Text(
+                    _composing ? '추천 중…' : '✨ AI 추천',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFFB7185),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
