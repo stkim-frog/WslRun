@@ -146,7 +146,7 @@ function buildCardKindPrompt(
   return [
     `You write Korean greeting card messages for a ${label} card.`,
     "Output ONLY a JSON object:",
-    '{"messages": string[], "theme": string, "image_style": "illustration"|"photo"}',
+    '{"messages": string[], "theme": string, "image_style": "illustration"|"photo", "image_scene": string}',
     "Rules:",
     `- Card kind: ${label} — ${mood}`,
     "- messages: EXACTLY 5 different Korean card messages, 2-4 sentences each, 80-300 chars per message",
@@ -155,6 +155,7 @@ function buildCardKindPrompt(
     "- If a user note is provided, weave its facts naturally into each message; do not invent names",
     "- theme: EXACTLY one of: " + AI_STYLES.map((s) => s.value).join(", "),
     "- image_style: 'illustration' for illustrated cards, 'photo' for realistic photo cards",
+    "- image_scene: ONE English visual scene for the card image, 3-6 words of concrete subjects that match the card kind AND the user note when present (e.g. 'handwritten letter with dried flowers', 'farewell train window sunset'); no punctuation, no text/words in the scene",
     "- No markdown, no explanation",
     `- Today is ${today}`,
     text ? `User note: ${text}` : "User note: (none — write general messages)",
@@ -297,6 +298,7 @@ export async function POST(req: NextRequest) {
         messages: messages.length > 0 ? messages : [cardMessage!],
         theme,
         image_style: imageStyle,
+        image_scene: str(json.image_scene, 120),
       },
     });
   }

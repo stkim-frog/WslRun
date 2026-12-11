@@ -35,6 +35,8 @@ class _CardScreenState extends State<CardScreen> {
   final _messageCtrl = TextEditingController();
   String _theme = 'warm';
   String _imageStyle = 'illustration';
+  // AI가 메시지/종류에 맞춰 만든 이미지 장면 설명 — generate-image phrase로 사용
+  String _imageScene = '';
   String? _imageUrl;
   bool _imgLoading = false;
   // 실사 사진 후보 — /api/pixabay-suggest 결과
@@ -87,7 +89,7 @@ class _CardScreenState extends State<CardScreen> {
       _imgLoading = true;
       _imageUrl = null;
     });
-    final phrase = _kindPhrase[k] ?? '';
+    final phrase = (_imageScene.isNotEmpty ? _imageScene : (_kindPhrase[k] ?? ''));
     final url = await generateCardImage(
       theme: t,
       imageStyle: imgStyle,
@@ -155,6 +157,7 @@ class _CardScreenState extends State<CardScreen> {
     final newKind = kIds.contains(d['kind']) ? d['kind'] as String : k;
     final theme = d['theme'] as String? ?? 'warm';
     final imageStyle = d['image_style'] == 'photo' ? 'photo' : 'illustration';
+    final imageScene = (d['image_scene'] as String? ?? '').trim();
     final rawMsgs = d['messages'];
     final msgs = rawMsgs is List
         ? rawMsgs.whereType<String>().where((m) => m.trim().isNotEmpty).toList()
@@ -165,6 +168,7 @@ class _CardScreenState extends State<CardScreen> {
       _messageCtrl.text = msgs.isNotEmpty ? msgs.first : message;
       _theme = theme;
       _imageStyle = imageStyle;
+      _imageScene = imageScene;
       _imageUrl = null;
       _pixPhotos = const [];
       _pixQuery = '';
@@ -216,6 +220,7 @@ class _CardScreenState extends State<CardScreen> {
       _pixPhotos = const [];
       _pixQuery = '';
       _pixPage = 1;
+      _imageScene = '';
       _error = null;
     });
     _recommend('thanks');
@@ -416,6 +421,7 @@ class _CardScreenState extends State<CardScreen> {
                     _pixPhotos = const [];
                     _pixQuery = '';
                     _pixPage = 1;
+                    _imageScene = '';
                   });
                   _recommend(k.id);
                 },

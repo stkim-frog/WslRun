@@ -659,6 +659,7 @@ export async function POST(req: NextRequest) {
     fresh?: boolean;
     exclude?: unknown;
     imageStyle?: string;
+    purpose?: string;
   } | null;
 
   const theme = typeof body?.theme === "string" ? body.theme : "";
@@ -691,10 +692,12 @@ export async function POST(req: NextRequest) {
   // 앞쪽에 배치해 잘리지 않게 하고, title(한글)은 문자 렌더링 유발로 제외
   const noText =
     "absolutely no text, no letters, no words, no characters, no Chinese characters, no Korean writing, no typography, no signage, no watermark";
+  // 용도 — 카드("greeting card")/초대장("offline meetup invitation") 문구 분기
+  const purpose = body?.purpose === "card" ? "greeting card" : "offline meetup invitation";
   const prompt = [
     imageStyle === "photo"
-      ? `${mediaDesc} for an offline meetup invitation, vertical portrait composition, photorealistic real-life photo, natural lighting, ${noText}`
-      : `${mediaDesc} for an offline meetup invitation, vertical portrait composition, ${noText}`,
+      ? `${mediaDesc} for a ${purpose}, vertical portrait composition, photorealistic real-life photo, natural lighting, ${noText}`
+      : `${mediaDesc} for a ${purpose}, vertical portrait composition, ${noText}`,
     scene ? `Scene: ${scene}.` : "",
   ]
     .filter(Boolean)

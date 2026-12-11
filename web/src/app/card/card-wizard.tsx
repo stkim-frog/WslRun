@@ -38,6 +38,8 @@ export function CardWizard() {
   const [message, setMessage] = useState("");
   const [theme, setTheme] = useState("warm");
   const [imageStyle, setImageStyle] = useState("illustration");
+  // AI가 메시지/종류에 맞춰 만든 이미지 장면 설명 — generate-image phrase로 사용
+  const [imageScene, setImageScene] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imgLoading, setImgLoading] = useState(false);
   // 실사 사진 후보 — /api/pixabay-suggest 결과 (R2 풀 URL)
@@ -74,9 +76,10 @@ export function CardWizard() {
         body: JSON.stringify({
           theme: t,
           imageStyle: is,
-          phrase: KIND_PHRASE[k].slice(0, 100),
+          phrase: (imageScene || KIND_PHRASE[k]).slice(0, 100),
           title: `${CARD_KINDS.find((x) => x.id === k)!.label} 카드`.slice(0, 60),
           category: CARD_KINDS.find((x) => x.id === k)!.label,
+          purpose: "card",
           fresh: true,
         }),
       });
@@ -158,6 +161,7 @@ export function CardWizard() {
           messages?: string[];
           theme?: string;
           image_style?: string;
+          image_scene?: string;
         };
       };
       if (reqId !== composeRef.current) return;
@@ -173,6 +177,7 @@ export function CardWizard() {
       setMessage(msgs[0] ?? d.message!);
       setTheme(d.theme || "warm");
       setImageStyle(d.image_style === "photo" ? "photo" : "illustration");
+      setImageScene(d.image_scene?.trim() ?? "");
       setImageUrl(null);
       setPixPhotos([]);
       setPixQuery("");
@@ -234,6 +239,7 @@ export function CardWizard() {
     setPixPhotos([]);
     setPixQuery("");
     setPixPage(1);
+    setImageScene("");
     void recommend("thanks");
   }
 
@@ -316,6 +322,7 @@ export function CardWizard() {
                   setPixPhotos([]);
                   setPixQuery("");
                   setPixPage(1);
+                  setImageScene("");
                   void recommend(k.id);
                 }}
                 className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-2 transition ${

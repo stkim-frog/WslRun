@@ -164,6 +164,7 @@ Future<String?> generateCardImage({
   required String phrase,
   required String title,
   required String category,
+  String purpose = 'card',
 }) async {
   try {
     final client = HttpClient();
@@ -178,6 +179,7 @@ Future<String?> generateCardImage({
         'phrase': phrase,
         'title': title,
         'category': category,
+        'purpose': purpose,
         'fresh': true,
       }),
     );
