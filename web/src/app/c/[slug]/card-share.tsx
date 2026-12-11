@@ -45,7 +45,7 @@ export function CardShare({
   }, []);
 
   const title = `${card.recipient ? `${card.recipient}님께 ` : ""}${cardKindLabel(card.kind)} 카드`;
-  const description = card.message.slice(0, 60);
+  const description = card.message.slice(0, 100);
 
   function bump() {
     void fetch(`/api/cards/${encodeURIComponent(card.slug)}/share`, {

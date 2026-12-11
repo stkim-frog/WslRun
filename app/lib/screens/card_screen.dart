@@ -164,9 +164,13 @@ class _CardScreenState extends State<CardScreen> {
     final url = _createdUrl;
     if (url == null) return;
     final k = cardKindOf(_kind);
-    await SharePlus.instance.share(
-      ShareParams(text: '[Gather] ${k.label} 카드\n$url'),
-    );
+    // 인사말 앞부분을 공유 텍스트에 포함 — 받는 사람이 대화창에서 바로 읽도록
+    final msg = _messageCtrl.text.trim();
+    final excerpt = msg.length > 100 ? '${msg.substring(0, 100)}…' : msg;
+    final body = excerpt.isEmpty
+        ? '[Gather] ${k.label} 카드\n$url'
+        : '[Gather] ${k.label} 카드\n$excerpt\n\n$url';
+    await SharePlus.instance.share(ShareParams(text: body));
   }
 
   InputDecoration _dec(String label, {String? hint}) => InputDecoration(
