@@ -183,6 +183,36 @@ class _CardScreenState extends State<CardScreen> {
       setState(() => _error = '전하고 싶은 말을 입력해주세요.');
       return;
     }
+    // 이미지가 없으면 카톡 공유 시 기본 이미지가 쓰인다고 안내 (웹 card-wizard와 동일)
+    if (_imageUrl == null) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: kCard,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text(
+            '카드 이미지 없음',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: const Text(
+            '이미지 없이 만들면 카카오톡으로 공유할 때 기본 이미지가 함께 전송됩니다.\n\n이미지 없이 만들겠습니까?',
+            style: TextStyle(fontSize: 13, height: 1.5),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              style: primaryButtonStyle(),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('이미지 없이 만들기'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
     setState(() {
       _creating = true;
       _error = null;

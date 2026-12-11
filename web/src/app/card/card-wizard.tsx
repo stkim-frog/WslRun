@@ -54,6 +54,7 @@ export function CardWizard() {
 
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [noImageConfirm, setNoImageConfirm] = useState(false);
   const [created, setCreated] = useState<{ card: CardRecord; url: string } | null>(null);
   const imgGenRef = useRef(0);
   const composeRef = useRef(0);
@@ -517,7 +518,11 @@ export function CardWizard() {
         <div className="mx-auto w-full max-w-md">
           <button
             type="button"
-            onClick={() => void create()}
+            onClick={() => {
+              // 이미지가 없으면 카톡 공유 시 기본 이미지가 쓰인다고 안내
+              if (imageUrl) void create();
+              else setNoImageConfirm(true);
+            }}
             disabled={!message.trim() || creating}
             className="w-full rounded-xl bg-rose-500 py-3 text-sm font-extrabold text-white transition active:scale-[0.98] disabled:opacity-50"
           >
@@ -525,6 +530,46 @@ export function CardWizard() {
           </button>
         </div>
       </div>
+
+      {/* 이미지 없이 만들기 확인 팝업 */}
+      {noImageConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setNoImageConfirm(false)}
+        >
+          <div
+            className="w-full max-w-xs rounded-xl bg-white p-4 shadow-xl dark:bg-neutral-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="mb-1 text-sm font-bold text-neutral-900 dark:text-neutral-100">
+              카드 이미지 없음
+            </p>
+            <p className="mb-3 text-xs leading-relaxed text-neutral-500">
+              이미지 없이 만들면 카카오톡으로 공유할 때 기본 이미지가 함께
+              전송됩니다.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setNoImageConfirm(false);
+                  void create();
+                }}
+                className="rounded-md bg-rose-500 py-2 text-sm font-bold text-white"
+              >
+                이미지 없이 만들기
+              </button>
+              <button
+                type="button"
+                onClick={() => setNoImageConfirm(false)}
+                className="py-1 text-xs text-neutral-400"
+              >
+                취소
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
