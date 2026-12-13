@@ -39,10 +39,14 @@ function ensureAudio(): HTMLAudioElement {
     audio = new Audio();
     audio.preload = "none";
     audio.addEventListener("ended", () => {
+      if (tracks.length === 0) {
+        emit({ track: null, playing: false });
+        return;
+      }
       const idx = tracks.findIndex((t) => t.id === state.track?.id);
-      const next = tracks[idx + 1];
-      if (next) void jazzPlay(next);
-      else emit({ track: null, playing: false });
+      // 마지막 곡이면 처음으로 순환 — 재즈 연주는 끊기지 않게 연속 재생
+      const next = tracks[(idx + 1) % tracks.length];
+      void jazzPlay(next);
     });
   }
   return audio;

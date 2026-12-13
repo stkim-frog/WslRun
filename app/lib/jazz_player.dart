@@ -83,15 +83,12 @@ class JazzPlayer extends ChangeNotifier {
   }
 
   Future<void> _playNext() async {
+    // 카탈로그가 아직 안 왔으면(빠른 탭 재생 등) 로드 후 재시도
+    if (_tracks.isEmpty) await ensureLoaded();
     if (_track == null || _tracks.isEmpty) return;
     final idx = _tracks.indexWhere((t) => t.id == _track!.id);
-    final next = idx >= 0 && idx + 1 < _tracks.length ? _tracks[idx + 1] : null;
-    if (next != null) {
-      await play(next);
-    } else {
-      _track = null;
-      _playing = false;
-      notifyListeners();
-    }
+    // 마지막 곡이면 처음으로 순환 — 재즈 연주는 끊기지 않게 연속 재생
+    final next = _tracks[(idx + 1) % _tracks.length];
+    await play(next);
   }
 }
