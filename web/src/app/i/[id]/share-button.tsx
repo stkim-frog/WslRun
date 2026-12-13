@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { trackShare } from "../../actions";
+import { getNoticesState, trackShare } from "../../actions";
 import {
   decryptBytes,
   imgKeyStorageKey,
@@ -79,15 +79,33 @@ export function ShareButton({
     return key ? `${base}#k=${key}` : base;
   }
 
-  function sendKakao(img: string | null | undefined) {
+  // 공지사항이 있으면 공유 문구에 함께 포함 — 최대 3건, 본문은 80자로 절단
+  async function noticeLines(): Promise<string[]> {
+    try {
+      const res = await getNoticesState(invitationId);
+      if (!res.ok) return [];
+      return res.notices.slice(0, 3).map((n) => {
+        const title = n.title?.trim();
+        const body = (n.body ?? "").replace(/\s+/g, " ").trim();
+        const clipped = body.length > 80 ? `${body.slice(0, 80)}…` : body;
+        return `📢 ${title ? `${title}: ` : ""}${clipped}`;
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  async function sendKakao(img: string | null | undefined) {
     const link = shareLink();
+    const notices = await noticeLines();
+    const desc = [description, ...notices].filter(Boolean).join("\n");
     // 피드 템플릿 직접 전송 — OG 스크랩 없이 사진/제목/설명/링크를 즉시 전송 (앱 shareDefault와 동일)
     void trackShare(invitationId);
     window.Kakao?.Share.sendDefault({
       objectType: "feed",
       content: {
         title,
-        description: description || undefined,
+        description: desc || undefined,
         imageUrl: img || FALLBACK_SHARE_IMAGE,
         link: {
           mobileWebUrl: link,
@@ -132,10 +150,10 @@ export function ShareButton({
     setPicking(true);
     try {
       if (choice === "preview") {
-        sendKakao(imageUrl);
+        void sendKakao(imageUrl);
       } else {
         const url = await watermarkedShareUrl();
-        sendKakao(url);
+        void sendKakao(url);
       }
     } finally {
       setPicking(false);
@@ -154,7 +172,7 @@ export function ShareButton({
       setPickerOpen(true);
       return;
     }
-    sendKakao(imageUrl);
+    void sendKakao(imageUrl);
   }
 
   async function copyLink() {
@@ -219,7 +237,7 @@ export function ShareButton({
                 type="button"
                 onClick={() => {
                   setNoImageConfirm(false);
-                  sendKakao(imageUrl);
+                  void sendKakao(imageUrl);
                 }}
                 className="rounded-md bg-[#FEE500] py-2 text-sm font-bold text-[#3C1E1E]"
               >

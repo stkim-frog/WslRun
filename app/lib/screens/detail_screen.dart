@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
@@ -458,6 +460,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     if (imageKey != null) shareUrl = '$shareUrl#k=$imageKey';
     try {
       // 카카오톡 네이티브 공유 — 피드 템플릿으로 사진+제목+설명+링크 직접 전송 (스크랩 지연/타임아웃 회피)
+      // 공지사항이 있으면 공유 문구에 함께 포함 — 최대 3건, 본문 80자 절단
+      final noticeLines = await _noticeShareLines(ref);
       final description = (inv['description'] as String?)?.trim();
       final info = [
         formatEventAt(inv['event_at'] as String?),
@@ -466,6 +470,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       final descLines = [
         if (info.isNotEmpty) info,
         if (description != null && description.isNotEmpty) '안내: $description',
+        ...noticeLines,
       ].join('\n');
       final imageResult = await _kakaoImageUri(inv);
       if (imageResult.cancelled) return; // 취소 — 공유 중단, 상세 화면 유지
@@ -495,6 +500,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       await ShareClient.instance.shareDefault(template: template);
     } catch (e) {
       // 카카오톡 미설치/SDK 실패 시 텍스트 공유 폴백
+      final noticeLines = await _noticeShareLines(ref);
       final description = (inv['description'] as String?)?.trim();
       final info = [
         formatEventAt(inv['event_at'] as String?),
@@ -505,10 +511,42 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       if (description != null && description.isNotEmpty) {
         buffer.write('\n안내: $description');
       }
+      for (final line in noticeLines) {
+        buffer.write('\n$line');
+      }
       buffer.write('\n$shareUrl');
       await SharePlus.instance.share(
         ShareParams(text: buffer.toString()),
       );
+    }
+  }
+
+  /// 공지사항 공유 문구 — /api/notices에서 최대 3건 조회 (실패 시 빈 목록)
+  Future<List<String>> _noticeShareLines(String ref) async {
+    try {
+      final uri = Uri.parse('$siteUrl/api/notices').replace(
+        queryParameters: {'invitation': ref},
+      );
+      final res = await http.get(uri).timeout(const Duration(seconds: 10));
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      if (data['ok'] != true) return const [];
+      final lines = <String>[];
+      for (final n in (data['notices'] as List? ?? []).take(3)) {
+        final m = n as Map;
+        final title = (m['title'] as String?)?.trim();
+        final rawBody = (m['body'] as String? ?? '')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
+        final body = rawBody.length > 80
+            ? '${rawBody.substring(0, 80)}…'
+            : rawBody;
+        lines.add(
+          '📢 ${title != null && title.isNotEmpty ? '$title: ' : ''}$body',
+        );
+      }
+      return lines;
+    } catch (_) {
+      return const [];
     }
   }
 
