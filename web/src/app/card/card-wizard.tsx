@@ -58,15 +58,22 @@ export function CardWizard() {
   const [created, setCreated] = useState<{ card: CardRecord; url: string } | null>(null);
   const imgGenRef = useRef(0);
   const composeRef = useRef(0);
+  // 최초 진입 시 AI 이미지 1회 자동 생성 — 이후는 수동 버튼
+  const imgAutoGenRef = useRef(false);
 
   const kindMeta = CARD_KINDS.find((k) => k.id === kind)!;
 
-  // 최초 진입 시 기본 종류(감사 인사) 인사말 자동 추천
+  // 최초 진입 시 기본 종류(감사 인사) 인사말 자동 추천 + 이미지 1회 자동 생성
   useEffect(() => {
-    void recommend("thanks");
+    void recommend("thanks", "", true);
   }, []);
 
-  async function generateImage(k: CardKind, t: string, is: string) {
+  async function generateImage(
+    k: CardKind,
+    t: string,
+    is: string,
+    scene?: string,
+  ) {
     const genId = ++imgGenRef.current;
     setImgLoading(true);
     setImageUrl(null);
@@ -77,7 +84,7 @@ export function CardWizard() {
         body: JSON.stringify({
           theme: t,
           imageStyle: is,
-          phrase: (imageScene || KIND_PHRASE[k]).slice(0, 100),
+          phrase: ((scene ?? imageScene) || KIND_PHRASE[k]).slice(0, 100),
           title: `${CARD_KINDS.find((x) => x.id === k)!.label} 카드`.slice(0, 60),
           category: CARD_KINDS.find((x) => x.id === k)!.label,
           purpose: "card",
@@ -140,7 +147,7 @@ export function CardWizard() {
 
   // AI 인사말 추천 — 카드 종류에 맞는 문구 5종 + 화풍/이미지매체.
   // hint가 있으면(전하고 싶은 말 박스 내용) 그 내용을 참고해 맞춤 추천.
-  async function recommend(k: CardKind, hint = "") {
+  async function recommend(k: CardKind, hint = "", autoImage = false) {
     const reqId = ++composeRef.current;
     setComposing(true);
     setComposeError(null);
@@ -183,6 +190,17 @@ export function CardWizard() {
       setPixPhotos([]);
       setPixQuery("");
       setPixPage(1);
+      // 최초 추천 완료 시에만 이미지 자동 생성 — kind/theme/style/scene을
+      // 응답값으로 직접 전달 (state 반영 전이라 closure 값 사용)
+      if (autoImage && !imgAutoGenRef.current) {
+        imgAutoGenRef.current = true;
+        void generateImage(
+          nk,
+          d.theme || "warm",
+          d.image_style === "photo" ? "photo" : "illustration",
+          d.image_scene?.trim() || undefined,
+        );
+      }
     } catch {
       if (reqId === composeRef.current) {
         setComposeError("인사말 추천에 실패했습니다. 잠시 후 다시 시도해주세요.");

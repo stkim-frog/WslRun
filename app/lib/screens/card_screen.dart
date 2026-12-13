@@ -52,6 +52,8 @@ class _CardScreenState extends State<CardScreen> {
   String? _createdUrl;
   int _imgGenId = 0;
   int _composeId = 0;
+  // 최초 진입 시 AI 이미지 1회 자동 생성 — 이후는 수동 버튼
+  bool _imgAutoGenDone = false;
   // 종류 칩 가로 스크롤 — 끝 전까지 우측 페이드로 '더 있음' 표시
   final _chipsCtrl = ScrollController();
   bool _chipsAtEnd = false;
@@ -65,8 +67,10 @@ class _CardScreenState extends State<CardScreen> {
       final end = p.pixels >= p.maxScrollExtent - 8;
       if (end != _chipsAtEnd) setState(() => _chipsAtEnd = end);
     });
-    // 최초 진입 시 기본 종류(감사 인사) 인사말 자동 추천
-    WidgetsBinding.instance.addPostFrameCallback((_) => _recommend('thanks'));
+    // 최초 진입 시 기본 종류(감사 인사) 인사말 자동 추천 + 이미지 1회 자동 생성
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _recommend('thanks', null, true),
+    );
   }
 
   @override
@@ -80,6 +84,7 @@ class _CardScreenState extends State<CardScreen> {
     String? kind,
     String? theme,
     String? imageStyle,
+    String? scene,
   ]) async {
     final k = kind ?? _kind;
     final t = theme ?? _theme;
@@ -89,7 +94,8 @@ class _CardScreenState extends State<CardScreen> {
       _imgLoading = true;
       _imageUrl = null;
     });
-    final phrase = (_imageScene.isNotEmpty ? _imageScene : (_kindPhrase[k] ?? ''));
+    final sc = scene ?? _imageScene;
+    final phrase = sc.isNotEmpty ? sc : (_kindPhrase[k] ?? '');
     final url = await generateCardImage(
       theme: t,
       imageStyle: imgStyle,
@@ -138,7 +144,7 @@ class _CardScreenState extends State<CardScreen> {
 
   /// AI 인사말 추천 — 카드 종류에 맞는 문구 5종 + 화풍 생성 (종류 탭 시 자동).
   /// hint가 있으면(전하고 싶은 말 박스 내용) 그 내용을 참고해 맞춤 추천.
-  Future<void> _recommend([String? kind, String? hint]) async {
+  Future<void> _recommend([String? kind, String? hint, bool autoImage = false]) async {
     final k = kind ?? _kind;
     final reqId = ++_composeId;
     setState(() {
@@ -175,6 +181,17 @@ class _CardScreenState extends State<CardScreen> {
       _pixPage = 1;
       _error = null;
     });
+    // 최초 추천 완료 시에만 이미지 자동 생성 — 응답값을 직접 전달
+    // (state 반영 전이라 closure 값 사용)
+    if (autoImage && !_imgAutoGenDone) {
+      _imgAutoGenDone = true;
+      _generateImage(
+        newKind,
+        theme,
+        imageStyle,
+        imageScene.isEmpty ? null : imageScene,
+      );
+    }
   }
 
   Future<void> _create() async {
