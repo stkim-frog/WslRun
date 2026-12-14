@@ -151,10 +151,12 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
       final refs = entries.map((e) => e.ref).toList();
       final uuidRefs = refs.where(uuidRe.hasMatch).toList();
       const cols =
-          'id,slug,title,event_at,place_name,capacity,place_image_url,'
+          'id,slug,title,description,event_at,place_name,place_address,'
+          'place_url,capacity,place_image_url,'
           'share_count,created_at,locked';
       const colsNoLock =
-          'id,slug,title,event_at,place_name,capacity,place_image_url,'
+          'id,slug,title,description,event_at,place_name,place_address,'
+          'place_url,capacity,place_image_url,'
           'share_count,created_at';
       Future<List<dynamic>> fetch(String selectCols) => Future.wait([
         client.from('invitation').select(selectCols).inFilter('slug', refs),
