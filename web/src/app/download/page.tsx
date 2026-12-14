@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "앱 다운로드 — Gather",
+  title: "Gather 앱 다운로드 — 감성 모임 초대장 Android APK",
   description:
-    "Gather Android 앱 최신 버전 다운로드. 감성 초대장, 한줄카드, 재즈 연주를 만나보세요.",
+    "Gather Android 앱 최신 버전 무료 다운로드. AI 감성 초대장, 한줄카드 12종, 재즈 연주 100곡, E2EE 암호화 공간까지 — 모임을 만드는 앱.",
+  alternates: { canonical: "https://thinkthenrun.com/download" },
 };
 
 const APK_BASE = "https://img.thinkthenrun.com/apk";
@@ -26,9 +27,36 @@ const DOWNLOADS = [
   },
 ];
 
+const FEATURES: [string, string, string][] = [
+  ["🎨", "AI 감성 초대장", "카테고리와 분위기만 고르면 AI가 초대장 자동 생성. 실사 사진·AI 이미지·BGM 선택까지."],
+  ["💌", "한줄카드 12종", "감사·축하·작별·생일·명절·사랑해요 등. AI 인사말 추천 + 실사 사진 후보 최대 72장."],
+  ["🎷", "재즈 연주 100곡", "끊기지 않는 연속 재생, 다른 화면에서도 계속 들리는 미니 플레이어."],
+  ["🔒", "E2EE 암호화", "초대장 응답과 사진은 종단간 암호화. 서버 관리자도 내용을 볼 수 없습니다."],
+  ["📢", "공지사항·정원 관리", "공지 첨부, 정원 체크, 참석/불참석 응답 수집까지 한 곳에서."],
+  ["💬", "카카오톡 공유", "만든 초대장·카드를 카카오톡으로 바로 전송. 인사말과 이미지가 함께 전달됩니다."],
+];
+
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Gather",
+  operatingSystem: "Android",
+  applicationCategory: "LifestyleApplication",
+  inLanguage: "ko",
+  url: "https://thinkthenrun.com/download",
+  downloadUrl: `${APK_BASE}/latest-arm64-v8a-release.apk`,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
+  description:
+    "AI가 그려주는 감성 모임 초대장, 한줄카드, 재즈 연주까지 — 우리끼리의 모임을 만드는 앱",
+};
+
 export default function DownloadPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-1 flex-col bg-white dark:bg-neutral-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+      />
       <header className="sticky top-0 z-10 flex h-14 items-center border-b border-neutral-200 bg-white px-4 dark:border-neutral-700 dark:bg-neutral-900">
         <Link
           href="/"
@@ -74,6 +102,28 @@ export default function DownloadPage() {
             </a>
           ))}
         </div>
+
+        {/* 기능 소개 — 검색 노출/이해도 향상용 본문 */}
+        <section className="mt-8">
+          <h2 className="text-[15px] font-bold text-neutral-900 dark:text-neutral-100">
+            Gather는 이런 앱입니다
+          </h2>
+          <div className="mt-3 space-y-3">
+            {FEATURES.map(([icon, title, desc]) => (
+              <div
+                key={title}
+                className="rounded-2xl border border-neutral-200 p-4 dark:border-neutral-700"
+              >
+                <div className="text-[15px] font-bold text-neutral-900 dark:text-neutral-100">
+                  {icon} {title}
+                </div>
+                <p className="mt-1 text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-300">
+                  {desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <div className="mt-6 rounded-2xl bg-neutral-50 p-4 text-xs leading-relaxed text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
           <p className="font-semibold text-neutral-700 dark:text-neutral-200">
