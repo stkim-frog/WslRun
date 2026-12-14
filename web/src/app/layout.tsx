@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: "Gather",
   description:
     "AI가 그려주는 감성 모임 초대장, 우리끼리만 열리는 암호화 공간.",
+  verification: {
+    google: "4955857802749535624",
+  },
 };
 
 export const viewport: Viewport = {
