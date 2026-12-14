@@ -81,6 +81,8 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
   // _bgmAuto: 카테고리+키워드 자동 추천 활성 — 사용자가 직접 선택하면 해제
   String? _bgm;
   bool _bgmAuto = true;
+  // 모임 종료 후 처리 — keep(유지) | hide(비공개) | delete7/delete30(자동 삭제+유예)
+  String _postEvent = 'keep';
 
   void _suggestBgm() {
     if (_bgmAuto) {
@@ -331,30 +333,47 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
         respKeyPair = null;
       }
 
-      final result = await client.rpc(
-        'create_invitation_v5',
-        params: {
-          'p_title': _title.text.trim(),
-          'p_event_at': _eventAt!.toUtc().toIso8601String(),
-          'p_capacity': int.parse(_capacity.text.trim()),
-          'p_description': _description.text.trim().isEmpty
-              ? null
-              : _description.text.trim(),
-          'p_place_name': _placeName.text.trim().isEmpty
-              ? null
-              : _placeName.text.trim(),
-          'p_place_address': _placeAddress.text.trim().isEmpty
-              ? null
-              : _placeAddress.text.trim(),
-          'p_place_lat': null,
-          'p_place_lng': null,
-          'p_place_image_url': imageUrl,
-          'p_place_url': _normalizeUrl(_placeUrl.text.trim()),
-          'p_place_image_enc_path': imageEncPath,
-          'p_response_pubkey': respKeyPair?.publicB64,
-          'p_bgm': _bgm,
-        },
-      );
+      // 종료 후 처리 — v6 RPC 우선, 미적용 환경은 v5로 폴백
+      final (action, graceDays) = switch (_postEvent) {
+        'hide' => ('hide', 7),
+        'delete7' => ('delete', 7),
+        'delete30' => ('delete', 30),
+        _ => ('keep', 7),
+      };
+      final params = <String, dynamic>{
+        'p_title': _title.text.trim(),
+        'p_event_at': _eventAt!.toUtc().toIso8601String(),
+        'p_capacity': int.parse(_capacity.text.trim()),
+        'p_description': _description.text.trim().isEmpty
+            ? null
+            : _description.text.trim(),
+        'p_place_name': _placeName.text.trim().isEmpty
+            ? null
+            : _placeName.text.trim(),
+        'p_place_address': _placeAddress.text.trim().isEmpty
+            ? null
+            : _placeAddress.text.trim(),
+        'p_place_lat': null,
+        'p_place_lng': null,
+        'p_place_image_url': imageUrl,
+        'p_place_url': _normalizeUrl(_placeUrl.text.trim()),
+        'p_place_image_enc_path': imageEncPath,
+        'p_response_pubkey': respKeyPair?.publicB64,
+        'p_bgm': _bgm,
+      };
+      dynamic result;
+      try {
+        result = await client.rpc(
+          'create_invitation_v6',
+          params: {
+            ...params,
+            'p_post_event_action': action,
+            'p_delete_grace_days': graceDays,
+          },
+        );
+      } catch (_) {
+        result = await client.rpc('create_invitation_v5', params: params);
+      }
 
       final ok = result is Map && result['ok'] == true;
       if (!ok) {
@@ -1095,6 +1114,36 @@ class _CreateInvitationScreenState extends State<CreateInvitationScreen> {
                   ],
                 ),
                 const SizedBox(height: 14),
+                // 모임 종료 후 처리 — 유지/비공개/자동 삭제
+                DropdownButtonFormField<String>(
+                  initialValue: _postEvent,
+                  decoration: fieldDecoration('모임 종료 후'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'keep',
+                      child: Text('유지 — 그대로 보관'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'hide',
+                      child: Text('비공개 — 링크 잠금'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'delete7',
+                      child: Text('자동 삭제 — 종료 후 7일 뒤'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'delete30',
+                      child: Text('자동 삭제 — 종료 후 30일 뒤'),
+                    ),
+                  ],
+                  onChanged: (v) =>
+                      setState(() => _postEvent = v ?? 'keep'),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  '모임이 끝난 뒤 초대장을 어떻게 처리할지 선택합니다.',
+                  style: TextStyle(fontSize: 11, color: kSubText),
+                ),
                     ],
                   ),
                 ),

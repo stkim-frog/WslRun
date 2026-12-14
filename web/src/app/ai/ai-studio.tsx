@@ -198,6 +198,7 @@ export function AiStudio() {
   const [placeAddress, setPlaceAddress] = useState("");
   const [placeUrl, setPlaceUrl] = useState("");
   const [bgm, setBgm] = useState("");
+  const [postEvent, setPostEvent] = useState("keep");
   // BGM 자동 추천 — 카테고리+키워드로 선택, 사용자가 직접 바꾸면 자동 해제
   const bgmAuto = useRef(true);
   const [description, setDescription] = useState(greetingList(orderedCategories(month)[0], "")[0]);
@@ -395,6 +396,7 @@ export function AiStudio() {
       fd.set("place_address", placeAddress.trim());
       fd.set("place_url", placeUrl.trim());
       if (bgm) fd.set("bgm", bgm);
+      fd.set("post_event_action", postEvent);
       fd.set("ai_image_url", candidates[selected]);
       if (responsePubkey) fd.set("response_pubkey", responsePubkey);
 
@@ -681,6 +683,22 @@ export function AiStudio() {
               />
               <p className="mt-1 text-xs text-neutral-500">
                 초대장 페이지에서 방문자가 재생할 수 있는 음악입니다. 듣기로 미리 들어볼 수 있습니다.
+              </p>
+            </div>
+            <div>
+              <label className={label}>모임 종료 후</label>
+              <select
+                value={postEvent}
+                onChange={(e) => setPostEvent(e.target.value)}
+                className={input}
+              >
+                <option value="keep">유지 — 그대로 보관</option>
+                <option value="hide">비공개 — 링크 잠금</option>
+                <option value="delete7">자동 삭제 — 종료 후 7일 뒤</option>
+                <option value="delete30">자동 삭제 — 종료 후 30일 뒤</option>
+              </select>
+              <p className="mt-1 text-xs text-neutral-500">
+                모임이 끝난 뒤 초대장을 어떻게 처리할지 선택합니다.
               </p>
             </div>
           </div>

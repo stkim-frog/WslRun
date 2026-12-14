@@ -140,6 +140,25 @@ export async function createInvitation(formData: FormData): Promise<void> {
   const responsePubkey = String(formData.get("response_pubkey") ?? "").trim();
   const bgmId = String(formData.get("bgm") ?? "").trim();
 
+  // 모임 종료 후 처리 — keep(기본) | hide(비공개) | delete7/delete30(자동 삭제+유예)
+  const postEvent = String(formData.get("post_event_action") ?? "keep").trim();
+  const eventDate = new Date(eventAt);
+  const postEventFields: {
+    post_event_action: string;
+    delete_after?: string;
+  } =
+    postEvent === "hide"
+      ? { post_event_action: "hide" }
+      : postEvent === "delete7" || postEvent === "delete30"
+        ? {
+            post_event_action: "delete",
+            delete_after: new Date(
+              eventDate.getTime() +
+                (postEvent === "delete30" ? 30 : 7) * 24 * 60 * 60 * 1000,
+            ).toISOString(),
+          }
+        : { post_event_action: "keep" };
+
   const placeName = String(formData.get("place_name") ?? "").trim() || null;
   const placeAddress =
     String(formData.get("place_address") ?? "").trim() || null;
@@ -163,6 +182,7 @@ export async function createInvitation(formData: FormData): Promise<void> {
     ...(BGM_TRACKS.some((t) => t.id === bgmId)
       ? { bgm: bgmId }
       : {}),
+    ...postEventFields,
   };
 
   let { data, error } = await supabase
@@ -197,6 +217,22 @@ export async function createInvitation(formData: FormData): Promise<void> {
   if (error?.message?.includes("bgm")) {
     const { bgm: _omit3, ...rest } = insertPayload;
     void _omit3;
+    ({ data, error } = await supabase
+      .from("invitation")
+      .insert(rest)
+      .select("id, admin_token, slug")
+      .single());
+  }
+
+  // 종료 후 처리 마이그레이션 미적용 환경 폴백 — post_event_action/delete_after 제외 재시도
+  if (error?.message?.includes("post_event_action") || error?.message?.includes("delete_after")) {
+    const {
+      post_event_action: _omit4,
+      delete_after: _omit5,
+      ...rest
+    } = insertPayload;
+    void _omit4;
+    void _omit5;
     ({ data, error } = await supabase
       .from("invitation")
       .insert(rest)

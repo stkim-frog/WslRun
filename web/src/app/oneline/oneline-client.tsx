@@ -483,6 +483,26 @@ export function OnelineClient() {
             </div>
           </div>
 
+          <div>
+            <label className={label} htmlFor="post_event_action">
+              모임 종료 후
+            </label>
+            <select
+              id="post_event_action"
+              name="post_event_action"
+              defaultValue="keep"
+              className={input}
+            >
+              <option value="keep">유지 — 그대로 보관</option>
+              <option value="hide">비공개 — 링크 잠금</option>
+              <option value="delete7">자동 삭제 — 종료 후 7일 뒤</option>
+              <option value="delete30">자동 삭제 — 종료 후 30일 뒤</option>
+            </select>
+            <p className="mt-1 text-[11px] text-neutral-400">
+              모임이 끝난 뒤 초대장을 어떻게 처리할지 선택합니다.
+            </p>
+          </div>
+
           <button
             type="submit"
             disabled={!valid() || uploading}

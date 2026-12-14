@@ -70,6 +70,8 @@ class _OnelineScreenState extends State<OnelineScreen> {
   String? _imageUrl; // R2 pub-* URL — 제출 시 p_place_image_url
   bool _uploading = false;
   bool _submitting = false;
+  // 모임 종료 후 처리 — keep(유지) | hide(비공개) | delete7/delete30(자동 삭제+유예)
+  String _postEvent = 'keep';
 
   // AI 생성 이미지 — 1장 생성 + 다시 생성 (Pixabay 추천과 별도 섹션)
   String _photoCtx = '';
@@ -397,30 +399,47 @@ class _OnelineScreenState extends State<OnelineScreen> {
       } catch (_) {
         respKeyPair = null;
       }
-      final result = await client.rpc(
-        'create_invitation_v5',
-        params: {
-          'p_title': _title.text.trim(),
-          'p_event_at': _eventAt!.toUtc().toIso8601String(),
-          'p_capacity': int.parse(_capacity.text.trim()),
-          'p_description': _description.text.trim().isEmpty
-              ? null
-              : _description.text.trim(),
-          'p_place_name': _placeName.text.trim().isEmpty
-              ? null
-              : _placeName.text.trim(),
-          'p_place_address': _placeAddress.text.trim().isEmpty
-              ? null
-              : _placeAddress.text.trim(),
-          'p_place_lat': null,
-          'p_place_lng': null,
-          'p_place_image_url': _imageUrl,
-          'p_place_url': null,
-          'p_place_image_enc_path': null,
-          'p_response_pubkey': respKeyPair?.publicB64,
-          'p_bgm': null,
-        },
-      );
+      // 종료 후 처리 — v6 RPC 우선, 미적용 환경은 v5로 폴백
+      final (action, graceDays) = switch (_postEvent) {
+        'hide' => ('hide', 7),
+        'delete7' => ('delete', 7),
+        'delete30' => ('delete', 30),
+        _ => ('keep', 7),
+      };
+      final params = <String, dynamic>{
+        'p_title': _title.text.trim(),
+        'p_event_at': _eventAt!.toUtc().toIso8601String(),
+        'p_capacity': int.parse(_capacity.text.trim()),
+        'p_description': _description.text.trim().isEmpty
+            ? null
+            : _description.text.trim(),
+        'p_place_name': _placeName.text.trim().isEmpty
+            ? null
+            : _placeName.text.trim(),
+        'p_place_address': _placeAddress.text.trim().isEmpty
+            ? null
+            : _placeAddress.text.trim(),
+        'p_place_lat': null,
+        'p_place_lng': null,
+        'p_place_image_url': _imageUrl,
+        'p_place_url': null,
+        'p_place_image_enc_path': null,
+        'p_response_pubkey': respKeyPair?.publicB64,
+        'p_bgm': null,
+      };
+      dynamic result;
+      try {
+        result = await client.rpc(
+          'create_invitation_v6',
+          params: {
+            ...params,
+            'p_post_event_action': action,
+            'p_delete_grace_days': graceDays,
+          },
+        );
+      } catch (_) {
+        result = await client.rpc('create_invitation_v5', params: params);
+      }
       final ok = result is Map && result['ok'] == true;
       if (!ok) {
         setState(() => _msg = '초대장 생성에 실패했습니다.');
@@ -854,6 +873,36 @@ class _OnelineScreenState extends State<OnelineScreen> {
                         ],
                       ),
                     ),
+                  // 모임 종료 후 처리 — 유지/비공개/자동 삭제
+                  DropdownButtonFormField<String>(
+                    initialValue: _postEvent,
+                    decoration: fieldDecoration('모임 종료 후'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'keep',
+                        child: Text('유지 — 그대로 보관'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'hide',
+                        child: Text('비공개 — 링크 잠금'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'delete7',
+                        child: Text('자동 삭제 — 종료 후 7일 뒤'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'delete30',
+                        child: Text('자동 삭제 — 종료 후 30일 뒤'),
+                      ),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => _postEvent = v ?? 'keep'),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    '모임이 끝난 뒤 초대장을 어떻게 처리할지 선택합니다.',
+                    style: TextStyle(fontSize: 11, color: kSubText),
+                  ),
                   const SizedBox(height: 14),
                   FilledButton(
                     onPressed: (_valid && !_submitting && !_uploading)
