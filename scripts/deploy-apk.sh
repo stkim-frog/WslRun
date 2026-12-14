@@ -37,6 +37,15 @@ for abi in "${ABIS[@]}"; do
     --data-binary "@$src")
   echo "upload $name -> HTTP $code"
   [ "$code" = "200" ] || exit 1
+
+  # R2 미러 — 버전별 + latest 별칭 (img.thinkthenrun.com/apk/...) 다운로드 페이지용
+  if command -v node >/dev/null 2>&1 && [ -d "$ROOT/web/node_modules/aws4fetch" ]; then
+    (cd "$ROOT/web" && node scripts/r2-put.mjs "apk/$name" "$src" \
+      "application/vnd.android.package-archive" \
+      && node scripts/r2-put.mjs "apk/latest-$abi-release.apk" "$src" \
+      "application/vnd.android.package-archive") \
+      || echo "warn: R2 미러 업로드 실패 (Supabase는 정상)"
+  fi
 done
 
 # 2) 최신 2버전만 유지 — 나머지 삭제

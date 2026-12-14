@@ -338,13 +338,19 @@ export default async function Home() {
         </div>
       </div>
 
-      {/* 개인정보/저작권 안내 진입 */}
-      <div className="mt-4 text-center">
+      {/* 앱 다운로드 + 개인정보/저작권 안내 진입 */}
+      <div className="mt-4 flex items-center justify-center gap-4 text-center">
+        <Link
+          href="/download"
+          className="text-xs font-semibold text-neutral-700 underline-offset-2 hover:underline dark:text-neutral-200"
+        >
+          📱 앱 다운로드
+        </Link>
         <Link
           href="/privacy"
           className="text-xs text-neutral-500 underline-offset-2 hover:underline"
         >
-          [Gather] 개인정보 보호 및 저작권 안내
+          개인정보 보호 및 저작권 안내
         </Link>
       </div>
     </main>
