@@ -281,8 +281,8 @@ class _CardScreenState extends State<CardScreen> {
     final msg = _messageCtrl.text.trim();
     final excerpt = msg.length > 100 ? '${msg.substring(0, 100)}…' : msg;
     final body = excerpt.isEmpty
-        ? '[Gather] ${k.label} 카드\n$url'
-        : '[Gather] ${k.label} 카드\n$excerpt\n\n$url';
+        ? '[모임초대] ${k.label} 카드\n$url'
+        : '[모임초대] ${k.label} 카드\n$excerpt\n\n$url';
     await SharePlus.instance.share(ShareParams(text: body));
   }
 

@@ -102,7 +102,7 @@ export function CardShare({
         {copied ? "✅ 링크가 복사되었습니다" : "🔗 링크 복사"}
       </button>
       <p className="mt-1 text-center text-[11px] text-neutral-400">
-        {cardKindEmoji(card.kind)} {cardKindLabel(card.kind)} 카드 · Gather
+        {cardKindEmoji(card.kind)} {cardKindLabel(card.kind)} 카드 · 모임초대
       </p>
     </div>
   );

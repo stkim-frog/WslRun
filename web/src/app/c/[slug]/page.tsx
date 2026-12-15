@@ -16,7 +16,7 @@ export async function generateMetadata({
   const { slug: rawSlug } = await params;
   const slug = decodeURIComponent(rawSlug);
   const card = await getCard(createServiceClient(), slug);
-  if (!card) return { title: "Gather 카드" };
+  if (!card) return { title: "모임초대 카드" };
   const title = `${card.recipient ? `${card.recipient}님께 ` : ""}${cardKindLabel(card.kind)} 카드`;
   return {
     title,
@@ -78,7 +78,7 @@ export default async function CardPage({
       <CardShare card={card} shareUrl={shareUrl} />
 
       <p className="mt-8 text-center text-[11px] text-neutral-400">
-        Gather로 만든 인사 카드 · {year}
+        모임초대로 만든 인사 카드 · {year}
       </p>
     </main>
   );

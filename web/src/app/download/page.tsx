@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Gather 앱 다운로드 — 감성 모임 초대장 Android APK",
+  title: "모임초대 앱 다운로드 — 감성 모임 초대장 Android APK",
   description:
-    "Gather Android 앱 최신 버전 무료 다운로드. AI 감성 초대장, 한줄카드 12종, 재즈 연주 100곡, E2EE 암호화 공간까지 — 모임을 만드는 앱.",
+    "모임초대 Android 앱 최신 버전 무료 다운로드. AI 감성 초대장, 한줄카드 12종, 재즈 연주 100곡, E2EE 암호화 공간까지 — 모임을 만드는 앱.",
   alternates: { canonical: "https://thinkthenrun.com/download" },
 };
 
@@ -39,7 +39,7 @@ const FEATURES: [string, string, string][] = [
 const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "Gather",
+  name: "모임초대",
   operatingSystem: "Android",
   applicationCategory: "LifestyleApplication",
   inLanguage: "ko",
@@ -73,7 +73,7 @@ export default function DownloadPage() {
       <div className="flex-1 px-5 py-8">
         <div className="rounded-2xl bg-[#FEE500] p-6 text-center dark:bg-[#3a2f00]">
           <div className="text-4xl font-black text-[#3C1E1E] dark:text-[#FEE500]">
-            Gather
+            모임초대
           </div>
           <p className="mt-2 text-sm font-medium text-[#3C1E1E]/80 dark:text-[#FEE500]/80">
             AI가 그려주는 감성 모임 초대장과 한줄카드, 재즈 연주
@@ -106,7 +106,7 @@ export default function DownloadPage() {
         {/* 기능 소개 — 검색 노출/이해도 향상용 본문 */}
         <section className="mt-8">
           <h2 className="text-[15px] font-bold text-neutral-900 dark:text-neutral-100">
-            Gather는 이런 앱입니다
+            모임초대는 이런 앱입니다
           </h2>
           <div className="mt-3 space-y-3">
             {FEATURES.map(([icon, title, desc]) => (

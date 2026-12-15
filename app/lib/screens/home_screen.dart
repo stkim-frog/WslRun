@@ -217,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen>
                     MaterialPageRoute(builder: (_) => const PrivacyScreen()),
                   ),
                   child: const Text(
-                    '[Gather] 개인정보 보호 및 저작권 안내',
+                    '[모임초대] 개인정보 보호 및 저작권 안내',
                     style: TextStyle(fontSize: 12, color: kSubText),
                   ),
                 ),
